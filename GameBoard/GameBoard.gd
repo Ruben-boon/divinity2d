@@ -12,21 +12,30 @@ const DIRECTIONS = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 ## Mapping of coordinates of a cell to a reference to the unit it contains.
 var _units := {}
 var _walkable_cells := []
+var _attackable_targets := []  # Stores attackable enemy units for current player
+
+## Turn action tracking for move+attack system
+var _has_moved := false
+var _has_attacked := false
 
 ## Managers
 var turn_manager: TurnManager
 var ai_controller: AIController
+var combat_system: CombatSystem
 
 @onready var _unit_overlay: UnitOverlay = $UnitOverlay
 @onready var _unit_path: UnitPath = $UnitPath
+@onready var _cursor: Cursor = $Cursor
 
 
 func _ready() -> void:
 	# Initialize managers
 	turn_manager = TurnManager.new()
 	ai_controller = AIController.new()
+	combat_system = CombatSystem.new()
 	add_child(turn_manager)
 	add_child(ai_controller)
+	add_child(combat_system)
 
 	# Get UI reference (it's a sibling node in Main scene)
 	await get_tree().process_frame  # Wait for scene to be fully loaded
@@ -44,13 +53,24 @@ func _ready() -> void:
 	_start_game()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	var current_unit = turn_manager.get_current_unit()
 
-	# Cancel/deselect
+	# End turn (Space bar) - Check for Space key directly to avoid conflicts with ui_accept
+	if current_unit and current_unit.team == Unit.Team.PLAYER:
+		if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE and not event.echo:
+			if current_unit.is_selected:
+				print("[Player] Ending turn early...")
+				_deselect_unit(current_unit)
+				turn_manager.advance_turn()
+				get_viewport().set_input_as_handled()
+				return
+
+	# Cancel/deselect (Escape key)
 	if current_unit and event.is_action_pressed("ui_cancel"):
 		if current_unit.is_selected:
 			_deselect_unit(current_unit)
+			get_viewport().set_input_as_handled()
 
 
 func _get_configuration_warning() -> String:
@@ -63,6 +83,24 @@ func _get_configuration_warning() -> String:
 ## Returns `true` if the cell is occupied by a unit.
 func is_occupied(cell: Vector2) -> bool:
 	return _units.has(cell)
+
+
+## Checks if the current player has any valid actions remaining.
+func _has_valid_actions_remaining(unit: Unit) -> bool:
+	# Can still move?
+	if not _has_moved:
+		var walkable = get_walkable_cells(unit)
+		if not walkable.is_empty():
+			return true
+
+	# Can still attack?
+	if not _has_attacked:
+		var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
+		var attackable = combat_system.get_attackable_targets(unit, game_state)
+		if not attackable.is_empty():
+			return true
+
+	return false
 
 
 ## Returns an array of cells a given unit can walk using the flood fill algorithm.
@@ -181,6 +219,10 @@ func _flood_fill(cell: Vector2, max_distance: int) -> Array:
 
 ## Called when a unit's turn starts.
 func _on_turn_started(unit: Unit) -> void:
+	# Reset action tracking for new turn
+	_has_moved = false
+	_has_attacked = false
+
 	# Update UI to highlight current unit
 	var turn_order_ui = get_node_or_null("../TurnOrderUI")
 	if turn_order_ui:
@@ -190,6 +232,7 @@ func _on_turn_started(unit: Unit) -> void:
 	if unit.team == Unit.Team.PLAYER:
 		# Player turn - auto-select the unit and wait for input
 		_select_unit(unit)
+		print("[Player] Turn started - You can move AND attack, or press Space to end turn")
 	elif unit.team == Unit.Team.ENEMY:
 		# Enemy turn - execute AI
 		await get_tree().create_timer(0.5).timeout  # Brief delay for clarity
@@ -211,11 +254,19 @@ func _execute_ai_turn(enemy: Unit) -> void:
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# Get AI decision
-	var action = ai_controller.decide_action(enemy, game_state, walkable_cells)
+	# Get AI decision (pass combat_system)
+	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system)
 
 	# Execute action
 	match action.type:
+		AIController.ActionType.ATTACK:
+			if action.target_unit:
+				print("[AI] ", enemy.unit_name, " attacks ", action.target_unit.unit_name)
+				var attack_action = AttackAction.new()
+				attack_action.combat_system = combat_system
+				attack_action.execute(enemy, action.target_unit, self)
+				await get_tree().create_timer(0.5).timeout
+
 		AIController.ActionType.MOVE:
 			if action.target_cell != enemy.cell:
 				await _execute_move(enemy, action.target_cell, walkable_cells)
@@ -266,6 +317,18 @@ func _select_unit(unit: Unit) -> void:
 	_unit_overlay.draw(_walkable_cells)
 	_unit_path.initialize(_walkable_cells)
 
+	# Calculate attackable targets for player units
+	if unit.team == Unit.Team.PLAYER:
+		var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
+		_attackable_targets = combat_system.get_attackable_targets(unit, game_state)
+
+		# Print attackable targets for player feedback
+		if not _attackable_targets.is_empty():
+			var target_names = []
+			for target in _attackable_targets:
+				target_names.append(target.unit_name)
+			print("[Player] Can attack: ", ", ".join(target_names))
+
 	# Emit selection event
 	EventBus.emit_signal("unit_selected", unit)
 
@@ -276,6 +339,7 @@ func _deselect_unit(unit: Unit) -> void:
 	_unit_overlay.clear()
 	_unit_path.stop()
 	_walkable_cells.clear()
+	_attackable_targets.clear()
 
 	# Emit deselection event
 	EventBus.emit_signal("unit_deselected", unit)
@@ -289,12 +353,75 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 	if not current_unit or current_unit.team != Unit.Team.PLAYER:
 		return
 
-	# Unit should already be selected when turn starts
+	# Check if clicked cell has an enemy unit
+	if is_occupied(cell):
+		var target_unit = _units[cell]
+
+		# Check if it's an enemy and in attack range
+		if target_unit.team != current_unit.team:
+			# Check if already attacked
+			if _has_attacked:
+				print("[Player] You already attacked this turn!")
+				return
+
+			var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
+
+			if combat_system.can_attack(current_unit, target_unit, game_state):
+				# Execute attack
+				print("[Player] ", current_unit.unit_name, " attacks ", target_unit.unit_name)
+				var attack_action = AttackAction.new()
+				attack_action.combat_system = combat_system
+				attack_action.execute(current_unit, target_unit, self)
+
+				_has_attacked = true
+				await get_tree().create_timer(0.5).timeout
+
+				# Check if both actions done OR no valid actions remaining
+				if (_has_moved and _has_attacked) or not _has_valid_actions_remaining(current_unit):
+					print("[Player] Turn complete (no more actions available)")
+					_deselect_unit(current_unit)
+					turn_manager.advance_turn()
+				else:
+					print("[Player] Attack complete! You can still move or press Space to end turn")
+					# Recalculate walkable cells and attackable targets after attack
+					_walkable_cells = get_walkable_cells(current_unit)
+					_unit_overlay.draw(_walkable_cells)
+					_unit_path.initialize(_walkable_cells)
+				return
+			else:
+				print("[Player] ", target_unit.unit_name, " is out of attack range!")
+				return
+
 	# Try to move to the clicked cell
 	if cell in _walkable_cells and not is_occupied(cell):
+		# Check if already moved
+		if _has_moved:
+			print("[Player] You already moved this turn!")
+			return
+
 		await _execute_move(current_unit, cell, _walkable_cells)
-		_deselect_unit(current_unit)
-		turn_manager.advance_turn()
+		_has_moved = true
+
+		# Check if both actions done OR no valid actions remaining
+		if (_has_moved and _has_attacked) or not _has_valid_actions_remaining(current_unit):
+			print("[Player] Turn complete (no more actions available)")
+			_deselect_unit(current_unit)
+			turn_manager.advance_turn()
+		else:
+			print("[Player] Move complete! You can still attack or press Space to end turn")
+
+			# Clear movement overlay after moving
+			_unit_overlay.clear()
+			_walkable_cells.clear()
+
+			# Recalculate attackable targets after move
+			var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
+			_attackable_targets = combat_system.get_attackable_targets(current_unit, game_state)
+			if not _attackable_targets.is_empty():
+				var target_names = []
+				for target in _attackable_targets:
+					target_names.append(target.unit_name)
+				print("[Player] Can attack: ", ", ".join(target_names))
 
 
 ## Updates the interactive path's drawing if there's an active and selected unit.
@@ -303,3 +430,17 @@ func _on_Cursor_moved(new_cell: Vector2) -> void:
 
 	if current_unit and current_unit.is_selected:
 		_unit_path.draw(current_unit.cell, new_cell)
+
+		# Update cursor visual state based on what's being hovered
+		if current_unit.team == Unit.Team.PLAYER and is_occupied(new_cell):
+			var target = _units[new_cell]
+			# Check if hovering over an attackable enemy
+			if target in _attackable_targets:
+				_cursor.is_targeting_enemy = true
+				_cursor.queue_redraw()
+				return
+
+		# Reset cursor to normal state
+		if _cursor.is_targeting_enemy:
+			_cursor.is_targeting_enemy = false
+			_cursor.queue_redraw()

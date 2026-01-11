@@ -21,7 +21,7 @@ enum AIBehavior {
 
 ## Main decision-making function.
 ## Returns an action dictionary for the given enemy unit.
-func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array) -> Dictionary:
+func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
 	# Default action: wait
 	var action = {
 		"type": ActionType.WAIT,
@@ -38,7 +38,7 @@ func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array) ->
 			return action
 
 		AIBehavior.AGGRESSIVE:
-			return _decide_aggressive_move(actor, game_state, walkable_cells)
+			return _decide_aggressive_action(actor, game_state, walkable_cells, combat_system)
 
 		AIBehavior.DEFENSIVE:
 			return _decide_defensive_move(actor, game_state, walkable_cells)
@@ -46,8 +46,8 @@ func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array) ->
 	return action
 
 
-## Aggressive AI: Always move toward nearest player.
-func _decide_aggressive_move(actor: Unit, game_state: GameState, walkable_cells: Array) -> Dictionary:
+## Aggressive AI: Attack if in range, otherwise move toward nearest player.
+func _decide_aggressive_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem) -> Dictionary:
 	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
 
 	if not nearest_target:
@@ -58,7 +58,23 @@ func _decide_aggressive_move(actor: Unit, game_state: GameState, walkable_cells:
 			"target_unit": null
 		}
 
-	# Find the walkable cell closest to the target
+	# Check if we can attack any target
+	if combat_system:
+		var attackable = combat_system.get_attackable_targets(actor, game_state)
+		if not attackable.is_empty():
+			# Choose best target (lowest HP)
+			var best_target = attackable[0]
+			for target in attackable:
+				if target.current_health < best_target.current_health:
+					best_target = target
+
+			return {
+				"type": ActionType.ATTACK,
+				"target_cell": best_target.cell,
+				"target_unit": best_target
+			}
+
+	# Can't attack, move toward nearest enemy
 	var best_cell = _find_closest_cell_to_target(actor.cell, nearest_target.cell, walkable_cells, game_state)
 
 	return {
@@ -66,6 +82,11 @@ func _decide_aggressive_move(actor: Unit, game_state: GameState, walkable_cells:
 		"target_cell": best_cell,
 		"target_unit": nearest_target
 	}
+
+
+## Aggressive AI: Always move toward nearest player (old version, kept for compatibility).
+func _decide_aggressive_move(actor: Unit, game_state: GameState, walkable_cells: Array) -> Dictionary:
+	return _decide_aggressive_action(actor, game_state, walkable_cells, null)
 
 
 ## Defensive AI: Only move if player is nearby.

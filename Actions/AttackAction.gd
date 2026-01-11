@@ -1,19 +1,14 @@
-## Attack action - basic melee/ranged attack.
-## Will be expanded with CombatSystem in Phase 2.
+## Attack action - attacks an enemy unit using CombatSystem.
 class_name AttackAction
 extends Action
 
-## Attack range (1 = melee, >1 = ranged).
-@export var attack_range: int = 1
-## Base damage for this attack.
-@export var base_damage: int = 10
+## Reference to combat system (set by GameBoard).
+var combat_system: CombatSystem
 
 
-func _init(range: int = 1, damage: int = 10) -> void:
+func _init() -> void:
 	action_name = "Attack"
 	description = "Attack an enemy unit"
-	attack_range = range
-	base_damage = damage
 
 
 ## Check if actor can attack target.
@@ -21,46 +16,29 @@ func can_execute(actor: Unit, target: Variant, game_state: GameState) -> bool:
 	if not target is Unit:
 		return false
 
-	var target_unit = target as Unit
-
-	# Can't attack allies
-	if target_unit.team == actor.team:
+	if not combat_system:
+		push_error("AttackAction: combat_system not set!")
 		return false
 
-	# Can't attack self
-	if target_unit == actor:
-		return false
-
-	# Check if target is alive
-	if not target_unit.is_alive():
-		return false
-
-	# Check if target is in range
-	var distance = game_state.get_distance(actor.cell, target_unit.cell)
-	if distance > attack_range:
-		return false
-
-	return true
+	return combat_system.can_attack(actor, target as Unit, game_state)
 
 
 ## Returns all units in attack range.
 func get_valid_targets(actor: Unit, game_state: GameState) -> Array:
-	var targets: Array = []
+	if not combat_system:
+		return []
 
-	# Get all enemy units
-	var enemies = game_state.enemy_units if actor.team == Unit.Team.PLAYER else game_state.player_units
-
-	for enemy in enemies:
-		if can_execute(actor, enemy, game_state):
-			targets.append(enemy)
-
-	return targets
+	return combat_system.get_attackable_targets(actor, game_state)
 
 
-## Execute attack (basic implementation - will be improved with CombatSystem).
+## Execute attack using CombatSystem.
 func execute(actor: Unit, target: Variant, game_board: GameBoard) -> void:
 	if not target is Unit:
 		push_error("AttackAction: target must be Unit")
+		return
+
+	if not combat_system:
+		push_error("AttackAction: combat_system not set!")
 		return
 
 	var defender = target as Unit
@@ -73,50 +51,36 @@ func execute(actor: Unit, target: Variant, game_board: GameBoard) -> void:
 		EventBus.emit_signal("ability_failed", actor, action_name, "Invalid attack target")
 		return
 
-	# Emit attack started event
-	EventBus.emit_signal("attack_started", actor, defender)
+	# Execute attack through combat system
+	var result = combat_system.execute_attack(actor, defender)
 
-	# Simple damage calculation (will be replaced by CombatSystem)
-	var damage = base_damage
-	var is_critical = randf() < 0.1  # 10% crit chance
-
-	if is_critical:
-		damage = int(damage * 1.5)
-		EventBus.emit_signal("critical_hit", actor, defender, damage)
-
-	# Apply damage
-	defender.take_damage(damage, actor)
-
-	# Emit events (note: unit_damaged is emitted in Unit.take_damage via EventBus)
-	EventBus.emit_signal("attack_hit", actor, defender, damage, is_critical)
-
-	print("[Combat] ", actor.unit_name, " attacks ", defender.unit_name, " for ", damage, " damage", " (CRIT!)" if is_critical else "")
-
-	# Check if defender died
-	if not defender.is_alive():
-		print("[Combat] ", defender.unit_name, " was defeated!")
+	# Combat system handles all event emission and damage application
 
 
 ## Preview shows predicted damage.
 func get_preview_info(actor: Unit, target: Variant, game_state: GameState) -> Dictionary:
 	var info = super.get_preview_info(actor, target, game_state)
 
-	if target is Unit:
+	if target is Unit and combat_system:
 		var defender = target as Unit
-		info["damage"] = base_damage
+		var prediction = combat_system.predict_damage(actor, defender)
+
+		info.merge(prediction)
 		info["target_hp"] = str(defender.current_health, "/", defender.max_health)
-		info["will_kill"] = base_damage >= defender.current_health
 
 	return info
 
 
 ## High AI priority for attacking low-HP enemies.
 func get_ai_priority(actor: Unit, target: Variant, game_state: GameState) -> float:
-	if not target is Unit:
+	if not target is Unit or not combat_system:
 		return 0.0
 
 	var defender = target as Unit
 	var health_ratio = float(defender.current_health) / float(defender.max_health)
+
+	# Get damage prediction
+	var prediction = combat_system.predict_damage(actor, defender)
 
 	# Base priority
 	var priority = 0.6
@@ -126,7 +90,14 @@ func get_ai_priority(actor: Unit, target: Variant, game_state: GameState) -> flo
 		priority += 0.3
 
 	# Prioritize if we can kill in one hit
-	if base_damage >= defender.current_health:
+	if prediction.might_kill:
 		priority += 0.2
+
+	# Even higher if guaranteed kill
+	if prediction.will_kill:
+		priority += 0.1
+
+	# Consider hit chance (prefer high accuracy attacks)
+	priority *= (prediction.hit_chance / 100.0)
 
 	return min(priority, 1.0)

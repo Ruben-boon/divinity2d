@@ -14,6 +14,9 @@ signal moved(new_cell)
 ## Time before the cursor can move again in seconds.
 @export var ui_cooldown := 0.1
 
+## Visual state of the cursor
+var is_targeting_enemy := false
+
 ## Coordinates of the current cell the cursor is hovering.
 var cell := Vector2.ZERO:
 	set(value):
@@ -45,7 +48,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
 		cell = grid.calculate_grid_coordinates(event.position)
 	# Trying to select something in a cell.
-	elif event.is_action_pressed("click") or event.is_action_pressed("ui_accept"):
+	elif event.is_action_pressed("click"):
+		emit_signal("accept_pressed", cell)
+		get_viewport().set_input_as_handled()
+	# Accept with Enter key (not Space - Space is reserved for end turn)
+	elif event.is_action_pressed("ui_accept"):
+		# Ignore if it's the Space key (let GameBoard handle it for end turn)
+		if event is InputEventKey and event.keycode == KEY_SPACE:
+			return
 		emit_signal("accept_pressed", cell)
 		get_viewport().set_input_as_handled()
 
@@ -68,4 +78,5 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(-grid.cell_size / 2, grid.cell_size), Color.ALICE_BLUE, false, 2.0)
+	var color = Color.RED if is_targeting_enemy else Color.ALICE_BLUE
+	draw_rect(Rect2(-grid.cell_size / 2, grid.cell_size), color, false, 2.0)

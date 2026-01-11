@@ -7,4 +7,4 @@ extends TileMapLayer
 func draw(cells: Array) -> void:
 	clear()
 	for cell in cells:
-		set_cell(cell, 0, Vector2i(0,0))
+		set_cell(cell, 0, Vector2i(0, 0))

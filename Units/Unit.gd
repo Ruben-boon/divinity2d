@@ -26,6 +26,25 @@ signal walk_finished
 @export var max_health: int = 100
 ## Current health points.
 var current_health: int = 100
+
+## Combat stats
+@export_group("Combat Stats")
+## Physical attack power.
+@export var attack: int = 10
+## Physical defense.
+@export var defense: int = 5
+## Hit accuracy (0-100, higher = more likely to hit).
+@export_range(0, 100) var accuracy: int = 90
+## Evasion (0-100, higher = more likely to dodge).
+@export_range(0, 100) var evasion: int = 10
+## Critical hit chance (0-100).
+@export_range(0, 100) var crit_chance: int = 10
+## Critical damage multiplier.
+@export var crit_multiplier: float = 1.5
+## Attack range in cells (1 = melee, >1 = ranged).
+@export var attack_range: int = 1
+
+@export_group("Movement")
 ## Distance to which the unit can walk in cells.
 @export var move_range := 6
 ## The unit's move speed when it's moving along a path (pixels/second).
@@ -139,6 +158,22 @@ func get_effective_move_range() -> int:
 		if effect.prevents_movement:
 			return 0
 	return max(0, total_range)
+
+
+## Returns attack including status effect modifiers.
+func get_effective_attack() -> int:
+	var total_attack = attack
+	for effect in status_effects:
+		total_attack += effect.attack_modifier
+	return max(0, total_attack)
+
+
+## Returns defense including status effect modifiers.
+func get_effective_defense() -> int:
+	var total_defense = defense
+	for effect in status_effects:
+		total_defense += effect.defense_modifier
+	return max(0, total_defense)
 
 
 ## Applies damage to the unit.

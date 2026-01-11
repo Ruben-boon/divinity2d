@@ -49,9 +49,6 @@ tile_size = Vector2i(80, 80)
 sources/0 = SubResource("TileSetAtlasSource_5tkph")
 sources/1 = SubResource("TileSetAtlasSource_c308a")
 
-[sub_resource type="Curve2D" id="Curve2D_c6i3y"]
-resource_local_to_scene = true
-
 [sub_resource type="Curve2D" id="Curve2D_c2ibq"]
 resource_local_to_scene = true
 
@@ -62,6 +59,9 @@ resource_local_to_scene = true
 resource_local_to_scene = true
 
 [sub_resource type="Curve2D" id="Curve2D_sc1dx"]
+resource_local_to_scene = true
+
+[sub_resource type="Curve2D" id="Curve2D_kjvhd"]
 resource_local_to_scene = true
 
 [node name="Main" type="Node2D"]
@@ -92,51 +92,78 @@ grid = ExtResource("4")
 
 [node name="Bear" parent="GameBoard" instance=ExtResource("2")]
 position = Vector2(600, 480)
-curve = SubResource("Curve2D_c6i3y")
+curve = SubResource("Curve2D_c2ibq")
 unit_name = "Bear"
 max_health = 120
+attack = 12
+defense = 8
+accuracy = 85
+evasion = 5
+crit_chance = 15
+attack_range = 1
 move_range = 3
 skin = ExtResource("8")
 skin_offset = Vector2(2, 9)
 
 [node name="Cat" parent="GameBoard" instance=ExtResource("2")]
 position = Vector2(850.293, 412.465)
-curve = SubResource("Curve2D_c2ibq")
+curve = SubResource("Curve2D_j4qnp")
 unit_name = "Cat"
 speed = 8
 max_health = 80
+attack = 8
+defense = 4
+accuracy = 92
+evasion = 18
+crit_chance = 22
 move_range = 8
 skin = ExtResource("9")
 skin_offset = Vector2(5, 12)
 
 [node name="Squirrel" parent="GameBoard" instance=ExtResource("2")]
 position = Vector2(355.298, 298.556)
-curve = SubResource("Curve2D_j4qnp")
+curve = SubResource("Curve2D_fpfj3")
 unit_name = "Squirrel"
 speed = 3
 max_health = 60
+attack = 8
+defense = 3
+accuracy = 95
+evasion = 15
+crit_chance = 25
+attack_range = 4
 move_range = 5
 skin = ExtResource("7")
 skin_offset = Vector2(6, 17)
 
 [node name="EnemyBear1" parent="GameBoard" instance=ExtResource("2")]
 position = Vector2(1200, 320)
-curve = SubResource("Curve2D_fpfj3")
+curve = SubResource("Curve2D_sc1dx")
 team = 1
 unit_name = "Enemy1"
 speed = 4
 max_health = 150
+attack = 14
+defense = 10
+accuracy = 80
+evasion = 8
+crit_chance = 12
 move_range = 4
 skin = ExtResource("13_c6i3y")
 skin_offset = Vector2(2, 9)
 
 [node name="EnemyBear2" parent="GameBoard" instance=ExtResource("2")]
 position = Vector2(1120, 560)
-curve = SubResource("Curve2D_sc1dx")
+curve = SubResource("Curve2D_kjvhd")
 team = 1
 unit_name = "Enemy2"
 speed = 6
 max_health = 150
+attack = 14
+defense = 10
+accuracy = 80
+evasion = 8
+crit_chance = 12
 move_range = 4
 skin = ExtResource("13_c6i3y")
 skin_offset = Vector2(2, 9)

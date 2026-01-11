@@ -23,6 +23,11 @@ func _ready() -> void:
 	if unit:
 		_update_display()
 
+	# Connect to EventBus to update HP when unit takes damage or heals
+	EventBus.unit_damaged.connect(_on_unit_damaged)
+	EventBus.unit_healed.connect(_on_unit_healed)
+	EventBus.unit_died.connect(_on_unit_died)
+
 
 ## Updates the display with unit information.
 func _update_display() -> void:
@@ -66,3 +71,30 @@ func _update_style() -> void:
 		# Normal display
 		modulate = Color(1.0, 1.0, 1.0)
 		remove_theme_stylebox_override("panel")
+
+
+## Called when any unit takes damage - update if it's this unit.
+func _on_unit_damaged(damaged_unit: Unit, damage: int, attacker, damage_type: String) -> void:
+	if damaged_unit == unit:
+		_update_health_display()
+
+
+## Called when any unit heals - update if it's this unit.
+func _on_unit_healed(healed_unit: Unit, amount: int, source) -> void:
+	if healed_unit == unit:
+		_update_health_display()
+
+
+## Called when any unit dies - update if it's this unit.
+func _on_unit_died(dead_unit: Unit, killer) -> void:
+	if dead_unit == unit:
+		_update_health_display()
+		# Optional: Add visual indication of death
+		modulate = Color(0.5, 0.5, 0.5)  # Grey out dead units
+
+
+## Updates only the health label (faster than full update).
+func _update_health_display() -> void:
+	if not unit or not _health_label:
+		return
+	_health_label.text = "HP: " + str(unit.current_health) + "/" + str(unit.max_health)
