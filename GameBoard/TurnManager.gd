@@ -41,6 +41,7 @@ func initialize(units: Array) -> void:
 
 	# Notify UI
 	emit_signal("initiative_order_changed", initiative_queue)
+	EventBus.emit_signal("initiative_order_changed", initiative_queue)
 
 
 ## Returns the currently active unit.
@@ -56,7 +57,11 @@ func advance_turn() -> void:
 	var previous_unit = get_current_unit()
 
 	if previous_unit:
+		# Process status effects at turn end
+		previous_unit.process_status_effects_end_turn()
+
 		emit_signal("turn_ended", previous_unit)
+		EventBus.emit_signal("turn_ended", previous_unit)
 		print("[TurnManager] Turn ended: ", previous_unit.unit_name)
 
 	# Move to next unit
@@ -67,15 +72,26 @@ func advance_turn() -> void:
 		current_unit_index = 0
 		round_number += 1
 		emit_signal("round_completed", round_number)
+		EventBus.emit_signal("round_completed", round_number)
 		print("\n=== Round ", round_number, " ===")
 		_print_initiative_order()
 
 	# Start new turn
 	var next_unit = get_current_unit()
 	if next_unit:
+		# Process status effects at turn start
+		next_unit.process_status_effects_start_turn()
+
+		# Check if unit can act (not stunned)
+		if not next_unit.can_act():
+			print("[TurnManager] ", next_unit.unit_name, " is stunned! Skipping turn...")
+			advance_turn()  # Skip to next unit
+			return
+
 		var team_name = "PLAYER" if next_unit.team == Unit.Team.PLAYER else "ENEMY"
 		print("[TurnManager] Turn started: ", next_unit.unit_name, " (", team_name, ") - Speed: ", next_unit.speed)
 		emit_signal("turn_started", next_unit)
+		EventBus.emit_signal("turn_started", next_unit)
 
 
 ## Recalculates initiative order (call when speed changes).

@@ -2,3 +2,5 @@ res://UI/TurnOrderUI.gd
 res://UI/UnitPortrait.gd
 res://UI/UnitPortrait.tscn
 res://Units/Unit.gd
+res://GameBoard/GameBoard.gd
+res://GameBoard/TurnManager.gd

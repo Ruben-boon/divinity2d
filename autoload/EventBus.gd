@@ -1,0 +1,170 @@
+## Central event bus for game-wide events.
+## Enables loose coupling between systems.
+## All systems can emit and listen to events without direct references.
+extends Node
+
+# ============================================================================
+# COMBAT EVENTS
+# ============================================================================
+
+## Emitted when a unit takes damage from any source.
+## Parameters: (unit: Unit, damage: int, attacker: Unit or null, damage_type: String)
+signal unit_damaged(unit: Unit, damage: int, attacker, damage_type: String)
+
+## Emitted when a unit is healed.
+## Parameters: (unit: Unit, amount: int, source: Unit or null)
+signal unit_healed(unit: Unit, amount: int, source)
+
+## Emitted when a unit dies (health reaches 0).
+## Parameters: (unit: Unit, killer: Unit or null)
+signal unit_died(unit: Unit, killer)
+
+## Emitted when an attack is executed (before damage calculation).
+## Parameters: (attacker: Unit, defender: Unit)
+signal attack_started(attacker: Unit, defender: Unit)
+
+## Emitted when an attack hits and deals damage.
+## Parameters: (attacker: Unit, defender: Unit, damage: int, is_critical: bool)
+signal attack_hit(attacker: Unit, defender: Unit, damage: int, is_critical: bool)
+
+## Emitted when an attack misses.
+## Parameters: (attacker: Unit, defender: Unit)
+signal attack_missed(attacker: Unit, defender: Unit)
+
+## Emitted when a critical hit occurs.
+## Parameters: (attacker: Unit, defender: Unit, damage: int)
+signal critical_hit(attacker: Unit, defender: Unit, damage: int)
+
+# ============================================================================
+# MOVEMENT EVENTS
+# ============================================================================
+
+## Emitted when a unit starts moving.
+## Parameters: (unit: Unit, path: PackedVector2Array)
+signal movement_started(unit: Unit, path: PackedVector2Array)
+
+## Emitted when a unit completes movement.
+## Parameters: (unit: Unit, from: Vector2, to: Vector2)
+signal unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2)
+
+## Emitted when a unit is pushed/displaced.
+## Parameters: (pusher: Unit, pushed: Unit, to: Vector2, push_strength: int)
+signal unit_pushed(pusher: Unit, pushed: Unit, to_cell: Vector2, push_strength: int)
+
+## Emitted when a unit is pulled toward another unit.
+## Parameters: (puller: Unit, pulled: Unit, to: Vector2)
+signal unit_pulled(puller: Unit, pulled: Unit, to_cell: Vector2)
+
+## Emitted when a unit teleports.
+## Parameters: (unit: Unit, from: Vector2, to: Vector2)
+signal unit_teleported(unit: Unit, from_cell: Vector2, to_cell: Vector2)
+
+# ============================================================================
+# TILE EVENTS
+# ============================================================================
+
+## Emitted when a unit enters a new tile.
+## Parameters: (unit: Unit, tile_position: Vector2)
+signal tile_entered(unit: Unit, tile_position: Vector2)
+
+## Emitted when a unit exits a tile.
+## Parameters: (unit: Unit, tile_position: Vector2)
+signal tile_exited(unit: Unit, tile_position: Vector2)
+
+## Emitted when a tile effect is applied to a unit.
+## Parameters: (unit: Unit, effect_name: String, tile_position: Vector2)
+signal tile_effect_applied(unit: Unit, effect_name: String, tile_position: Vector2)
+
+# ============================================================================
+# STATUS EFFECT EVENTS
+# ============================================================================
+
+## Emitted when a status effect is applied to a unit.
+## Parameters: (unit: Unit, effect: StatusEffect)
+signal status_effect_applied(unit: Unit, effect_name: String, duration: int)
+
+## Emitted when a status effect expires/is removed.
+## Parameters: (unit: Unit, effect: StatusEffect)
+signal status_effect_expired(unit: Unit, effect_name: String)
+
+## Emitted when a status effect triggers (e.g., poison damage).
+## Parameters: (unit: Unit, effect_name: String, value: Variant)
+signal status_effect_triggered(unit: Unit, effect_name: String, value)
+
+# ============================================================================
+# ABILITY EVENTS
+# ============================================================================
+
+## Emitted when a unit uses an ability/skill.
+## Parameters: (user: Unit, ability_name: String, target: Vector2)
+signal ability_used(user: Unit, ability_name: String, target: Vector2)
+
+## Emitted when an ability fails to execute (insufficient resources, out of range, etc.).
+## Parameters: (user: Unit, ability_name: String, reason: String)
+signal ability_failed(user: Unit, ability_name: String, reason: String)
+
+## Emitted when an ability is on cooldown and cannot be used.
+## Parameters: (user: Unit, ability_name: String, turns_remaining: int)
+signal ability_on_cooldown(user: Unit, ability_name: String, turns_remaining: int)
+
+# ============================================================================
+# TURN EVENTS
+# ============================================================================
+
+## Emitted when a unit's turn starts.
+## Parameters: (unit: Unit)
+signal turn_started(unit: Unit)
+
+## Emitted when a unit's turn ends.
+## Parameters: (unit: Unit)
+signal turn_ended(unit: Unit)
+
+## Emitted when a full round completes (all units have acted).
+## Parameters: (round_number: int)
+signal round_completed(round_number: int)
+
+## Emitted when the initiative order changes (unit added/removed/speed changed).
+## Parameters: (queue: Array[Unit])
+signal initiative_order_changed(queue: Array)
+
+# ============================================================================
+# GAME STATE EVENTS
+# ============================================================================
+
+## Emitted when the game starts.
+signal game_started()
+
+## Emitted when the game ends (win/loss).
+## Parameters: (victory: bool)
+signal game_ended(victory: bool)
+
+## Emitted when the player wins.
+signal player_victory()
+
+## Emitted when the player loses.
+signal player_defeat()
+
+# ============================================================================
+# UI EVENTS
+# ============================================================================
+
+## Emitted when a unit is selected by the player.
+## Parameters: (unit: Unit)
+signal unit_selected(unit: Unit)
+
+## Emitted when a unit is deselected.
+## Parameters: (unit: Unit)
+signal unit_deselected(unit: Unit)
+
+## Emitted when an action is selected from the action menu.
+## Parameters: (action_name: String)
+signal action_selected(action_name: String)
+
+# ============================================================================
+# HELPER FUNCTIONS
+# ============================================================================
+
+## Prints event emission for debugging (optional).
+func log_event(event_name: String, params: Array) -> void:
+	if OS.is_debug_build():
+		print("[EventBus] ", event_name, " - ", params)

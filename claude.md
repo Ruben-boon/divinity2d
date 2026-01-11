@@ -22,6 +22,46 @@ This is a **Tactical RPG Movement** system built in **Godot 4.5**. It implements
 
 - **[SCALABILITY_ANALYSIS.md](SCALABILITY_ANALYSIS.md)** - Comprehensive analysis of architecture scalability for combat, tile effects, pushing, and abilities (read this first!)
 - **[ARCHITECTURE_PROPOSAL.md](ARCHITECTURE_PROPOSAL.md)** - Detailed proposed architecture with Event Bus, Action System, and modular design
+- **[ARCHITECTURE_SUMMARY.md](ARCHITECTURE_SUMMARY.md)** - Executive summary with quick recommendations
+
+---
+
+## 🔄 Refactoring Status (Phase 1 - Foundation)
+
+**Last Updated**: January 2026
+
+### ✅ Completed Systems
+
+1. **EventBus (autoload/EventBus.gd)** ✅
+   - Central event system for game-wide events
+   - 40+ signals for combat, movement, status effects, turns
+   - Enables loose coupling between systems
+   - Integrated into Unit, GameBoard, TurnManager
+
+2. **Action System (Actions/)** ✅
+   - Base Action class with Command Pattern
+   - MoveAction - Movement with validation
+   - AttackAction - Basic combat (will be enhanced with CombatSystem)
+   - WaitAction - End turn
+   - Ready for abilities, items, and more
+
+3. **StatusEffect System (StatusEffects/)** ✅
+   - Base StatusEffect class
+   - Concrete effects: Poison, Haste, Stun, Regeneration
+   - Integrated into Unit with status_effects array
+   - Turn-based processing in TurnManager
+   - Stat modifiers (speed, attack, defense, movement)
+   - Behavior flags (prevents_action, prevents_movement)
+
+### 🚧 In Progress
+
+None - Phase 1 Complete!
+
+### 📋 Next Phase (Phase 2 - Combat Basics)
+
+4. **CombatSystem** - Attack resolution and damage calculation
+5. **DamageSystem** - Damage formulas with armor/resistances
+6. **TargetingSystem** - Range checking and line of sight
 
 ---
 
@@ -33,6 +73,22 @@ div22d/
 ├── project.godot                # Godot project configuration
 ├── icon.png                     # Project icon
 ├── arrows.svg                   # Arrow graphics for path visualization
+│
+├── autoload/                    # 🆕 Autoload singletons
+│   └── EventBus.gd              # Central event system
+│
+├── Actions/                     # 🆕 Action system (Command Pattern)
+│   ├── Action.gd                # Base Action class
+│   ├── MoveAction.gd            # Movement action
+│   ├── AttackAction.gd          # Basic attack action
+│   └── WaitAction.gd            # Wait/end turn action
+│
+├── StatusEffects/               # 🆕 Status effect system
+│   ├── StatusEffect.gd          # Base StatusEffect class
+│   ├── PoisonEffect.gd          # Poison damage over time
+│   ├── HasteEffect.gd           # Speed boost
+│   ├── StunEffect.gd            # Prevents actions
+│   └── RegenerationEffect.gd   # Healing over time
 │
 ├── GameBoard/                   # Core game logic and grid management
 │   ├── GameBoard.gd            # Main game board orchestrator

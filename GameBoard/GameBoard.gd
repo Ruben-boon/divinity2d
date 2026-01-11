@@ -70,6 +70,11 @@ func get_walkable_cells(unit: Unit) -> Array:
 	return _flood_fill(unit.cell, unit.move_range)
 
 
+## Returns all units in the game (helper for Actions/GameState).
+func _get_all_units() -> Array:
+	return _units.values()
+
+
 ## Clears and refills the `_units` dictionary with game objects that are on the board.
 func _reinitialize() -> void:
 	_units.clear()
@@ -86,8 +91,60 @@ func _start_game() -> void:
 	var all_units = _units.values()
 	turn_manager.initialize(all_units)
 
+	# 🆕 TEST: Demonstrate new systems!
+	await get_tree().create_timer(1.0).timeout
+	_test_new_systems(all_units)
+
 	# Start first turn
 	turn_manager.advance_turn()
+
+
+## Test the new Phase 1 systems (EventBus, StatusEffects, Actions)
+func _test_new_systems(units: Array) -> void:
+	print("\n=== 🧪 Testing Phase 1 Systems ===\n")
+
+	# Find specific units
+	var cat: Unit = null
+	var bear: Unit = null
+	var enemy1: Unit = null
+	var enemy2: Unit = null
+
+	for unit in units:
+		match unit.unit_name:
+			"Cat": cat = unit
+			"Bear": bear = unit
+			"Enemy1": enemy1 = unit
+			"Enemy2": enemy2 = unit
+
+	# Test 1: Poison an enemy
+	if enemy1:
+		enemy1.add_status_effect(PoisonEffect.new(8, 3))
+		print("💀 Test 1: Poisoned ", enemy1.unit_name, " (8 damage/turn for 3 turns)")
+
+	# Test 2: Haste a player
+	if cat:
+		cat.add_status_effect(HasteEffect.new(2, 4))
+		print("⚡ Test 2: Hasted ", cat.unit_name, " (+2 speed for 4 turns)")
+		print("   Original speed: 8, New speed: ", cat.get_effective_speed())
+
+	# Test 3: Regeneration on bear
+	if bear:
+		bear.add_status_effect(RegenerationEffect.new(5, 5))
+		print("💚 Test 3: Regeneration on ", bear.unit_name, " (+5 HP/turn for 5 turns)")
+
+	# Test 4: Stun an enemy
+	if enemy2:
+		enemy2.add_status_effect(StunEffect.new(1))
+		print("😵 Test 4: Stunned ", enemy2.unit_name, " (will skip next turn)")
+
+	# Test 5: EventBus listener (already connected in EventBus)
+	print("\n📡 EventBus is active and listening to all game events!")
+	print("   - Combat events (damage, healing, death)")
+	print("   - Movement events (moved, teleported)")
+	print("   - Status events (applied, expired, triggered)")
+	print("   - Turn events (started, ended, rounds)")
+
+	print("\n=== 🎮 Watch the effects trigger during gameplay! ===\n")
 
 
 ## Returns an array with all the coordinates of walkable cells based on the `max_distance`.
@@ -176,9 +233,14 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array) -> v
 	if is_occupied(target_cell) or target_cell not in walkable_cells:
 		return
 
+	var from_cell = unit.cell
+
 	# Calculate and draw path
 	_unit_path.initialize(walkable_cells)
 	_unit_path.draw(unit.cell, target_cell)
+
+	# Emit movement started event
+	EventBus.emit_signal("movement_started", unit, _unit_path.current_path)
 
 	# Update spatial index
 	_units.erase(unit.cell)
@@ -187,6 +249,11 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array) -> v
 	# Animate movement
 	unit.walk_along(_unit_path.current_path)
 	await unit.walk_finished
+
+	# Emit movement completed events
+	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell)
+	EventBus.emit_signal("tile_exited", unit, from_cell)
+	EventBus.emit_signal("tile_entered", unit, target_cell)
 
 	# Clean up
 	_unit_path.stop()
@@ -199,6 +266,9 @@ func _select_unit(unit: Unit) -> void:
 	_unit_overlay.draw(_walkable_cells)
 	_unit_path.initialize(_walkable_cells)
 
+	# Emit selection event
+	EventBus.emit_signal("unit_selected", unit)
+
 
 ## Deselects a unit and clears overlays.
 func _deselect_unit(unit: Unit) -> void:
@@ -206,6 +276,9 @@ func _deselect_unit(unit: Unit) -> void:
 	_unit_overlay.clear()
 	_unit_path.stop()
 	_walkable_cells.clear()
+
+	# Emit deselection event
+	EventBus.emit_signal("unit_deselected", unit)
 
 
 ## Handles cursor accept (click/enter) input.
