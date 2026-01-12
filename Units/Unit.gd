@@ -11,6 +11,13 @@ enum Team {
 	ENEMY
 }
 
+## Attack types for intent system
+enum AttackType {
+	MELEE,              # Adjacent tile attacks (range 1)
+	RANGED_DIRECT,      # Line of sight, ignores blocking units
+	RANGED_PROJECTILE   # Physical projectile, blocked by first unit in path
+}
+
 ## Emitted when the unit reached the end of a path along which it was walking.
 signal walk_finished
 
@@ -43,6 +50,10 @@ var current_health: int = 100
 @export var crit_multiplier: float = 1.5
 ## Attack range in cells (1 = melee, >1 = ranged).
 @export var attack_range: int = 1
+## Attack type determines intent visualization.
+@export var attack_type: AttackType = AttackType.MELEE
+## Damage dealt by intent attacks (base damage before defense).
+@export var attack_damage: int = 20
 
 @export_group("Movement")
 ## Distance to which the unit can walk in cells.
@@ -93,6 +104,9 @@ var status_effects: Array[StatusEffect] = []
 @onready var _sprite: Sprite2D = $PathFollow2D/Sprite
 @onready var _anim_player: AnimationPlayer = $AnimationPlayer
 @onready var _path_follow: PathFollow2D = $PathFollow2D
+
+## Preload damage number scene
+const DamageNumberScene = preload("res://UI/DamageNumber.tscn")
 
 
 func _ready() -> void:
@@ -177,8 +191,14 @@ func get_effective_defense() -> int:
 
 
 ## Applies damage to the unit.
-func take_damage(amount: int, attacker: Unit = null) -> void:
+func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) -> void:
 	current_health = max(0, current_health - amount)
+
+	# Spawn damage number
+	_spawn_damage_number(amount, is_critical, false)
+
+	# Shake effect
+	_shake_sprite()
 
 	# Emit event to EventBus
 	EventBus.emit_signal("unit_damaged", self, amount, attacker, "physical")
@@ -191,6 +211,10 @@ func take_damage(amount: int, attacker: Unit = null) -> void:
 func heal(amount: int, source: Unit = null) -> void:
 	var actual_heal = min(max_health - current_health, amount)
 	current_health = min(max_health, current_health + amount)
+
+	# Spawn heal number
+	if actual_heal > 0:
+		_spawn_damage_number(actual_heal, false, true)
 
 	# Emit event to EventBus
 	if actual_heal > 0:
@@ -259,3 +283,51 @@ func process_status_effects_end_turn() -> void:
 
 	# Remove expired effects
 	status_effects = status_effects.filter(func(e): return not e.is_expired())
+
+
+## Spawns a floating damage number at the unit's center.
+func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool) -> void:
+	# Get world position
+	var world_pos: Vector2
+	if _sprite:
+		world_pos = _sprite.global_position
+	else:
+		world_pos = global_position
+
+	# Add random offset
+	world_pos.x += randf_range(-20, 20)
+
+	# Create damage number
+	var damage_number = DamageNumberScene.instantiate()
+
+	# Get or create canvas layer
+	var canvas_layer = get_tree().root.get_node_or_null("DamageNumberLayer")
+	if not canvas_layer:
+		canvas_layer = CanvasLayer.new()
+		canvas_layer.name = "DamageNumberLayer"
+		canvas_layer.layer = 100
+		get_tree().root.add_child(canvas_layer)
+
+	# Add to canvas layer
+	canvas_layer.add_child(damage_number)
+
+	# Setup with world position - the label will track it
+	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos)
+
+	print("[DamageNumber] Spawned at world pos: ", world_pos)
+
+
+## Shakes the unit sprite when hit.
+func _shake_sprite() -> void:
+	if not _sprite:
+		return
+
+	var tween = create_tween()
+	var original_pos = _sprite.position
+
+	# Shake back and forth
+	tween.tween_property(_sprite, "position", original_pos + Vector2(5, 0), 0.05)
+	tween.tween_property(_sprite, "position", original_pos + Vector2(-5, 0), 0.05)
+	tween.tween_property(_sprite, "position", original_pos + Vector2(3, 0), 0.05)
+	tween.tween_property(_sprite, "position", original_pos + Vector2(-3, 0), 0.05)
+	tween.tween_property(_sprite, "position", original_pos, 0.05)

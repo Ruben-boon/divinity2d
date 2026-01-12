@@ -108,6 +108,25 @@ signal ability_failed(user: Unit, ability_name: String, reason: String)
 signal ability_on_cooldown(user: Unit, ability_name: String, turns_remaining: int)
 
 # ============================================================================
+# INTENT EVENTS
+# ============================================================================
+
+## Emitted when an intent is created and shown to the player.
+## Parameters: (caster: Unit, intent: Intent)
+signal intent_created(caster: Unit, intent)
+
+## Emitted when an intent is executed (damage resolves).
+## Parameters: (caster: Unit, intent: Intent, hit_units: Array[Unit])
+signal intent_executed(caster: Unit, intent, hit_units: Array)
+
+## Emitted when an intent is cancelled or cleared.
+## Parameters: (caster: Unit, intent: Intent)
+signal intent_cancelled(caster: Unit, intent)
+
+## Emitted when projectile paths need recalculation (unit moved/died).
+signal intents_need_update()
+
+# ============================================================================
 # TURN EVENTS
 # ============================================================================
 

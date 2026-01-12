@@ -1,0 +1,26 @@
+[gd_scene load_steps=2 format=3 uid="uid://cbge4j2dujtsq"]
+
+[ext_resource type="Script" path="res://UI/IntentTooltip.gd" id="1"]
+
+[node name="IntentTooltip" type="CanvasLayer"]
+layer = 100
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+offset_right = 200.0
+offset_bottom = 80.0
+mouse_filter = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Label" type="RichTextLabel" parent="Panel/MarginContainer"]
+layout_mode = 2
+bbcode_enabled = true
+text = "Damage: 20
+Target: (5, 5)"
+fit_content = true

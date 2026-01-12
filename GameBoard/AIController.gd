@@ -144,3 +144,82 @@ func _evaluate_threat_level(actor: Unit, game_state: GameState) -> float:
 func _should_retreat(actor: Unit, game_state: GameState) -> bool:
 	# Future: Check health, threat level, etc.
 	return false
+
+
+# ============================================================================
+# INTENT SYSTEM
+# ============================================================================
+
+## Decides what intent to show for this enemy unit.
+## Called AFTER the enemy moves, shows intent for their NEXT turn.
+## Returns an Intent object or null if no valid intent.
+func decide_intent(actor: Unit, game_state: GameState) -> Intent:
+	if not actor or not actor.is_alive():
+		return null
+
+	match actor.attack_type:
+		Unit.AttackType.MELEE:
+			return _decide_melee_intent(actor, game_state)
+		Unit.AttackType.RANGED_DIRECT:
+			return _decide_ranged_direct_intent(actor, game_state)
+		Unit.AttackType.RANGED_PROJECTILE:
+			return _decide_ranged_projectile_intent(actor, game_state)
+
+	return null
+
+
+## Creates melee intent if adjacent to a player unit.
+func _decide_melee_intent(actor: Unit, game_state: GameState) -> Intent:
+	# Check all adjacent cells
+	var adjacent_cells = [
+		actor.cell + Vector2.LEFT,
+		actor.cell + Vector2.RIGHT,
+		actor.cell + Vector2.UP,
+		actor.cell + Vector2.DOWN
+	]
+
+	# Find player units in adjacent cells
+	for cell in adjacent_cells:
+		if not game_state.grid.is_within_bounds(cell):
+			continue
+
+		var unit_at_cell = game_state.get_unit_at(cell)
+		if unit_at_cell and unit_at_cell.team == Unit.Team.PLAYER:
+			# Found a player adjacent - create melee intent targeting that cell
+			return MeleeIntent.new(actor, cell, actor.attack_damage)
+
+	# No adjacent targets
+	return null
+
+
+## Creates ranged direct intent targeting nearest player.
+func _decide_ranged_direct_intent(actor: Unit, game_state: GameState) -> Intent:
+	# Find nearest player
+	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
+	if not nearest_target:
+		return null
+
+	# Check if in range
+	var distance = game_state.get_distance(actor.cell, nearest_target.cell)
+	if distance > actor.attack_range:
+		return null
+
+	# Create intent targeting the player's cell
+	return RangedDirectIntent.new(actor, nearest_target.cell, actor.attack_damage)
+
+
+## Creates ranged projectile intent with path calculation.
+func _decide_ranged_projectile_intent(actor: Unit, game_state: GameState) -> Intent:
+	# Find nearest player
+	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
+	if not nearest_target:
+		return null
+
+	# Check if in range
+	var distance = game_state.get_distance(actor.cell, nearest_target.cell)
+	if distance > actor.attack_range:
+		return null
+
+	# Create intent with projectile path
+	# Note: We'll implement RangedProjectileIntent in Phase 4
+	return null  # Placeholder for now

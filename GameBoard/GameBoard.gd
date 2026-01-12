@@ -22,10 +22,15 @@ var _has_attacked := false
 var turn_manager: TurnManager
 var ai_controller: AIController
 var combat_system: CombatSystem
+var intent_manager: IntentManager
+var intent_visualizer: IntentVisualizer
 
 @onready var _unit_overlay: UnitOverlay = $UnitOverlay
 @onready var _unit_path: UnitPath = $UnitPath
 @onready var _cursor: Cursor = $Cursor
+
+## Camera shake effect
+var camera_shake: CameraShake
 
 
 func _ready() -> void:
@@ -33,9 +38,21 @@ func _ready() -> void:
 	turn_manager = TurnManager.new()
 	ai_controller = AIController.new()
 	combat_system = CombatSystem.new()
+	intent_manager = IntentManager.new()
 	add_child(turn_manager)
 	add_child(ai_controller)
 	add_child(combat_system)
+	add_child(intent_manager)
+
+	# Initialize intent visualizer
+	intent_visualizer = IntentVisualizer.new()
+	intent_visualizer.grid = grid
+	intent_visualizer.name = "IntentVisualizer"
+	add_child(intent_visualizer)
+
+	# Initialize camera shake
+	camera_shake = CameraShake.new()
+	add_child(camera_shake)
 
 	# Get UI reference (it's a sibling node in Main scene)
 	await get_tree().process_frame  # Wait for scene to be fully loaded
@@ -44,6 +61,9 @@ func _ready() -> void:
 	# Connect signals
 	turn_manager.turn_started.connect(_on_turn_started)
 	turn_manager.turn_ended.connect(_on_turn_ended)
+
+	# Connect to damage events for screen shake
+	EventBus.unit_damaged.connect(_on_unit_damaged_shake)
 
 	if turn_order_ui:
 		turn_manager.initiative_order_changed.connect(turn_order_ui.update_queue)
@@ -248,8 +268,19 @@ func _on_turn_ended(unit: Unit) -> void:
 
 ## Executes AI decision for an enemy unit.
 func _execute_ai_turn(enemy: Unit) -> void:
-	# Build game state snapshot
+	# 1. EXECUTE STORED INTENT (damage resolves first)
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+	if intent_manager.has_intent(enemy):
+		print("[AI] ", enemy.unit_name, " executes intent!")
+		intent_manager.execute_intent(enemy, game_state)
+		await get_tree().create_timer(0.5).timeout  # Brief delay to show damage
+
+	# 2. CLEAR OLD INTENT (already done by execute_intent, but ensures cleanup)
+	# (IntentManager handles this automatically)
+
+	# 3. EXECUTE ACTION (move/attack/wait)
+	# Build fresh game state (units may have died from intent execution)
+	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
@@ -274,6 +305,14 @@ func _execute_ai_turn(enemy: Unit) -> void:
 		AIController.ActionType.WAIT:
 			print("[AI] ", enemy.unit_name, " waits")
 			await get_tree().create_timer(0.3).timeout
+
+	# 4. CREATE NEW INTENT (based on new position)
+	# Build fresh game state after movement
+	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+	var new_intent = ai_controller.decide_intent(enemy, game_state)
+	if new_intent:
+		print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
+		intent_manager.register_intent(enemy, new_intent)
 
 	# Advance to next turn
 	turn_manager.advance_turn()
@@ -444,3 +483,11 @@ func _on_Cursor_moved(new_cell: Vector2) -> void:
 		if _cursor.is_targeting_enemy:
 			_cursor.is_targeting_enemy = false
 			_cursor.queue_redraw()
+
+
+## Called when any unit takes damage - triggers screen shake.
+func _on_unit_damaged_shake(_damaged_unit: Unit, damage: int, _attacker, _damage_type: String) -> void:
+	if camera_shake:
+		# Bigger damage = bigger shake (capped at 10)
+		var shake_strength = min(damage / 4.0, 10.0)
+		camera_shake.shake(shake_strength)
