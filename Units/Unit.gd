@@ -31,6 +31,8 @@ var current_health: int = 100
 @export_group("Combat Stats")
 ## Physical attack power (used by abilities and AI actions).
 @export var attack: int = 10
+## Critical hit chance (0-100 percentage).
+@export_range(0, 100) var crit_chance: int = 10
 
 @export_group("Movement")
 ## Distance to which the unit can walk in cells.
@@ -39,21 +41,15 @@ var current_health: int = 100
 @export var move_speed := 600.0
 ## Portrait texture for UI display.
 @export var portrait: Texture
-## Texture representing the unit.
-@export var skin: Texture:
+## SpriteFrames resource containing all animations (idle, walk, attack, etc.)
+@export var sprite_frames: SpriteFrames:
 	set(value):
-		skin = value
-		if not _sprite:
-			# This will resume execution after this node's _ready()
+		sprite_frames = value
+		if value and _sprite:
+			_sprite.sprite_frames = value
+		elif value and not _sprite:
 			await ready
-		_sprite.texture = value
-## Offset to apply to the `skin` sprite in pixels.
-@export var skin_offset := Vector2.ZERO:
-	set(value):
-		skin_offset = value
-		if not _sprite:
-			await ready
-		_sprite.position = value
+			_sprite.sprite_frames = value
 
 ## Coordinates of the current cell the cursor moved to.
 var cell := Vector2.ZERO:
@@ -78,7 +74,7 @@ var _is_walking := false:
 ## Active status effects on this unit.
 var status_effects: Array[StatusEffect] = []
 
-@onready var _sprite: Sprite2D = $PathFollow2D/Sprite
+@onready var _sprite: AnimatedSprite2D = $PathFollow2D/Sprite
 @onready var _anim_player: AnimationPlayer = $AnimationPlayer
 @onready var _path_follow: PathFollow2D = $PathFollow2D
 
@@ -110,6 +106,9 @@ func _ready() -> void:
 		health_bar.always_visible = true  # Always show health bar
 		_path_follow.add_child(health_bar)
 
+		# Start with idle animation
+		play_idle()
+
 
 func _process(delta: float) -> void:
 	_path_follow.progress += move_speed * delta
@@ -120,6 +119,7 @@ func _process(delta: float) -> void:
 		_path_follow.progress = 0.00001
 		position = grid.calculate_map_position(cell)
 		curve.clear_points()
+		play_idle()
 		emit_signal("walk_finished")
 
 
@@ -134,6 +134,28 @@ func walk_along(path: PackedVector2Array) -> void:
 		curve.add_point(grid.calculate_map_position(point) - position)
 	cell = path[-1]
 	_is_walking = true
+	play_walk()
+
+
+## Plays the idle animation.
+func play_idle() -> void:
+	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("idle"):
+		_sprite.play("idle")
+
+
+## Plays the walk/run animation.
+func play_walk() -> void:
+	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("walk"):
+		_sprite.play("walk")
+
+
+## Plays the attack animation.
+func play_attack() -> void:
+	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("attack"):
+		_sprite.play("attack")
+		# Wait for animation to finish, then return to idle
+		await _sprite.animation_finished
+		play_idle()
 
 
 ## Returns the initiative value for turn order calculation.

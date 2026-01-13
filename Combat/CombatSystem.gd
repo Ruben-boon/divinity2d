@@ -24,6 +24,9 @@ func execute_attack(attacker: Unit, defender: Unit) -> CombatResult:
 	# Emit attack started event
 	EventBus.emit_signal("attack_started", attacker, defender)
 
+	# Play attack animation
+	attacker.play_attack()
+
 	# All attacks always hit (no accuracy/evasion system)
 	result.hit = true
 	result.critical = false  # No crit system

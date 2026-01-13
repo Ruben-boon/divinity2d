@@ -670,6 +670,9 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
 		return
 
+	# Play attack animation
+	caster.play_attack()
+
 	# Execute ability
 	ability.execute(caster, target_cell, self)
 

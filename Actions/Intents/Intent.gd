@@ -55,6 +55,9 @@ func execute(game_state: GameState) -> void:
 
 	var hit_units = get_affected_units(game_state)
 
+	# Play attack animation
+	caster.play_attack()
+
 	for unit in hit_units:
 		unit.take_damage(damage)
 		EventBus.unit_damaged.emit(unit, damage, caster, "physical")

@@ -3,7 +3,8 @@
 [ext_resource type="Script" uid="uid://uo2lii1ngkyn" path="res://Units/Unit.gd" id="1"]
 [ext_resource type="Resource" path="res://GameBoard/Grid.tres" id="2"]
 [ext_resource type="Texture2D" uid="uid://b5ghlcxjxmmgw" path="res://Units/unit_shadow.svg" id="3"]
-[ext_resource type="Texture2D" uid="uid://p7xvqa3j3nmy" path="res://Units/zombie.png" id="4_d1yal"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_5rqvx"]
 
 [sub_resource type="Animation" id="1"]
 length = 0.001
@@ -50,15 +51,13 @@ rotates = false
 loop = false
 
 [node name="Shadow" type="Sprite2D" parent="PathFollow2D"]
+visible = false
 modulate = Color(0.101961, 0.109804, 0.0901961, 0.329412)
 position = Vector2(0, 5.43238)
 texture = ExtResource("3")
 
-[node name="Sprite" type="Sprite2D" parent="PathFollow2D"]
-position = Vector2(6.82121e-13, -24)
-scale = Vector2(0.2215888, 0.22158875)
-texture = ExtResource("4_d1yal")
-offset = Vector2(-3.8147e-06, -185)
+[node name="Sprite" type="AnimatedSprite2D" parent="PathFollow2D"]
+sprite_frames = SubResource("SpriteFrames_5rqvx")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="."]
 libraries = {

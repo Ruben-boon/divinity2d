@@ -1,9 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(godot:*)",
-      "Bash(mkdir:*)",
-      "mcp__ide__getDiagnostics"
+      "Bash(xargs:*)",
+      "Bash(done)"
     ],
     "deny": [],
     "ask": []
