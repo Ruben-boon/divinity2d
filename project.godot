@@ -22,8 +22,9 @@ EventBus="*res://autoload/EventBus.gd"
 [display]
 
 window/size/borderless=true
-window/size/width=1280
-window/size/height=720
+window/stretch/mode="canvas_items"
+window/size/width=1920
+window/size/height=1080
 
 [input]
 

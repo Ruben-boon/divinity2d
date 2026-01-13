@@ -44,7 +44,7 @@ func execute(actor: Unit, target: Variant, game_board: GameBoard) -> void:
 	var defender = target as Unit
 
 	# Build game state for validation
-	var game_state = GameState.new(game_board._get_all_units(), game_board.grid, 0)
+	var game_state = GameState.new(game_board.get_all_units(), game_board.grid, 0)
 
 	# Validate attack
 	if not can_execute(actor, defender, game_state):

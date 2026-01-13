@@ -79,8 +79,19 @@ func advance_turn() -> void:
 	# Start new turn
 	var next_unit = get_current_unit()
 	if next_unit:
+		# Check if unit is alive (should never happen as dead units are removed, but safety check)
+		if not next_unit.is_alive():
+			print("[TurnManager] ", next_unit.unit_name, " is dead! Skipping turn...")
+			advance_turn()  # Skip to next unit
+			return
+
 		# Process status effects at turn start
 		next_unit.process_status_effects_start_turn()
+
+		# Restore action points (PlayerUnit only)
+		if next_unit is PlayerUnit:
+			next_unit.restore_action_points()
+			next_unit.tick_ability_cooldowns()
 
 		# Check if unit can act (not stunned)
 		if not next_unit.can_act():
@@ -89,7 +100,13 @@ func advance_turn() -> void:
 			return
 
 		var team_name = "PLAYER" if next_unit.team == Unit.Team.PLAYER else "ENEMY"
-		print("[TurnManager] Turn started: ", next_unit.unit_name, " (", team_name, ") - Speed: ", next_unit.speed)
+
+		# Print with AP info for player units only
+		if next_unit is PlayerUnit:
+			print("[TurnManager] Turn started: ", next_unit.unit_name, " (", team_name, ") - Speed: ", next_unit.speed, " - AP: ", next_unit.current_action_points, "/", next_unit.max_action_points)
+		else:
+			print("[TurnManager] Turn started: ", next_unit.unit_name, " (", team_name, ") - Speed: ", next_unit.speed)
+
 		emit_signal("turn_started", next_unit)
 		EventBus.emit_signal("turn_started", next_unit)
 

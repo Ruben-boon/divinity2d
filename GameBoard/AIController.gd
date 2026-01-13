@@ -10,7 +10,7 @@ enum ActionType {
 	ATTACK     ## Future: attack a target
 }
 
-## AI behavior patterns
+## AI behavior patterns (OLD SYSTEM - kept for backward compatibility)
 enum AIBehavior {
 	AGGRESSIVE,  ## Always moves toward nearest enemy
 	DEFENSIVE,   ## Only moves if enemies are nearby
@@ -18,10 +18,56 @@ enum AIBehavior {
 	IDLE         ## Does not move
 }
 
+## Unit-specific AI memory (persists between turns).
+## Maps Unit -> memory Dictionary
+var unit_memory: Dictionary = {}
 
-## Main decision-making function.
+
+## Main decision-making function (NEW MODULAR SYSTEM).
 ## Returns an action dictionary for the given enemy unit.
 func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
+	# Check if unit has ai_behavior property (new modular system)
+	if actor.get("ai_behavior") != null and actor.ai_behavior != null:
+		# Use new modular AI system
+		return _decide_action_modular(actor, game_state, walkable_cells, combat_system)
+	else:
+		# Fallback to old enum-based system
+		return _decide_action_legacy(actor, game_state, walkable_cells, combat_system)
+
+
+## NEW MODULAR SYSTEM: Uses AIBehavior and AIContext.
+func _decide_action_modular(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
+	# Create AI context
+	var context = AIContext.new(game_state, combat_system)
+	context.cache_walkable_cells(walkable_cells)
+
+	# Restore unit memory (if exists)
+	if actor in unit_memory:
+		context.memory = unit_memory[actor]
+
+	# Cache attackable targets
+	if combat_system:
+		context.cache_attackable_targets(
+			combat_system.get_attackable_targets(actor, game_state)
+		)
+
+	# Cache visible enemies (player units)
+	context.visible_enemies = game_state.player_units.duplicate()
+
+	# Get unit's AI behavior (or default to Aggressive)
+	var behavior = actor.ai_behavior if actor.ai_behavior else AggressiveBehavior.new()
+
+	# Let behavior decide action
+	var action = behavior.decide_action(actor, context)
+
+	# Save unit memory
+	unit_memory[actor] = context.memory
+
+	return action
+
+
+## OLD LEGACY SYSTEM: Uses enum-based behaviors.
+func _decide_action_legacy(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
 	# Default action: wait
 	var action = {
 		"type": ActionType.WAIT,
@@ -29,7 +75,7 @@ func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, co
 		"target_unit": null
 	}
 
-	# Determine AI behavior (future: read from unit property)
+	# Determine AI behavior (hardcoded for now)
 	var behavior = AIBehavior.AGGRESSIVE
 
 	match behavior:
@@ -153,23 +199,23 @@ func _should_retreat(actor: Unit, game_state: GameState) -> bool:
 ## Decides what intent to show for this enemy unit.
 ## Called AFTER the enemy moves, shows intent for their NEXT turn.
 ## Returns an Intent object or null if no valid intent.
-func decide_intent(actor: Unit, game_state: GameState) -> Intent:
+func decide_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 	if not actor or not actor.is_alive():
 		return null
 
 	match actor.attack_type:
-		Unit.AttackType.MELEE:
+		EnemyUnit.AttackType.MELEE:
 			return _decide_melee_intent(actor, game_state)
-		Unit.AttackType.RANGED_DIRECT:
+		EnemyUnit.AttackType.RANGED_DIRECT:
 			return _decide_ranged_direct_intent(actor, game_state)
-		Unit.AttackType.RANGED_PROJECTILE:
+		EnemyUnit.AttackType.RANGED_PROJECTILE:
 			return _decide_ranged_projectile_intent(actor, game_state)
 
 	return null
 
 
 ## Creates melee intent if adjacent to a player unit.
-func _decide_melee_intent(actor: Unit, game_state: GameState) -> Intent:
+func _decide_melee_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 	# Check all adjacent cells
 	var adjacent_cells = [
 		actor.cell + Vector2.LEFT,
@@ -193,7 +239,7 @@ func _decide_melee_intent(actor: Unit, game_state: GameState) -> Intent:
 
 
 ## Creates ranged direct intent targeting nearest player.
-func _decide_ranged_direct_intent(actor: Unit, game_state: GameState) -> Intent:
+func _decide_ranged_direct_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 	# Find nearest player
 	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
 	if not nearest_target:
@@ -209,7 +255,7 @@ func _decide_ranged_direct_intent(actor: Unit, game_state: GameState) -> Intent:
 
 
 ## Creates ranged projectile intent with path calculation.
-func _decide_ranged_projectile_intent(actor: Unit, game_state: GameState) -> Intent:
+func _decide_ranged_projectile_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 	# Find nearest player
 	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
 	if not nearest_target:

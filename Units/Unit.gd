@@ -1,4 +1,4 @@
-## Represents a unit on the game board.
+## Base class for all units on the game board.
 ## The board manages its position inside the game grid.
 ## The unit itself holds stats and a visual representation that moves smoothly in the game world.
 @tool
@@ -9,13 +9,6 @@ extends Path2D
 enum Team {
 	PLAYER,
 	ENEMY
-}
-
-## Attack types for intent system
-enum AttackType {
-	MELEE,              # Adjacent tile attacks (range 1)
-	RANGED_DIRECT,      # Line of sight, ignores blocking units
-	RANGED_PROJECTILE   # Physical projectile, blocked by first unit in path
 }
 
 ## Emitted when the unit reached the end of a path along which it was walking.
@@ -36,24 +29,8 @@ var current_health: int = 100
 
 ## Combat stats
 @export_group("Combat Stats")
-## Physical attack power.
+## Physical attack power (used by abilities and AI actions).
 @export var attack: int = 10
-## Physical defense.
-@export var defense: int = 5
-## Hit accuracy (0-100, higher = more likely to hit).
-@export_range(0, 100) var accuracy: int = 90
-## Evasion (0-100, higher = more likely to dodge).
-@export_range(0, 100) var evasion: int = 10
-## Critical hit chance (0-100).
-@export_range(0, 100) var crit_chance: int = 10
-## Critical damage multiplier.
-@export var crit_multiplier: float = 1.5
-## Attack range in cells (1 = melee, >1 = ranged).
-@export var attack_range: int = 1
-## Attack type determines intent visualization.
-@export var attack_type: AttackType = AttackType.MELEE
-## Damage dealt by intent attacks (base damage before defense).
-@export var attack_damage: int = 20
 
 @export_group("Movement")
 ## Distance to which the unit can walk in cells.
@@ -108,6 +85,9 @@ var status_effects: Array[StatusEffect] = []
 ## Preload damage number scene
 const DamageNumberScene = preload("res://UI/DamageNumber.tscn")
 
+## Health bar above the unit
+var health_bar: UnitHealthBar = null
+
 
 func _ready() -> void:
 	set_process(false)
@@ -123,6 +103,12 @@ func _ready() -> void:
 	# moving the unit.
 	if not Engine.is_editor_hint():
 		curve = Curve2D.new()
+
+		# Create health bar above unit
+		health_bar = UnitHealthBar.new()
+		health_bar.set_unit(self)
+		health_bar.always_visible = true  # Always show health bar
+		_path_follow.add_child(health_bar)
 
 
 func _process(delta: float) -> void:
@@ -182,14 +168,6 @@ func get_effective_attack() -> int:
 	return max(0, total_attack)
 
 
-## Returns defense including status effect modifiers.
-func get_effective_defense() -> int:
-	var total_defense = defense
-	for effect in status_effects:
-		total_defense += effect.defense_modifier
-	return max(0, total_defense)
-
-
 ## Applies damage to the unit.
 func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) -> void:
 	current_health = max(0, current_health - amount)
@@ -197,8 +175,9 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) 
 	# Spawn damage number
 	_spawn_damage_number(amount, is_critical, false)
 
-	# Shake effect
+	# Shake and flash white effect
 	_shake_sprite()
+	_flash_white()
 
 	# Emit event to EventBus
 	EventBus.emit_signal("unit_damaged", self, amount, attacker, "physical")
@@ -208,7 +187,7 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) 
 
 
 ## Heals the unit.
-func heal(amount: int, source: Unit = null) -> void:
+func heal(amount: int, source: Unit = null) -> int:
 	var actual_heal = min(max_health - current_health, amount)
 	current_health = min(max_health, current_health + amount)
 
@@ -219,6 +198,8 @@ func heal(amount: int, source: Unit = null) -> void:
 	# Emit event to EventBus
 	if actual_heal > 0:
 		EventBus.emit_signal("unit_healed", self, actual_heal, source)
+
+	return actual_heal
 
 
 ## Returns whether unit is alive.
@@ -331,3 +312,14 @@ func _shake_sprite() -> void:
 	tween.tween_property(_sprite, "position", original_pos + Vector2(3, 0), 0.05)
 	tween.tween_property(_sprite, "position", original_pos + Vector2(-3, 0), 0.05)
 	tween.tween_property(_sprite, "position", original_pos, 0.05)
+
+
+## Flashes the sprite white when taking damage.
+func _flash_white() -> void:
+	if not _sprite:
+		return
+
+	var tween = create_tween()
+	# Flash bright white then return to normal
+	tween.tween_property(_sprite, "modulate", Color(3.0, 3.0, 3.0, 1.0), 0.08)
+	tween.tween_property(_sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)

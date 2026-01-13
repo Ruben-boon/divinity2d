@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://bfrlkohobg87t"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_ivpef"]
+[ext_resource type="Script" uid="uid://cdgb2mrgw43vl" path="res://Abilities/TargetingPatterns/CircleAoEPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://bmvpd5gf7q06r" path="res://StatusEffects/RegenerationEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_ns0s4"]
+
+[sub_resource type="Resource" id="regen_status"]
+script = ExtResource("3")
+effect_name = "Regeneration"
+description = "Healing over time"
+heal_per_turn = 8
+
+[sub_resource type="Resource" id="apply_regen"]
+script = ExtResource("4")
+status_effect = SubResource("regen_status")
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+aoe_radius = 2
+affects_caster = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Regeneration Aura"
+description = "Grant Regeneration to all allies in 2-tile radius (heals 8 HP per turn for 3 turns)."
+action_point_cost = 6
+cooldown_turns = 5
+range = 0
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[Resource]([SubResource("apply_regen")])
+ai_priority = 60

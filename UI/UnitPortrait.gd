@@ -27,6 +27,7 @@ func _ready() -> void:
 	EventBus.unit_damaged.connect(_on_unit_damaged)
 	EventBus.unit_healed.connect(_on_unit_healed)
 	EventBus.unit_died.connect(_on_unit_died)
+	EventBus.action_points_changed.connect(_on_action_points_changed)
 
 
 ## Updates the display with unit information.
@@ -86,11 +87,13 @@ func _on_unit_healed(healed_unit: Unit, amount: int, source) -> void:
 
 
 ## Called when any unit dies - update if it's this unit.
-func _on_unit_died(dead_unit: Unit, killer) -> void:
+func _on_unit_died(dead_unit: Unit, _killer) -> void:
 	if dead_unit == unit:
 		_update_health_display()
-		# Optional: Add visual indication of death
-		modulate = Color(0.5, 0.5, 0.5)  # Grey out dead units
+		# Visual indication of death - gray out and add "DEAD" text
+		modulate = Color(0.5, 0.5, 0.5, 0.7)  # Grey out and semi-transparent
+		if _name_label:
+			_name_label.text = unit.unit_name + " (DEAD)"
 
 
 ## Updates only the health label (faster than full update).
@@ -98,3 +101,10 @@ func _update_health_display() -> void:
 	if not unit or not _health_label:
 		return
 	_health_label.text = "HP: " + str(unit.current_health) + "/" + str(unit.max_health)
+
+
+## Called when any unit's action points change.
+func _on_action_points_changed(changed_unit: Unit, current_ap: int, max_ap: int) -> void:
+	if changed_unit == unit:
+		# Could add AP display to portrait if needed
+		pass

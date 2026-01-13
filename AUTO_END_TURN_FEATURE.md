@@ -1,13 +1,21 @@
 # Auto-End Turn Feature
 
 **Date**: January 11, 2026
-**Status**: ✅ COMPLETE
+**Status**: ⚠️ SUPERSEDED BY ACTION POINT SYSTEM
+
+> **Note**: This document describes the original move/attack flag system. The game now uses an **Action Point (AP) system** instead. See:
+> - **[ACTION_POINT_SYSTEM_COMPLETE.md](ACTION_POINT_SYSTEM_COMPLETE.md)** - Current AP system documentation
+> - **[ONE_MOVE_PER_TURN.md](ONE_MOVE_PER_TURN.md)** - Movement rules
+>
+> **Current behavior**: Turn auto-ends when `current_action_points == 0`, not when specific flags are set.
 
 ---
 
-## Summary
+## Summary (Original Implementation)
 
 The turn now **automatically ends** when the player has no more valid actions remaining, eliminating the need to manually press Space in many situations.
+
+**Note**: This was later replaced by the AP system where turns auto-end when AP reaches 0.
 
 ---
 

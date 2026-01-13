@@ -34,8 +34,14 @@ func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
 
 
 ## Validates ranged projectile intent - target must be within range.
+## NOTE: Only works with EnemyUnit (requires attack_range property).
 func is_valid() -> bool:
 	if not super.is_valid():
+		return false
+
+	# Only EnemyUnit has attack_range
+	if not caster is EnemyUnit:
+		push_error("RangedProjectileIntent requires EnemyUnit, got: " + str(caster.get_class()))
 		return false
 
 	# Check if target is within attack range
@@ -55,7 +61,8 @@ func calculate_projectile_path(game_state: GameState) -> Array[Vector2]:
 	var step_direction = Vector2(step_x, step_y)
 
 	# Build path by stepping in pure direction (no Bresenham deviation)
-	var max_range = caster.attack_range
+	# Safe to access attack_range here since is_valid() ensures it's EnemyUnit
+	var max_range = caster.attack_range if caster is EnemyUnit else 1
 	var current_cell = caster.cell
 	var first_blocking_cell: Vector2 = Vector2.ZERO
 
@@ -229,7 +236,7 @@ func _get_intent_visualizer() -> Node:
 func get_preview_info() -> Dictionary:
 	var info = super.get_preview_info()
 	info["type"] = "Ranged Projectile"
-	info["range"] = caster.attack_range if caster else 0
+	info["range"] = caster.attack_range if (caster and caster is EnemyUnit) else 0
 	info["blocks_on_hit"] = true
 	info["hits_allies"] = true
 	info["actual_target"] = actual_hit_cell

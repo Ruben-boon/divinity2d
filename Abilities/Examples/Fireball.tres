@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://lqmf4cylb7"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_4tou1"]
+[ext_resource type="Script" uid="uid://cdgb2mrgw43vl" path="res://Abilities/TargetingPatterns/CircleAoEPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_8dghc"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://xrpen84re2ry" path="res://StatusEffects/BurnEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="5"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6_sppb7"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 35
+damage_type = "fire"
+
+[sub_resource type="Resource" id="burn_status"]
+script = ExtResource("4")
+effect_name = "Burn"
+description = "Taking fire damage over time"
+damage_per_turn = 5
+
+[sub_resource type="Resource" id="apply_burn"]
+script = ExtResource("5")
+status_effect = SubResource("burn_status")
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+aoe_radius = 2
+
+[resource]
+script = ExtResource("1")
+ability_name = "Fireball"
+description = "Launch a ball of fire that explodes in a 2-tile radius for 35 damage and applies Burn (5 dmg/turn for 3 turns)."
+action_point_cost = 5
+cooldown_turns = 3
+range = 8
+requires_line_of_sight = true
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("2_8dghc")]([SubResource("damage_effect"), SubResource("apply_burn")])
+ai_priority = 80

@@ -240,7 +240,7 @@ func _build_game_state() -> GameState:
 		return null
 
 	# Get all units from GameBoard
-	var all_units = game_board._get_all_units()
+	var all_units = game_board.get_all_units()
 	var grid = game_board.grid
 	var round_num = game_board.turn_manager.round_number if game_board.turn_manager else 1
 

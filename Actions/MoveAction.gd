@@ -44,7 +44,7 @@ func execute(actor: Unit, target: Variant, game_board: GameBoard) -> void:
 	var from_cell = actor.cell
 
 	# Build game state for validation
-	var game_state = GameState.new(game_board._get_all_units(), game_board.grid, 0)
+	var game_state = GameState.new(game_board.get_all_units(), game_board.grid, 0)
 
 	# Validate move
 	if not can_execute(actor, target_cell, game_state):

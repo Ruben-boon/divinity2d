@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="3"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+require_unit = true
+only_enemies = true
+only_allies = false
+
+[sub_resource type="Resource" id="teleport_effect"]
+script = ExtResource("3")
+move_type = 1  # TELEPORT_TO_CASTER (pulls enemy adjacent to caster)
+distance = 1
+ignores_obstacles = true
+target_location = Vector2(0, 0)
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("4")
+amount = 40
+damage_type = "physical"
+can_crit = true
+scales_with_stat = ""
+
+[resource]
+script = ExtResource("1")
+ability_name = "Teleport Strike"
+description = "Teleport to an enemy and strike them for 40 damage."
+icon = null
+action_point_cost = 5
+cooldown_turns = 4
+range = 8
+requires_line_of_sight = false
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[Resource]([SubResource("teleport_effect"), SubResource("damage_effect")])
+conditions = Array[Resource]([])
+modifiers = Array[Resource]([])
+ai_priority = 70

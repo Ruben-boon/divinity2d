@@ -96,16 +96,24 @@ signal status_effect_triggered(unit: Unit, effect_name: String, value)
 # ============================================================================
 
 ## Emitted when a unit uses an ability/skill.
-## Parameters: (user: Unit, ability_name: String, target: Vector2)
-signal ability_used(user: Unit, ability_name: String, target: Vector2)
+## Parameters: (user: Unit, ability: Ability, hit_units: Array[Unit])
+signal ability_used(user: Unit, ability, hit_units: Array)
 
 ## Emitted when an ability fails to execute (insufficient resources, out of range, etc.).
-## Parameters: (user: Unit, ability_name: String, reason: String)
-signal ability_failed(user: Unit, ability_name: String, reason: String)
+## Parameters: (user: Unit, ability: Ability, reason: String)
+signal ability_failed(user: Unit, ability, reason: String)
 
-## Emitted when an ability is on cooldown and cannot be used.
-## Parameters: (user: Unit, ability_name: String, turns_remaining: int)
-signal ability_on_cooldown(user: Unit, ability_name: String, turns_remaining: int)
+## Emitted when an ability is learned by a unit.
+## Parameters: (unit: Unit, ability: Ability)
+signal ability_learned(unit: Unit, ability)
+
+## Emitted when an ability is forgotten/removed from a unit.
+## Parameters: (unit: Unit, ability: Ability)
+signal ability_forgotten(unit: Unit, ability)
+
+## Emitted when an ability's effect is modified (by equipment, talents, etc.).
+## Parameters: (unit: Unit, ability: Ability, modifier: AbilityModifier)
+signal ability_modified(unit: Unit, ability, modifier)
 
 # ============================================================================
 # INTENT EVENTS
@@ -141,6 +149,14 @@ signal turn_ended(unit: Unit)
 ## Emitted when a full round completes (all units have acted).
 ## Parameters: (round_number: int)
 signal round_completed(round_number: int)
+
+# ============================================================================
+# ACTION POINT EVENTS
+# ============================================================================
+
+## Emitted when a unit's action points change (spent or restored).
+## Parameters: (unit: Unit, current_ap: int, max_ap: int)
+signal action_points_changed(unit: Unit, current_ap: int, max_ap: int)
 
 ## Emitted when the initiative order changes (unit added/removed/speed changed).
 ## Parameters: (queue: Array[Unit])

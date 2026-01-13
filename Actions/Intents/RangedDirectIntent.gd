@@ -16,8 +16,14 @@ func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
 
 
 ## Validates ranged direct intent - target must be within range.
+## NOTE: Only works with EnemyUnit (requires attack_range property).
 func is_valid() -> bool:
 	if not super.is_valid():
+		return false
+
+	# Only EnemyUnit has attack_range
+	if not caster is EnemyUnit:
+		push_error("RangedDirectIntent requires EnemyUnit, got: " + str(caster.get_class()))
 		return false
 
 	# Check if target is within attack range
@@ -72,6 +78,6 @@ func _get_intent_visualizer() -> Node:
 func get_preview_info() -> Dictionary:
 	var info = super.get_preview_info()
 	info["type"] = "Ranged Direct"
-	info["range"] = caster.attack_range if caster else 0
+	info["range"] = caster.attack_range if (caster and caster is EnemyUnit) else 0
 	info["ignores_blocking"] = true
 	return info

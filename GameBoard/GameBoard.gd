@@ -12,11 +12,16 @@ const DIRECTIONS = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 ## Mapping of coordinates of a cell to a reference to the unit it contains.
 var _units := {}
 var _walkable_cells := []
-var _attackable_targets := []  # Stores attackable enemy units for current player
+var _attackable_targets := []
 
-## Turn action tracking for move+attack system
-var _has_moved := false
-var _has_attacked := false
+## Turn action tracking for action point system
+var _has_moved_this_turn := false  # Can only move once per turn
+
+## Ability targeting state
+var _is_targeting_ability := false
+var _selected_ability: Ability = null
+var _ability_valid_targets: Array[Vector2] = []
+var _ability_aoe_preview: Array[Vector2] = []
 
 ## Managers
 var turn_manager: TurnManager
@@ -29,11 +34,21 @@ var intent_visualizer: IntentVisualizer
 @onready var _unit_path: UnitPath = $UnitPath
 @onready var _cursor: Cursor = $Cursor
 
-## Camera shake effect
-var camera_shake: CameraShake
+## UI references
+var ability_bar: CanvasLayer
+
+## Game camera
+var game_camera: GameCamera
 
 
 func _ready() -> void:
+	# Initialize camera first (so other systems can use it)
+	game_camera = GameCamera.new()
+	game_camera.name = "GameCamera"
+	add_child(game_camera)
+	# Make it the current camera
+	game_camera.make_current()
+
 	# Initialize managers
 	turn_manager = TurnManager.new()
 	ai_controller = AIController.new()
@@ -50,23 +65,23 @@ func _ready() -> void:
 	intent_visualizer.name = "IntentVisualizer"
 	add_child(intent_visualizer)
 
-	# Initialize camera shake
-	camera_shake = CameraShake.new()
-	add_child(camera_shake)
-
 	# Get UI reference (it's a sibling node in Main scene)
 	await get_tree().process_frame  # Wait for scene to be fully loaded
 	var turn_order_ui = get_node_or_null("../TurnOrderUI")
+	ability_bar = get_node_or_null("../AbilityBar")
 
 	# Connect signals
 	turn_manager.turn_started.connect(_on_turn_started)
 	turn_manager.turn_ended.connect(_on_turn_ended)
 
-	# Connect to damage events for screen shake
-	EventBus.unit_damaged.connect(_on_unit_damaged_shake)
+	# Connect death system
+	EventBus.unit_died.connect(_on_unit_died)
 
 	if turn_order_ui:
 		turn_manager.initiative_order_changed.connect(turn_order_ui.update_queue)
+
+	if ability_bar:
+		ability_bar.ability_selected.connect(_on_ability_selected)
 
 	# Initialize game
 	_reinitialize()
@@ -88,6 +103,12 @@ func _input(event: InputEvent) -> void:
 
 	# Cancel/deselect (Escape key)
 	if current_unit and event.is_action_pressed("ui_cancel"):
+		# Cancel ability targeting if active
+		if _is_targeting_ability:
+			_cancel_ability_targeting()
+			get_viewport().set_input_as_handled()
+			return
+
 		if current_unit.is_selected:
 			_deselect_unit(current_unit)
 			get_viewport().set_input_as_handled()
@@ -106,30 +127,47 @@ func is_occupied(cell: Vector2) -> bool:
 
 
 ## Checks if the current player has any valid actions remaining.
+## NOTE: Only works with PlayerUnit (requires action points and abilities).
 func _has_valid_actions_remaining(unit: Unit) -> bool:
-	# Can still move?
-	if not _has_moved:
+	# Only works with PlayerUnit
+	if not unit is PlayerUnit:
+		return false
+
+	# If no AP left, no actions available
+	if unit.current_action_points <= 0:
+		return false
+
+	# Can still move? (needs at least 1 AP)
+	if unit.current_action_points >= 1:
 		var walkable = get_walkable_cells(unit)
 		if not walkable.is_empty():
 			return true
 
-	# Can still attack?
-	if not _has_attacked:
-		var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
-		var attackable = combat_system.get_attackable_targets(unit, game_state)
-		if not attackable.is_empty():
+	# Check if player can use any abilities (PlayerUnit doesn't have basic attacks)
+	var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
+	for ability in unit.abilities:
+		if ability and ability.can_use(unit, game_state):
 			return true
 
 	return false
 
 
 ## Returns an array of cells a given unit can walk using the flood fill algorithm.
+## For PlayerUnit: Movement is limited by BOTH move_range and remaining action points (1 AP per cell).
+## For EnemyUnit: Movement is limited by move_range only.
 func get_walkable_cells(unit: Unit) -> Array:
-	return _flood_fill(unit.cell, unit.move_range)
+	var max_movement: int
+	if unit is PlayerUnit:
+		# Can only move as far as remaining AP allows (1 AP per cell)
+		max_movement = min(unit.move_range, unit.current_action_points)
+	else:
+		# Enemies use full move_range (no AP system)
+		max_movement = unit.move_range
+	return _flood_fill(unit.cell, max_movement)
 
 
 ## Returns all units in the game (helper for Actions/GameState).
-func _get_all_units() -> Array:
+func get_all_units() -> Array:
 	return _units.values()
 
 
@@ -240,8 +278,9 @@ func _flood_fill(cell: Vector2, max_distance: int) -> Array:
 ## Called when a unit's turn starts.
 func _on_turn_started(unit: Unit) -> void:
 	# Reset action tracking for new turn
-	_has_moved = false
-	_has_attacked = false
+	_has_moved_this_turn = false
+
+	# Note: Action points are restored by TurnManager (for PlayerUnit only)
 
 	# Update UI to highlight current unit
 	var turn_order_ui = get_node_or_null("../TurnOrderUI")
@@ -252,11 +291,12 @@ func _on_turn_started(unit: Unit) -> void:
 	if unit.team == Unit.Team.PLAYER:
 		# Player turn - auto-select the unit and wait for input
 		_select_unit(unit)
-		print("[Player] Turn started - You can move AND attack, or press Space to end turn")
+		if unit is PlayerUnit:
+			print("[Player] Turn started - ", unit.current_action_points, " AP available. Press Space to end turn.")
 	elif unit.team == Unit.Team.ENEMY:
 		# Enemy turn - execute AI
 		await get_tree().create_timer(0.5).timeout  # Brief delay for clarity
-		_execute_ai_turn(unit)
+		_execute_ai_turn(unit as EnemyUnit)
 
 
 ## Called when a unit's turn ends.
@@ -266,8 +306,25 @@ func _on_turn_ended(unit: Unit) -> void:
 		_deselect_unit(unit)
 
 
+## Called when a unit dies.
+func _on_unit_died(dead_unit: Unit, _killer: Unit) -> void:
+	print("[GameBoard] Unit died: ", dead_unit.unit_name)
+
+	# Remove from turn order
+	turn_manager.remove_unit(dead_unit)
+
+	# Visual feedback - make sprite semi-transparent and gray
+	_apply_death_visual(dead_unit)
+
+	# Remove from spatial index
+	_units.erase(dead_unit.cell)
+
+	# If it was the current unit's turn, their turn is already ending
+	# TurnManager.remove_unit() handles advancing to next unit
+
+
 ## Executes AI decision for an enemy unit.
-func _execute_ai_turn(enemy: Unit) -> void:
+func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# 1. EXECUTE STORED INTENT (damage resolves first)
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 	if intent_manager.has_intent(enemy):
@@ -287,7 +344,7 @@ func _execute_ai_turn(enemy: Unit) -> void:
 
 	# For enemies with ranged attack types, only allow MOVE/WAIT (intents handle attacks)
 	# For melee enemies, allow ATTACK only if they don't have an intent system
-	var allow_attack = enemy.attack_type == Unit.AttackType.MELEE
+	var allow_attack = enemy.attack_type == EnemyUnit.AttackType.MELEE
 
 	# Get AI decision (pass combat_system only if attacks allowed)
 	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system if allow_attack else null)
@@ -372,17 +429,9 @@ func _select_unit(unit: Unit) -> void:
 	_unit_overlay.draw(_walkable_cells)
 	_unit_path.initialize(_walkable_cells)
 
-	# Calculate attackable targets for player units
-	if unit.team == Unit.Team.PLAYER:
-		var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
-		_attackable_targets = combat_system.get_attackable_targets(unit, game_state)
-
-		# Print attackable targets for player feedback
-		if not _attackable_targets.is_empty():
-			var target_names = []
-			for target in _attackable_targets:
-				target_names.append(target.unit_name)
-			print("[Player] Can attack: ", ", ".join(target_names))
+	# Note: PlayerUnit uses abilities for attacks, not basic attack range
+	# Attackable targets are determined by ability range/patterns
+	_attackable_targets.clear()
 
 	# Emit selection event
 	EventBus.emit_signal("unit_selected", unit)
@@ -400,6 +449,18 @@ func _deselect_unit(unit: Unit) -> void:
 	EventBus.emit_signal("unit_deselected", unit)
 
 
+## Applies visual feedback to a dead unit.
+func _apply_death_visual(unit: Unit) -> void:
+	# Make sprite semi-transparent and grayscale
+	unit.modulate = Color(0.5, 0.5, 0.5, 0.6)  # Gray and semi-transparent
+
+	# Disable the unit's selection outline if any
+	if unit.is_selected:
+		unit.is_selected = false
+
+	print("[GameBoard] Applied death visual to ", unit.unit_name)
+
+
 ## Handles cursor accept (click/enter) input.
 func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 	var current_unit = turn_manager.get_current_unit()
@@ -408,50 +469,39 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 	if not current_unit or current_unit.team != Unit.Team.PLAYER:
 		return
 
-	# Check if clicked cell has an enemy unit
+	# Player units must be PlayerUnit instances
+	if not current_unit is PlayerUnit:
+		push_error("[GameBoard] Player team unit is not a PlayerUnit!")
+		return
+
+	# Handle ability targeting mode
+	if _is_targeting_ability and _selected_ability:
+		if cell in _ability_valid_targets:
+			await _execute_ability(current_unit, _selected_ability, cell)
+			_cancel_ability_targeting()
+		else:
+			print("[Ability] Invalid target cell!")
+		return
+
+	# Clicking on occupied cells is ignored for now (attacks are done via abilities)
 	if is_occupied(cell):
-		var target_unit = _units[cell]
-
-		# Check if it's an enemy and in attack range
-		if target_unit.team != current_unit.team:
-			# Check if already attacked
-			if _has_attacked:
-				print("[Player] You already attacked this turn!")
-				return
-
-			var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
-
-			if combat_system.can_attack(current_unit, target_unit, game_state):
-				# Execute attack
-				print("[Player] ", current_unit.unit_name, " attacks ", target_unit.unit_name)
-				var attack_action = AttackAction.new()
-				attack_action.combat_system = combat_system
-				attack_action.execute(current_unit, target_unit, self)
-
-				_has_attacked = true
-				await get_tree().create_timer(0.5).timeout
-
-				# Check if both actions done OR no valid actions remaining
-				if (_has_moved and _has_attacked) or not _has_valid_actions_remaining(current_unit):
-					print("[Player] Turn complete (no more actions available)")
-					_deselect_unit(current_unit)
-					turn_manager.advance_turn()
-				else:
-					print("[Player] Attack complete! You can still move or press Space to end turn")
-					# Recalculate walkable cells and attackable targets after attack
-					_walkable_cells = get_walkable_cells(current_unit)
-					_unit_overlay.draw(_walkable_cells)
-					_unit_path.initialize(_walkable_cells)
-				return
-			else:
-				print("[Player] ", target_unit.unit_name, " is out of attack range!")
-				return
+		return
 
 	# Try to move to the clicked cell
 	if cell in _walkable_cells and not is_occupied(cell):
-		# Check if already moved
-		if _has_moved:
-			print("[Player] You already moved this turn!")
+		# Check if already moved this turn
+		if _has_moved_this_turn:
+			print("[Player] You can only move once per turn!")
+			return
+
+		# Calculate movement distance (AP cost)
+		_unit_path.initialize(_walkable_cells)
+		_unit_path.draw(current_unit.cell, cell)
+		var path_length = _unit_path.current_path.size() - 1  # Subtract starting cell
+
+		# Check if player has enough AP
+		if not current_unit.can_afford(path_length):
+			print("[Player] Not enough AP! Movement costs ", path_length, " AP, you have ", current_unit.current_action_points, " AP")
 			return
 
 		# Check for opportunity attacks BEFORE moving
@@ -465,51 +515,50 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 			turn_manager.advance_turn()
 			return
 
-		# Execute movement - only mark as moved if it actually succeeded
+		# Spend AP for movement
+		current_unit.spend_action_points(path_length)
+
+		# Execute movement
 		var movement_succeeded = await _execute_move(current_unit, cell, _walkable_cells)
 		if not movement_succeeded:
 			print("[Player] Movement failed!")
+			# Refund AP if movement failed
+			current_unit.current_action_points += path_length
 			return
 
-		_has_moved = true
+		_has_moved_this_turn = true
+		print("[Player] Moved ", path_length, " cells. Remaining AP: ", current_unit.current_action_points)
 
-		# Check if both actions done OR no valid actions remaining
-		if (_has_moved and _has_attacked) or not _has_valid_actions_remaining(current_unit):
-			print("[Player] Turn complete (no more actions available)")
+		# Always clear movement overlay after moving (can only move once per turn)
+		_unit_overlay.clear()
+		_unit_path.stop()
+		_walkable_cells.clear()
+
+		# Check if turn should end (no AP left)
+		if current_unit.current_action_points == 0:
+			print("[Player] No AP remaining - turn ends")
 			_deselect_unit(current_unit)
 			turn_manager.advance_turn()
 		else:
-			print("[Player] Move complete! You can still attack or press Space to end turn")
-
-			# Clear movement overlay after moving
-			_unit_overlay.clear()
-			_walkable_cells.clear()
-
-			# Recalculate attackable targets after move
-			var game_state = GameState.new(_get_all_units(), grid, turn_manager.round_number)
-			_attackable_targets = combat_system.get_attackable_targets(current_unit, game_state)
-			if not _attackable_targets.is_empty():
-				var target_names = []
-				for target in _attackable_targets:
-					target_names.append(target.unit_name)
-				print("[Player] Can attack: ", ", ".join(target_names))
+			print("[Player] Movement complete. ", current_unit.current_action_points, " AP remaining for abilities. Press Space to end turn.")
 
 
 ## Updates the interactive path's drawing if there's an active and selected unit.
 func _on_Cursor_moved(new_cell: Vector2) -> void:
 	var current_unit = turn_manager.get_current_unit()
 
-	if current_unit and current_unit.is_selected:
-		_unit_path.draw(current_unit.cell, new_cell)
+	# Handle ability targeting AoE preview
+	if _is_targeting_ability and _selected_ability:
+		_update_ability_aoe_preview(new_cell)
+		return
 
-		# Update cursor visual state based on what's being hovered
-		if current_unit.team == Unit.Team.PLAYER and is_occupied(new_cell):
-			var target = _units[new_cell]
-			# Check if hovering over an attackable enemy
-			if target in _attackable_targets:
-				_cursor.is_targeting_enemy = true
-				_cursor.queue_redraw()
-				return
+	if current_unit and current_unit.is_selected:
+		# Only show path preview if unit hasn't moved yet
+		if not _has_moved_this_turn:
+			_unit_path.draw(current_unit.cell, new_cell)
+
+		# Note: Cursor targeting is handled by ability system
+		# PlayerUnit doesn't use basic attack targeting
 
 		# Reset cursor to normal state
 		if _cursor.is_targeting_enemy:
@@ -517,9 +566,144 @@ func _on_Cursor_moved(new_cell: Vector2) -> void:
 			_cursor.queue_redraw()
 
 
-## Called when any unit takes damage - triggers screen shake.
-func _on_unit_damaged_shake(_damaged_unit: Unit, damage: int, _attacker, _damage_type: String) -> void:
-	if camera_shake:
-		# Bigger damage = bigger shake (capped at 10)
-		var shake_strength = min(damage / 4.0, 10.0)
-		camera_shake.shake(shake_strength)
+
+
+# ============================================================================
+# ABILITY TARGETING SYSTEM
+# ============================================================================
+
+## Called when player clicks an ability button in the AbilityBar.
+func _on_ability_selected(ability: Ability) -> void:
+	var current_unit = turn_manager.get_current_unit()
+
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		return
+
+	# Build game state
+	var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
+
+	# Check if ability can be used
+	if not ability.can_use(current_unit, game_state):
+		print("[Ability] Cannot use ", ability.ability_name, " - not enough AP or on cooldown")
+		if ability_bar:
+			ability_bar.refresh_buttons()
+		return
+
+	# Enter ability targeting mode
+	_selected_ability = ability
+	_is_targeting_ability = true
+
+	# Get valid target cells
+	_ability_valid_targets = ability.get_valid_targets(current_unit, game_state)
+
+	# Clear movement overlay
+	_unit_overlay.clear()
+	_unit_path.stop()
+
+	# Show valid targets
+	_unit_overlay.draw(_ability_valid_targets)
+
+	print("[Ability] Targeting ", ability.ability_name, " - ", _ability_valid_targets.size(), " valid targets")
+
+
+## Cancels ability targeting mode and returns to normal unit control.
+func _cancel_ability_targeting() -> void:
+	if not _is_targeting_ability:
+		return
+
+	print("[Ability] Cancelled targeting")
+
+	_is_targeting_ability = false
+	_selected_ability = null
+	_ability_valid_targets.clear()
+	_ability_aoe_preview.clear()
+
+	# Restore movement overlay if unit still selected AND hasn't moved yet
+	var current_unit = turn_manager.get_current_unit()
+	if current_unit and current_unit.is_selected:
+		# Only show movement overlay if player hasn't moved yet
+		if not _has_moved_this_turn:
+			_walkable_cells = get_walkable_cells(current_unit)
+			_unit_overlay.draw(_walkable_cells)
+			_unit_path.initialize(_walkable_cells)
+		else:
+			# Already moved, just clear the overlay
+			_unit_overlay.clear()
+			_unit_path.stop()
+	else:
+		_unit_overlay.clear()
+		_unit_path.stop()
+
+
+## Updates the AoE preview when cursor moves over valid targets.
+func _update_ability_aoe_preview(target_cell: Vector2) -> void:
+	if not _selected_ability:
+		return
+
+	# Clear previous AoE preview (if needed, we can use a separate overlay)
+	_ability_aoe_preview.clear()
+
+	# If hovering over valid target, show AoE
+	if target_cell in _ability_valid_targets:
+		var current_unit = turn_manager.get_current_unit()
+		if not current_unit:
+			return
+
+		var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
+		_ability_aoe_preview = _selected_ability.get_affected_cells(target_cell, current_unit.cell, game_state)
+
+		# Combine valid targets + AoE preview for visualization
+		var combined_cells = _ability_valid_targets.duplicate()
+		for cell in _ability_aoe_preview:
+			if cell not in combined_cells:
+				combined_cells.append(cell)
+
+		_unit_overlay.draw(combined_cells)
+
+
+## Executes the selected ability on the target cell.
+func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> void:
+	print("[Ability] Executing ", ability.ability_name, " on ", target_cell)
+
+	# Caster must be PlayerUnit for abilities with AP costs
+	if not caster is PlayerUnit:
+		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
+		return
+
+	# Execute ability
+	ability.execute(caster, target_cell, self)
+
+	# Refresh ability bar to update cooldowns/AP
+	if ability_bar:
+		ability_bar.refresh_buttons()
+
+	# Wait for visual effects
+	await get_tree().create_timer(0.5).timeout
+
+	# Check if turn should end (no AP left)
+	if caster.current_action_points == 0:
+		print("[Player] No AP remaining - turn ends")
+		_unit_overlay.clear()
+		_walkable_cells.clear()
+		_deselect_unit(caster)
+		turn_manager.advance_turn()
+	else:
+		print("[Player] Ability complete! ", caster.current_action_points, " AP remaining.")
+
+		# Only show movement overlay if unit hasn't moved yet this turn
+		if not _has_moved_this_turn:
+			_walkable_cells = get_walkable_cells(caster)
+			if _walkable_cells.is_empty():
+				# Can't move, but can still use other abilities
+				_unit_overlay.clear()
+				print("[Player] Cannot move. Use abilities or press Space to end turn.")
+			else:
+				# Can still move! Update overlay
+				_unit_overlay.draw(_walkable_cells)
+				_unit_path.initialize(_walkable_cells)
+				print("[Player] Can move up to ", _walkable_cells.size(), " cells or use more abilities.")
+		else:
+			# Already moved this turn, can only use abilities
+			_unit_overlay.clear()
+			_walkable_cells.clear()
+			print("[Player] Already moved this turn. Use abilities or press Space to end turn.")

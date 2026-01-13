@@ -24,13 +24,9 @@ func execute_attack(attacker: Unit, defender: Unit) -> CombatResult:
 	# Emit attack started event
 	EventBus.emit_signal("attack_started", attacker, defender)
 
-	# Hit/miss system disabled - all attacks always hit
+	# All attacks always hit (no accuracy/evasion system)
 	result.hit = true
-
-	# Check for critical hit
-	var crit_roll = randf() * 100.0
-	if crit_roll < attacker.crit_chance:
-		result.critical = true
+	result.critical = false  # No crit system
 
 	# Calculate damage
 	result.damage = calculate_damage(attacker, defender, result.critical)
@@ -44,75 +40,54 @@ func execute_attack(attacker: Unit, defender: Unit) -> CombatResult:
 	# Emit events
 	EventBus.emit_signal("attack_hit", attacker, defender, result.damage, result.critical)
 
-	if result.critical:
-		EventBus.emit_signal("critical_hit", attacker, defender, result.damage)
-
 	# Print combat log
-	var crit_text = " (CRITICAL!)" if result.critical else ""
 	var death_text = " - " + defender.unit_name + " was defeated!" if result.defender_died else ""
 	print("[Combat] ", attacker.unit_name, " attacks ", defender.unit_name,
-		  " for ", result.damage, " damage", crit_text, death_text)
+		  " for ", result.damage, " damage", death_text)
 
 	return result
 
 
-## Calculates hit chance (0-100).
-## Formula: base_accuracy + (attacker.accuracy - defender.evasion)
-func calculate_hit_chance(attacker: Unit, defender: Unit) -> float:
-	var base_chance = float(attacker.accuracy)
-	var evasion_penalty = float(defender.evasion)
-
-	var final_chance = base_chance - evasion_penalty
-
-	# Clamp between 10% and 95% (always some chance to hit/miss)
-	return clamp(final_chance, 10.0, 95.0)
-
-
 ## Calculates damage dealt.
-## Formula: (attacker.attack * 2) - defender.defense
-## Critical hits apply crit_multiplier
+## Simplified formula: attacker.attack * 2
+## (No defense, no crits)
 func calculate_damage(attacker: Unit, defender: Unit, is_critical: bool = false) -> int:
-	# Get effective stats (includes status effects)
+	# Get effective attack (includes status effects)
 	var atk = attacker.get_effective_attack()
-	var def = defender.get_effective_defense()
 
-	# Base damage formula
-	var base_damage = (atk * 2) - def
+	# Simple damage formula
+	var damage = atk * 2
 
 	# Ensure minimum damage
-	base_damage = max(1, base_damage)
+	damage = max(1, damage)
 
-	# Apply critical multiplier
-	if is_critical:
-		base_damage = int(base_damage * attacker.crit_multiplier)
-
-	return base_damage
+	return damage
 
 
 ## Calculates predicted damage (for UI preview).
-## Returns both min and max damage considering crits.
+## Simplified - no crits or hit chance.
 func predict_damage(attacker: Unit, defender: Unit) -> Dictionary:
-	var normal_damage = calculate_damage(attacker, defender, false)
-	var crit_damage = calculate_damage(attacker, defender, true)
-	var hit_chance = calculate_hit_chance(attacker, defender)
+	var damage = calculate_damage(attacker, defender, false)
 
 	return {
-		"min_damage": normal_damage,
-		"max_damage": crit_damage,
-		"hit_chance": hit_chance,
-		"crit_chance": attacker.crit_chance,
-		"will_kill": crit_damage >= defender.current_health,
-		"might_kill": normal_damage >= defender.current_health
+		"damage": damage,
+		"will_kill": damage >= defender.current_health
 	}
 
 
 ## Checks if attacker can reach defender for attack.
+## NOTE: Only works with EnemyUnit (requires attack_range property).
+## PlayerUnit uses abilities for attacks instead.
 func can_attack(attacker: Unit, defender: Unit, game_state: GameState) -> bool:
+	# PlayerUnit doesn't use basic attacks
+	if not attacker is EnemyUnit:
+		return false
+
 	# Same team check
 	if attacker.team == defender.team:
 		return false
 
-	# Range check
+	# Range check (using EnemyUnit's attack_range)
 	var distance = game_state.get_distance(attacker.cell, defender.cell)
 	if distance > attacker.attack_range:
 		return false

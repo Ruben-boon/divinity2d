@@ -1,0 +1,88 @@
+## Abstract base class for ability targeting patterns.
+## Defines what cells an ability can target and what cells are affected.
+## Uses Strategy Pattern for flexible targeting behaviors.
+class_name TargetingPattern
+extends Resource
+
+
+## Returns all valid cells that can be targeted from the caster's position.
+## @param caster_cell: The cell where the caster is located
+## @param caster: The unit casting the ability
+## @param game_state: Current game state snapshot
+## @param max_range: Maximum range of the ability
+## @return: Array of Vector2 cells that can be targeted
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+	push_error("TargetingPattern.get_valid_targets() must be implemented by subclass")
+	return []
+
+
+## Returns all cells that will be affected when targeting the specified cell.
+## @param target_cell: The cell being targeted
+## @param caster_cell: The cell where the caster is located
+## @param game_state: Current game state snapshot
+## @return: Array of Vector2 cells that will be affected
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+	push_error("TargetingPattern.get_affected_cells() must be implemented by subclass")
+	return []
+
+
+## Visualizes the targeting pattern on the game board (for player targeting UI).
+## @param caster_cell: The cell where the caster is located
+## @param game_board: Reference to GameBoard for visualization
+func visualize_pattern(caster_cell: Vector2, game_board) -> void:
+	# Optional: Override in subclasses for custom visualization
+	pass
+
+
+## Helper: Checks if target is within range (Manhattan distance).
+func is_within_range(from_cell: Vector2, to_cell: Vector2, max_range: int) -> bool:
+	var distance = abs(to_cell.x - from_cell.x) + abs(to_cell.y - from_cell.y)
+	return distance <= max_range
+
+
+## Helper: Gets all cells in a circle around center (Manhattan distance).
+func get_cells_in_radius(center: Vector2, radius: int, grid: Grid) -> Array[Vector2]:
+	var cells: Array[Vector2] = []
+
+	for x in range(-radius, radius + 1):
+		for y in range(-radius, radius + 1):
+			var cell = center + Vector2(x, y)
+
+			# Check Manhattan distance
+			if abs(x) + abs(y) <= radius:
+				if grid.is_within_bounds(cell):
+					cells.append(cell)
+
+	return cells
+
+
+## Helper: Gets all cells in a line from start to end (Bresenham's line).
+func get_line_cells(from_cell: Vector2, to_cell: Vector2) -> Array[Vector2]:
+	var cells: Array[Vector2] = []
+
+	var x0 = int(from_cell.x)
+	var y0 = int(from_cell.y)
+	var x1 = int(to_cell.x)
+	var y1 = int(to_cell.y)
+
+	var dx = abs(x1 - x0)
+	var dy = abs(y1 - y0)
+	var sx = 1 if x0 < x1 else -1
+	var sy = 1 if y0 < y1 else -1
+	var err = dx - dy
+
+	while true:
+		cells.append(Vector2(x0, y0))
+
+		if x0 == x1 and y0 == y1:
+			break
+
+		var e2 = 2 * err
+		if e2 > -dy:
+			err -= dy
+			x0 += sx
+		if e2 < dx:
+			err += dx
+			y0 += sy
+
+	return cells

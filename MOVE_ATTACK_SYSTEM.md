@@ -1,13 +1,24 @@
 # Move + Attack System
 
 **Date**: January 11, 2026
-**Status**: ✅ COMPLETE
+**Status**: ⚠️ SUPERSEDED BY ACTION POINT SYSTEM
+
+> **Note**: This document describes the original move/attack flag system. The game now uses an **Action Point (AP) system** instead. See:
+> - **[ACTION_POINT_SYSTEM_COMPLETE.md](ACTION_POINT_SYSTEM_COMPLETE.md)** - Current AP system documentation
+> - **[ONE_MOVE_PER_TURN.md](ONE_MOVE_PER_TURN.md)** - One move per turn rules
+>
+> **Current behavior**:
+> - Units can move ONCE per turn (costs 1 AP per cell)
+> - Units can use abilities with remaining AP (costs 2-6 AP per ability)
+> - Action order is flexible: Move → Abilities OR Abilities → Move
 
 ---
 
-## Summary
+## Summary (Original Implementation)
 
 Players can now **move AND attack** in the same turn (in any order)! Plus added an **End Turn** button (Space) for flexibility.
+
+**Note**: This was later replaced by the AP system with one move per turn.
 
 ---
 

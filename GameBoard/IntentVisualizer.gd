@@ -47,6 +47,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 	colored_rect.size = grid.cell_size
 	colored_rect.position = -grid.cell_size / 2  # Center on cell
 	colored_rect.color = color
+	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
 	hit_indicator.add_child(colored_rect)
 
 	# Add texture if provided
@@ -100,6 +101,7 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 	colored_rect.size = grid.cell_size
 	colored_rect.position = -grid.cell_size / 2  # Center on cell
 	colored_rect.color = color
+	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
 	hit_indicator.add_child(colored_rect)
 
 	# Add texture if provided
@@ -138,6 +140,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 	colored_rect.size = grid.cell_size
 	colored_rect.position = -grid.cell_size / 2  # Center on cell
 	colored_rect.color = color
+	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
 	indicator.add_child(colored_rect)
 
 	# Add texture if provided

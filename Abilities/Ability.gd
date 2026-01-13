@@ -1,0 +1,151 @@
+## Base class for all abilities (skills, spells, techniques).
+## Extends both Action (for execution) and Resource (for data-driven design).
+## Abilities are composed of TargetingPatterns and AbilityEffects.
+class_name Ability
+extends Resource
+
+## ===== BASIC INFO =====
+@export var ability_name: String = "Unnamed Ability"
+@export_multiline var description: String = ""
+@export var icon: Texture = null
+
+## ===== RESOURCE COSTS =====
+@export var action_point_cost: int = 2
+@export var cooldown_turns: int = 0
+var current_cooldown: int = 0
+
+## ===== RANGE & TARGETING =====
+@export var range: int = 1
+@export var requires_line_of_sight: bool = false
+@export var targeting_pattern: TargetingPattern = null
+
+## ===== EFFECTS & CONDITIONS =====
+@export var effects: Array[AbilityEffect] = []
+@export var conditions: Array[AbilityCondition] = []
+@export var modifiers: Array[AbilityModifier] = []
+
+## ===== AI BEHAVIOR =====
+@export var ai_priority: int = 50  ## Higher = AI prefers this ability (0-100)
+
+
+## Checks if this ability can be used by the actor in the current game state.
+func can_use(actor: Unit, game_state: GameState) -> bool:
+	# Check if on cooldown
+	if current_cooldown > 0:
+		return false
+
+	# Check if actor has enough action points
+	if not actor.can_afford(action_point_cost):
+		return false
+
+	# Check custom conditions
+	for condition in conditions:
+		if not condition.is_met(actor, null, game_state):
+			return false
+
+	# Check if there are valid targets
+	var valid_targets = get_valid_targets(actor, game_state)
+	return not valid_targets.is_empty()
+
+
+## Returns all valid target cells for this ability from the actor's position.
+func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
+	if not targeting_pattern:
+		return []
+
+	return targeting_pattern.get_valid_targets(actor.cell, actor, game_state, range)
+
+
+## Returns all cells that will be affected when targeting the specified cell.
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+	if not targeting_pattern:
+		return [target_cell]
+
+	return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state)
+
+
+## Executes the ability from actor targeting the specified cell.
+func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
+	# Build game state snapshot
+	var game_state = GameState.new(game_board.get_all_units(), game_board.grid, game_board.turn_manager.round_number)
+
+	# Check if can use
+	if not can_use(actor, game_state):
+		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
+		return
+
+	# Pay action point cost
+	actor.spend_action_points(action_point_cost)
+
+	# Set cooldown
+	current_cooldown = cooldown_turns
+
+	# Get all affected cells
+	var affected_cells = get_affected_cells(target_cell, actor.cell, game_state)
+
+	# Execute all effects on all affected targets
+	var hit_units: Array[Unit] = []
+	for cell in affected_cells:
+		var target_unit = game_state.get_unit_at(cell)
+		if target_unit:
+			hit_units.append(target_unit)
+
+			# Apply all effects to this target
+			for effect in effects:
+				effect.execute(actor, target_unit, game_state)
+
+	# Emit event
+	EventBus.ability_used.emit(actor, self, hit_units)
+
+	# Debug
+	if OS.is_debug_build():
+		print("[Ability] ", actor.unit_name, " used ", ability_name, " on ", affected_cells.size(), " cells, hit ", hit_units.size(), " units")
+
+
+## Reduces cooldown by 1 (called at turn start).
+func tick_cooldown() -> void:
+	if current_cooldown > 0:
+		current_cooldown -= 1
+
+
+## Returns preview information for UI/tooltips.
+func get_preview(actor: Unit, target_cell: Vector2, game_state: GameState) -> Dictionary:
+	var preview = {
+		"ability_name": ability_name,
+		"description": description,
+		"action_point_cost": action_point_cost,
+		"cooldown": cooldown_turns,
+		"current_cooldown": current_cooldown,
+		"range": range,
+		"can_use": can_use(actor, game_state),
+		"affected_cells": get_affected_cells(target_cell, actor.cell, game_state),
+		"effects": []
+	}
+
+	# Get effect previews
+	for effect in effects:
+		preview["effects"].append(effect.get_preview(actor, null, game_state))
+
+	return preview
+
+
+## Returns AI priority for this ability (0-100, higher = more preferred).
+## NOTE: Only works with PlayerUnit (requires action points).
+func get_ai_priority(actor: Unit, game_state: GameState) -> int:
+	# Only PlayerUnit has action points
+	if not actor is PlayerUnit:
+		return 0
+
+	# Base priority from export
+	var priority = ai_priority
+
+	# Reduce priority if on cooldown or can't afford
+	if current_cooldown > 0 or actor.current_action_points < action_point_cost:
+		return 0
+
+	# Check conditions
+	for condition in conditions:
+		if not condition.is_met(actor, null, game_state):
+			return 0
+
+	return priority

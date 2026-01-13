@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://cvw2hq2is30a2"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_mcfhy"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_f4p08"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bkjfy63v2na6d" path="res://StatusEffects/StunEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="5"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_f4p08"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 20
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="stun_status"]
+script = ExtResource("4")
+effect_name = "Stunned"
+description = "Cannot act"
+duration = 1
+prevents_action = true
+
+[sub_resource type="Resource" id="apply_stun"]
+script = ExtResource("5")
+status_effect = SubResource("stun_status")
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+require_unit = true
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Shield Bash"
+description = "Bash an adjacent enemy with your shield, dealing damage and stunning them for 1 turn."
+action_point_cost = 3
+cooldown_turns = 3
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("2_f4p08")]([SubResource("damage_effect"), SubResource("apply_stun")])
+ai_priority = 40
