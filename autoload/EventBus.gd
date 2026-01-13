@@ -44,8 +44,8 @@ signal critical_hit(attacker: Unit, defender: Unit, damage: int)
 signal movement_started(unit: Unit, path: PackedVector2Array)
 
 ## Emitted when a unit completes movement.
-## Parameters: (unit: Unit, from: Vector2, to: Vector2)
-signal unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2)
+## Parameters: (unit: Unit, from: Vector2, to: Vector2, movement_type: MovementType.Type)
+signal unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int)
 
 ## Emitted when a unit is pushed/displaced.
 ## Parameters: (pusher: Unit, pushed: Unit, to: Vector2, push_strength: int)

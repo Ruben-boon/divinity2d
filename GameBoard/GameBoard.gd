@@ -150,8 +150,8 @@ func _start_game() -> void:
 	turn_manager.initialize(all_units)
 
 	# 🆕 TEST: Demonstrate new systems!
-	await get_tree().create_timer(1.0).timeout
-	_test_new_systems(all_units)
+	# await get_tree().create_timer(1.0).timeout
+	# _test_new_systems(all_units)  # Disabled for now
 
 	# Start first turn
 	turn_manager.advance_turn()
@@ -278,20 +278,25 @@ func _execute_ai_turn(enemy: Unit) -> void:
 	# 2. CLEAR OLD INTENT (already done by execute_intent, but ensures cleanup)
 	# (IntentManager handles this automatically)
 
-	# 3. EXECUTE ACTION (move/attack/wait)
+	# 3. EXECUTE ACTION (move/wait only - intents replace attacks)
 	# Build fresh game state (units may have died from intent execution)
 	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# Get AI decision (pass combat_system)
-	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system)
+	# For enemies with ranged attack types, only allow MOVE/WAIT (intents handle attacks)
+	# For melee enemies, allow ATTACK only if they don't have an intent system
+	var allow_attack = enemy.attack_type == Unit.AttackType.MELEE
+
+	# Get AI decision (pass combat_system only if attacks allowed)
+	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system if allow_attack else null)
 
 	# Execute action
 	match action.type:
 		AIController.ActionType.ATTACK:
-			if action.target_unit:
+			# This should only happen for melee units without intent system
+			if allow_attack and action.target_unit:
 				print("[AI] ", enemy.unit_name, " attacks ", action.target_unit.unit_name)
 				var attack_action = AttackAction.new()
 				attack_action.combat_system = combat_system
@@ -319,9 +324,18 @@ func _execute_ai_turn(enemy: Unit) -> void:
 
 
 ## Executes a move for any unit.
-func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array) -> void:
-	if is_occupied(target_cell) or target_cell not in walkable_cells:
-		return
+## movement_type determines if opportunity attacks trigger (default: VOLUNTARY for player moves).
+## Returns true if movement succeeded, false if it was blocked or invalid.
+func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array, movement_type: int = MovementType.Type.VOLUNTARY) -> bool:
+	if is_occupied(target_cell):
+		if OS.is_debug_build():
+			print("[Movement] Target cell ", target_cell, " is occupied!")
+		return false
+
+	if target_cell not in walkable_cells:
+		if OS.is_debug_build():
+			print("[Movement] Target cell ", target_cell, " is not in walkable cells!")
+		return false
 
 	var from_cell = unit.cell
 
@@ -341,12 +355,14 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array) -> v
 	await unit.walk_finished
 
 	# Emit movement completed events
-	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell)
+	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell, movement_type)
 	EventBus.emit_signal("tile_exited", unit, from_cell)
 	EventBus.emit_signal("tile_entered", unit, target_cell)
 
 	# Clean up
 	_unit_path.stop()
+
+	return true
 
 
 ## Selects a unit and shows walkable cells.
@@ -438,7 +454,23 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 			print("[Player] You already moved this turn!")
 			return
 
-		await _execute_move(current_unit, cell, _walkable_cells)
+		# Check for opportunity attacks BEFORE moving
+		var from_cell = current_unit.cell
+		intent_manager._check_opportunity_attacks(current_unit, from_cell, cell)
+
+		# If player died from opportunity attacks, end turn immediately
+		if not current_unit.is_alive():
+			print("[Player] ", current_unit.unit_name, " died from opportunity attacks! Turn ends.")
+			_deselect_unit(current_unit)
+			turn_manager.advance_turn()
+			return
+
+		# Execute movement - only mark as moved if it actually succeeded
+		var movement_succeeded = await _execute_move(current_unit, cell, _walkable_cells)
+		if not movement_succeeded:
+			print("[Player] Movement failed!")
+			return
+
 		_has_moved = true
 
 		# Check if both actions done OR no valid actions remaining

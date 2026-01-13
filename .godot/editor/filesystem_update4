@@ -8,3 +8,6 @@ res://GameBoard/AIController.gd
 res://GameBoard/GameBoard.gd
 res://UI/IntentTooltip.gd
 res://GameBoard/IntentVisualizer.gd
+res://Actions/Intents/Intent.gd
+res://GameBoard/IntentManager.gd
+res://Actions/Intents/RangedProjectileIntent.gd

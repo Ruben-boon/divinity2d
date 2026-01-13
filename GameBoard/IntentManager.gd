@@ -56,6 +56,13 @@ func execute_intent(caster: Unit, game_state: GameState) -> void:
 
 	var intent: Intent = active_intents[caster]
 
+	# Check if already executed (e.g., via opportunity attack)
+	if intent.has_been_executed:
+		if OS.is_debug_build():
+			print("[IntentManager] Intent already executed for ", caster.unit_name, " (opportunity attack) - skipping")
+		cancel_intent(caster)
+		return
+
 	# Check if still valid
 	if not intent.is_valid():
 		if OS.is_debug_build():
@@ -129,9 +136,21 @@ func get_intents_targeting_cell(cell: Vector2) -> Array[Intent]:
 # ============================================================================
 
 ## Called when a unit moves - notify all intents to recalculate.
-func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
-	# Notify all intents that a unit moved
+## Also checks for opportunity attacks if movement is voluntary.
+func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int) -> void:
+	# Check for opportunity attacks BEFORE updating intents
+	if movement_type == MovementType.Type.VOLUNTARY:
+		_check_opportunity_attacks(unit, from_cell, to_cell)
+
+	# Build current game state for projectile recalculation
+	var game_state = _build_game_state()
+
+	# Notify all intents that a unit moved (for projectile recalculation)
 	for intent in active_intents.values():
+		# Update cached game state for projectile intents
+		if intent is RangedProjectileIntent:
+			intent.cached_game_state = game_state
+
 		intent.on_unit_moved(unit, from_cell, to_cell)
 
 	update_all_intents()
@@ -151,3 +170,78 @@ func _on_unit_died(unit: Unit, killer) -> void:
 func _on_turn_started(unit: Unit) -> void:
 	if has_intent(unit) and OS.is_debug_build():
 		print("[IntentManager] Unit ", unit.unit_name, " has an active intent")
+
+
+# ============================================================================
+# OPPORTUNITY ATTACKS
+# ============================================================================
+
+## Checks if any melee intents should trigger opportunity attacks.
+## Called when a player unit voluntarily moves.
+func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
+	# Only player units trigger opportunity attacks
+	if moving_unit.team != Unit.Team.PLAYER:
+		return
+
+	# Find all melee intents targeting the cell the player is leaving
+	var triggered_intents: Array[Intent] = []
+
+	for caster in active_intents.keys():
+		var intent: Intent = active_intents[caster]
+
+		# Only melee intents trigger opportunity attacks
+		if not intent is MeleeIntent:
+			continue
+
+		# Check if this intent targets the cell being left
+		if intent.target_cell != from_cell:
+			continue
+
+		# Check if intent is still valid and not already executed
+		if not intent.is_valid() or intent.has_been_executed:
+			continue
+
+		# This intent should trigger!
+		triggered_intents.append(intent)
+
+	# Execute all triggered opportunity attacks
+	if not triggered_intents.is_empty():
+		print("[OpportunityAttack] ", moving_unit.unit_name, " triggers ", triggered_intents.size(), " opportunity attacks!")
+
+		# Build game state (player is still at from_cell during damage resolution)
+		var game_state = _build_game_state()
+
+		for intent in triggered_intents:
+			print("[OpportunityAttack] ", intent.caster.unit_name, " strikes!")
+
+			# Execute the intent (deals damage)
+			intent.execute(game_state)
+
+			# Hide the intent immediately
+			intent.hide()
+
+			# Remove from active intents
+			active_intents.erase(intent.caster)
+
+			# Emit cancelled event (since we removed it early)
+			EventBus.intent_cancelled.emit(intent.caster, intent)
+
+		# Check if player died from opportunity attacks
+		if not moving_unit.is_alive():
+			print("[OpportunityAttack] ", moving_unit.unit_name, " died from opportunity attacks!")
+
+
+## Helper to build a GameState snapshot.
+func _build_game_state() -> GameState:
+	# Get GameBoard reference
+	var game_board = get_parent() as GameBoard
+	if not game_board:
+		push_error("IntentManager: Cannot find GameBoard parent")
+		return null
+
+	# Get all units from GameBoard
+	var all_units = game_board._get_all_units()
+	var grid = game_board.grid
+	var round_num = game_board.turn_manager.round_number if game_board.turn_manager else 1
+
+	return GameState.new(all_units, grid, round_num)

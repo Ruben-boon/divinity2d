@@ -97,6 +97,8 @@ resource_local_to_scene = true
 resource_local_to_scene = true
 
 [sub_resource type="Curve2D" id="Curve2D_devvj"]
+
+[sub_resource type="Curve2D" id="Curve2D_melee"]
 resource_local_to_scene = true
 
 [node name="Main" type="Node2D"]
@@ -188,9 +190,9 @@ defense = 10
 accuracy = 80
 evasion = 8
 crit_chance = 12
-attack_range = 1
-attack_type = 0
-attack_damage = 20
+attack_range = 6
+attack_type = 2
+attack_damage = 30
 move_range = 4
 skin = ExtResource("13_c6i3y")
 skin_offset = Vector2(2, 9)
@@ -211,6 +213,25 @@ attack_range = 6
 attack_type = 1
 attack_damage = 25
 move_range = 4
+skin = ExtResource("13_c6i3y")
+skin_offset = Vector2(2, 9)
+
+[node name="EnemyBear3" parent="GameBoard" instance=ExtResource("2")]
+position = Vector2(1040, 400)
+curve = SubResource("Curve2D_melee")
+team = 1
+unit_name = "MeleeEnemy"
+speed = 5
+max_health = 100
+attack = 18
+defense = 8
+accuracy = 85
+evasion = 5
+crit_chance = 15
+attack_range = 1
+attack_type = 0
+attack_damage = 35
+move_range = 5
 skin = ExtResource("13_c6i3y")
 skin_offset = Vector2(2, 9)
 

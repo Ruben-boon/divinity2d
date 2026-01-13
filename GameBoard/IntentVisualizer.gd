@@ -76,20 +76,52 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 
 ## Creates a projectile path indicator with dotted line.
 ## Returns a container node with all path segments.
-func create_projectile_indicator(path: Array[Vector2], hit_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
+func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var container = Node2D.new()
 	container.name = "ProjectileIndicator"
 	add_child(container)
 
-	# Draw dotted line for path (excluding the hit cell)
-	for i in range(path.size() - 1):
-		var cell = path[i]
+	# Draw dotted line ONLY up to the hit cell (not beyond)
+	for cell in path:
+		# Stop drawing dots once we reach the hit cell
+		if cell == hit_cell:
+			break
+
 		var dot = _create_path_dot(cell, color)
 		container.add_child(dot)
 
-	# Draw hit indicator at final position
-	var hit_indicator = _create_indicator_base(hit_cell, color, texture)
+	# Draw hit indicator at final position (manually to avoid double-add)
+	var hit_indicator = Node2D.new()
+	hit_indicator.position = grid.calculate_map_position(hit_cell)
 	hit_indicator.name = "HitIndicator"
+
+	# Create colored background
+	var colored_rect = ColorRect.new()
+	colored_rect.size = grid.cell_size
+	colored_rect.position = -grid.cell_size / 2  # Center on cell
+	colored_rect.color = color
+	hit_indicator.add_child(colored_rect)
+
+	# Add texture if provided
+	if texture:
+		var sprite = Sprite2D.new()
+		sprite.texture = texture
+		sprite.centered = true
+		hit_indicator.add_child(sprite)
+
+	# Add mouse detection for tooltip
+	var area = Area2D.new()
+	var collision = CollisionShape2D.new()
+	var shape = RectangleShape2D.new()
+	shape.size = grid.cell_size
+	collision.shape = shape
+	area.add_child(collision)
+	hit_indicator.add_child(area)
+
+	# Connect mouse signals to container (so the whole intent shows tooltip)
+	area.mouse_entered.connect(_on_indicator_mouse_entered.bind(container))
+	area.mouse_exited.connect(_on_indicator_mouse_exited)
+
 	container.add_child(hit_indicator)
 
 	return container

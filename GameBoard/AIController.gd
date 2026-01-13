@@ -215,11 +215,17 @@ func _decide_ranged_projectile_intent(actor: Unit, game_state: GameState) -> Int
 	if not nearest_target:
 		return null
 
-	# Check if in range
+	# Check if in range (straight line distance, not Manhattan)
 	var distance = game_state.get_distance(actor.cell, nearest_target.cell)
 	if distance > actor.attack_range:
 		return null
 
-	# Create intent with projectile path
-	# Note: We'll implement RangedProjectileIntent in Phase 4
-	return null  # Placeholder for now
+	# Create projectile intent targeting the player's cell
+	# The intent will calculate the actual path and find blocking units
+	var intent = RangedProjectileIntent.new(actor, nearest_target.cell, actor.attack_damage)
+
+	# Give it the game state for initial path calculation
+	intent.cached_game_state = game_state
+	intent.projectile_path = intent.calculate_projectile_path(game_state)
+
+	return intent

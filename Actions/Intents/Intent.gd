@@ -19,6 +19,10 @@ var indicator_texture: Texture
 ## Optional color for the intent indicator (default: red for damage).
 var indicator_color: Color = Color(1.0, 0.0, 0.0, 0.6)  # Semi-transparent red
 
+## Tracks if this intent has already been executed (e.g., via opportunity attack).
+## If true, the intent should not execute again on the enemy's turn.
+var has_been_executed: bool = false
+
 
 ## Constructor.
 func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
@@ -55,6 +59,9 @@ func execute(game_state: GameState) -> void:
 		unit.take_damage(damage)
 		EventBus.unit_damaged.emit(unit, damage, caster, "physical")
 
+	# Mark as executed
+	has_been_executed = true
+
 	EventBus.intent_executed.emit(caster, self, hit_units)
 
 
@@ -72,6 +79,7 @@ func hide() -> void:
 
 ## Called when units move - allows projectile intents to recalculate paths.
 ## Override in subclasses if the intent needs to react to movement.
+## Note: This is called AFTER opportunity attacks are resolved.
 func on_unit_moved(moved_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
 	pass  # Base implementation does nothing
 

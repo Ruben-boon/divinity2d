@@ -1,0 +1,267 @@
+## Ranged projectile attack intent - physical projectile blocked by units.
+## Shows a dotted line path and hits the FIRST unit in the path (friend or foe).
+## Dynamically recalculates when units move.
+class_name RangedProjectileIntent
+extends Intent
+
+## Reference to the visual indicator node (created by IntentVisualizer).
+var visual_indicator: Node2D = null
+
+## The initial target direction (locked at creation, doesn't change).
+var target_direction: Vector2
+
+## The calculated projectile path (cells the projectile travels through).
+var projectile_path: Array[Vector2] = []
+
+## The cell where the projectile actually hits (first blocking unit or end of range).
+var actual_hit_cell: Vector2
+
+## Reference to game state for recalculation.
+var cached_game_state: GameState = null
+
+
+## Constructor for ranged projectile intent.
+func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
+	super(p_caster, p_target_cell, p_damage)
+	# Ranged projectile intents use purple color by default
+	indicator_color = Color(0.6, 0.0, 1.0, 0.6)  # Semi-transparent purple
+
+	# Lock the target direction - snap to nearest of 8 valid directions
+	var raw_direction = (p_target_cell - p_caster.cell).normalized()
+	target_direction = _snap_to_8_directions(raw_direction)
+
+	# Initial path calculation happens when visualized
+
+
+## Validates ranged projectile intent - target must be within range.
+func is_valid() -> bool:
+	if not super.is_valid():
+		return false
+
+	# Check if target is within attack range
+	var distance = abs(target_cell.x - caster.cell.x) + abs(target_cell.y - caster.cell.y)
+	return distance > 0 and distance <= caster.attack_range
+
+
+## Calculates the projectile path from caster toward target direction.
+## Returns the FULL path to target (for visualization), and sets actual_hit_cell to where it actually hits.
+func calculate_projectile_path(game_state: GameState) -> Array[Vector2]:
+	var full_path: Array[Vector2] = []
+
+	# Get the step direction (should be one of 8 directions: ±1,0 or 0,±1 or ±1,±1)
+	# Since target_direction is normalized, we need to convert it to integer steps
+	var step_x = round(target_direction.x)
+	var step_y = round(target_direction.y)
+	var step_direction = Vector2(step_x, step_y)
+
+	# Build path by stepping in pure direction (no Bresenham deviation)
+	var max_range = caster.attack_range
+	var current_cell = caster.cell
+	var first_blocking_cell: Vector2 = Vector2.ZERO
+
+	for i in range(max_range):
+		# Step to next cell
+		current_cell = current_cell + step_direction
+
+		# Check if within grid bounds
+		if not game_state.grid.is_within_bounds(current_cell):
+			break
+
+		# Add to full path (for visualization)
+		full_path.append(current_cell)
+
+		# Check if this cell has a unit (blocking) - but keep building path
+		if first_blocking_cell == Vector2.ZERO:  # Only record first blocking unit
+			var unit_at_cell = game_state.get_unit_at(current_cell)
+			if unit_at_cell:
+				first_blocking_cell = current_cell
+
+			# Check if this cell is blocking terrain (future feature)
+			# if game_state.is_blocking_terrain(current_cell):
+			#     first_blocking_cell = current_cell
+
+	# Set actual hit cell
+	if first_blocking_cell != Vector2.ZERO:
+		# Hit the first blocking unit
+		actual_hit_cell = first_blocking_cell
+	elif full_path.size() > 0:
+		# No blocking, hit the last cell in range
+		actual_hit_cell = full_path[full_path.size() - 1]
+	else:
+		# No path (shouldn't happen, but fallback)
+		actual_hit_cell = target_cell
+
+	# Debug logging
+	if OS.is_debug_build():
+		print("[Projectile] ", caster.unit_name, " projectile path:")
+		print("  From: ", caster.cell)
+		print("  Direction: ", target_direction)
+		print("  Step direction: ", step_direction)
+		print("  Path tiles: ", full_path)
+		print("  Hit cell: ", actual_hit_cell)
+		if first_blocking_cell != Vector2.ZERO:
+			print("  Blocked by unit at: ", first_blocking_cell)
+		else:
+			print("  No blocking (reached max range)")
+
+	return full_path
+
+
+## Returns the units that will be affected by this intent.
+## For projectiles, this is the first unit in the path.
+func get_affected_units(game_state: GameState) -> Array[Unit]:
+	var result: Array[Unit] = []
+
+	# Recalculate path to get current blocking
+	projectile_path = calculate_projectile_path(game_state)
+
+	# The unit at actual_hit_cell gets hit
+	var unit_at_hit = game_state.get_unit_at(actual_hit_cell)
+	if unit_at_hit:
+		result.append(unit_at_hit)
+
+	return result
+
+
+## Shows the projectile intent indicator.
+func visualize() -> void:
+	if not is_valid():
+		return
+
+	# Get the IntentVisualizer
+	var visualizer = _get_intent_visualizer()
+	if visualizer:
+		# Need to calculate initial path for visualization
+		# We'll do this when game state is available
+		# For now, just show target cell
+		projectile_path = []
+		actual_hit_cell = target_cell
+
+		visual_indicator = visualizer.create_projectile_indicator(
+			caster.cell,
+			projectile_path,
+			actual_hit_cell,
+			indicator_color,
+			indicator_texture
+		)
+
+		# Store reference to this intent in the indicator for tooltip
+		if visual_indicator:
+			visual_indicator.set_meta("intent", self)
+
+
+## Hides the projectile intent indicator.
+func hide() -> void:
+	if visual_indicator:
+		visual_indicator.queue_free()
+		visual_indicator = null
+
+
+## Projectile intents MUST recalculate when units move.
+func on_unit_moved(moved_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
+	# Recalculate the path to see if blocking changed
+	if cached_game_state:
+		if OS.is_debug_build():
+			print("[Projectile] Unit moved: ", moved_unit.unit_name, " from ", from_cell, " to ", to_cell)
+			print("  Recalculating ", caster.unit_name, "'s projectile path...")
+		_update_visualization(cached_game_state)
+
+
+## Updates the visualization with new path calculation.
+func _update_visualization(game_state: GameState) -> void:
+	# Store old hit cell for comparison
+	var old_hit_cell = actual_hit_cell
+
+	# Recalculate path (also updates actual_hit_cell as side effect)
+	var new_path = calculate_projectile_path(game_state)
+
+	# Check if path OR hit cell changed
+	var path_changed = (new_path.size() != projectile_path.size())
+	if not path_changed:
+		# Check if contents differ
+		for i in range(new_path.size()):
+			if new_path[i] != projectile_path[i]:
+				path_changed = true
+				break
+
+	var hit_cell_changed = (actual_hit_cell != old_hit_cell)
+
+	# Update visualization if anything changed
+	if path_changed or hit_cell_changed:
+		projectile_path = new_path
+
+		if OS.is_debug_build():
+			print("  ✓ Path/hit changed - updating visualization")
+			if hit_cell_changed:
+				print("    Hit cell: ", old_hit_cell, " → ", actual_hit_cell)
+
+		# Recreate visualization
+		hide()
+
+		var visualizer = _get_intent_visualizer()
+		if visualizer:
+			visual_indicator = visualizer.create_projectile_indicator(
+				caster.cell,
+				projectile_path,
+				actual_hit_cell,
+				indicator_color,
+				indicator_texture
+			)
+
+			if visual_indicator:
+				visual_indicator.set_meta("intent", self)
+	else:
+		if OS.is_debug_build():
+			print("  No changes - keeping existing visualization")
+
+
+## Helper to get the IntentVisualizer singleton.
+func _get_intent_visualizer() -> Node:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree:
+		var root = tree.root
+		# Look for IntentVisualizer in the scene tree
+		return root.get_node_or_null("Main/GameBoard/IntentVisualizer")
+	return null
+
+
+## Returns preview info with projectile-specific details.
+func get_preview_info() -> Dictionary:
+	var info = super.get_preview_info()
+	info["type"] = "Ranged Projectile"
+	info["range"] = caster.attack_range if caster else 0
+	info["blocks_on_hit"] = true
+	info["hits_allies"] = true
+	info["actual_target"] = actual_hit_cell
+	return info
+
+
+## Snaps a direction to the nearest of 8 valid directions (4 cardinal + 4 diagonal).
+func _snap_to_8_directions(direction: Vector2) -> Vector2:
+	# Define the 8 valid directions
+	var valid_directions = [
+		Vector2(1, 0),       # Right
+		Vector2(1, -1),      # Up-Right
+		Vector2(0, -1),      # Up
+		Vector2(-1, -1),     # Up-Left
+		Vector2(-1, 0),      # Left
+		Vector2(-1, 1),      # Down-Left
+		Vector2(0, 1),       # Down
+		Vector2(1, 1)        # Down-Right
+	]
+
+	# Normalize the diagonals
+	for i in range(valid_directions.size()):
+		valid_directions[i] = valid_directions[i].normalized()
+
+	# Find the direction with smallest angle difference
+	var best_direction = valid_directions[0]
+	var best_dot = direction.dot(valid_directions[0])
+
+	for valid_dir in valid_directions:
+		var dot = direction.dot(valid_dir)
+		if dot > best_dot:
+			best_dot = dot
+			best_direction = valid_dir
+
+	return best_direction
