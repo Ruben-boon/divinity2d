@@ -129,6 +129,15 @@ func walk_along(path: PackedVector2Array) -> void:
 	if path.is_empty():
 		return
 
+	# Face the direction of movement
+	# If path starts with current cell, use path[1], otherwise use path[0]
+	var target_cell_index = 0
+	if path.size() > 1 and path[0] == cell:
+		target_cell_index = 1
+
+	if path.size() > target_cell_index:
+		face_towards(path[target_cell_index])
+
 	curve.add_point(Vector2.ZERO)
 	for point in path:
 		curve.add_point(grid.calculate_map_position(point) - position)
@@ -150,12 +159,36 @@ func play_walk() -> void:
 
 
 ## Plays the attack animation.
-func play_attack() -> void:
+## If target_cell is provided, unit will face that direction.
+func play_attack(target_cell: Vector2 = Vector2.INF) -> void:
+	# Face the target if provided
+	if target_cell != Vector2.INF:
+		face_towards(target_cell)
+
 	if _sprite and _sprite.sprite_frames and _sprite.sprite_frames.has_animation("attack"):
 		_sprite.play("attack")
 		# Wait for animation to finish, then return to idle
 		await _sprite.animation_finished
 		play_idle()
+
+
+## Faces the unit towards a target cell.
+## Flips sprite horizontally if target is to the left.
+func face_towards(target_cell: Vector2) -> void:
+	if not _sprite:
+		return
+
+	# Calculate direction
+	var direction = target_cell.x - cell.x
+
+	# Flip sprite if target is to the left
+	if direction < 0:
+		_sprite.flip_h = true
+		print("[Unit] ", unit_name, " facing LEFT (flip_h = true)")
+	elif direction > 0:
+		_sprite.flip_h = false
+		print("[Unit] ", unit_name, " facing RIGHT (flip_h = false)")
+	# If direction == 0 (same column), keep current facing
 
 
 ## Returns the initiative value for turn order calculation.

@@ -11,3 +11,5 @@ res://Abilities/Squirrel/HealingTouch.tres
 res://Actions/Intents/Intent.gd
 res://Combat/CombatSystem.gd
 res://GameBoard/GameBoard.gd
+res://Units/Unit.gd
+res://GameBoard/IntentManager.gd

@@ -342,9 +342,8 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# For enemies with ranged attack types, only allow MOVE/WAIT (intents handle attacks)
-	# For melee enemies, allow ATTACK only if they don't have an intent system
-	var allow_attack = enemy.attack_type == EnemyUnit.AttackType.MELEE
+	# All attacks happen via intents - no manual attacks allowed
+	var allow_attack = false
 
 	# Get AI decision (pass combat_system only if attacks allowed)
 	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system if allow_attack else null)
@@ -670,8 +669,8 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
 		return
 
-	# Play attack animation
-	caster.play_attack()
+	# Play attack animation facing the target
+	caster.play_attack(target_cell)
 
 	# Execute ability
 	ability.execute(caster, target_cell, self)

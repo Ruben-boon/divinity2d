@@ -6,12 +6,16 @@ extends Node
 ## Dictionary of active intents: Unit -> Intent
 var active_intents: Dictionary = {}
 
+## Units that executed opportunity attacks this round (prevents double-attacking)
+var units_that_opportunity_attacked: Array[Unit] = []
+
 
 func _ready() -> void:
 	# Listen to EventBus for events that affect intents
 	EventBus.unit_moved.connect(_on_unit_moved)
 	EventBus.unit_died.connect(_on_unit_died)
 	EventBus.turn_started.connect(_on_turn_started)
+	EventBus.round_completed.connect(_on_round_completed)
 
 
 ## Registers a new intent for a unit.
@@ -172,6 +176,12 @@ func _on_turn_started(unit: Unit) -> void:
 		print("[IntentManager] Unit ", unit.unit_name, " has an active intent")
 
 
+## Resets opportunity attack tracking at the start of each round.
+func _on_round_completed(round_number: int) -> void:
+	units_that_opportunity_attacked.clear()
+	print("[IntentManager] Round ", round_number, " completed - cleared opportunity attack tracking")
+
+
 # ============================================================================
 # OPPORTUNITY ATTACKS
 # ============================================================================
@@ -216,6 +226,10 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 
 			# Execute the intent (deals damage)
 			intent.execute(game_state)
+
+			# Mark unit as having attacked this round
+			if not units_that_opportunity_attacked.has(intent.caster):
+				units_that_opportunity_attacked.append(intent.caster)
 
 			# Hide the intent immediately
 			intent.hide()

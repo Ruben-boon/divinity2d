@@ -55,8 +55,8 @@ func execute(game_state: GameState) -> void:
 
 	var hit_units = get_affected_units(game_state)
 
-	# Play attack animation
-	caster.play_attack()
+	# Play attack animation facing the target
+	caster.play_attack(target_cell)
 
 	for unit in hit_units:
 		unit.take_damage(damage)
