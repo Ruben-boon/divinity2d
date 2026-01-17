@@ -22,3 +22,7 @@ res://GameBoard/CollisionSystem.gd
 res://Actions/Intents/Intent.gd
 res://GameBoard/GameBoard.gd
 res://GameBoard/IntentManager.gd
+res://GameBoard/Grid.tres
+res://GameBoard/Cursor/Cursor.gd
+res://UnitOverlay/unit_overlay_tileset.tres
+res://GameBoard/GameCamera.gd

@@ -1,6 +1,7 @@
-[gd_scene load_steps=27 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=28 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
+[ext_resource type="Script" path="res://GameBoard/GameCamera.gd" id="1_camera"]
 [ext_resource type="Texture2D" uid="uid://dkwih7h7k4wh3" path="res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg" id="1_xrxkg"]
 [ext_resource type="PackedScene" uid="uid://b5sl2un0nrwux" path="res://UI/AbilityBar.tscn" id="2_abilitybar"]
 [ext_resource type="PackedScene" uid="uid://cbge4j2dujtsq" path="res://UI/IntentTooltip.tscn" id="2_intenttooltip"]
@@ -32,6 +33,10 @@
 [node name="Background" type="Sprite2D" parent="."]
 texture = ExtResource("1_xrxkg")
 centered = false
+
+[node name="GameCamera" type="Camera2D" parent="."]
+position = Vector2(1680, 2520)
+script = ExtResource("1_camera")
 
 [node name="GameBoard" type="Node2D" parent="."]
 script = ExtResource("9_gameboard")

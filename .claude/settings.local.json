@@ -4,7 +4,9 @@
       "Bash(xargs:*)",
       "Bash(done)",
       "Bash(godot:*)",
-      "Bash(sips:*)"
+      "Bash(sips:*)",
+      "Bash(identify:*)",
+      "Bash(/Applications/Godot.app/Contents/MacOS/Godot:*)"
     ],
     "deny": [],
     "ask": []
