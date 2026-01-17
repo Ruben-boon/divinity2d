@@ -1,5 +1,5 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1768682735
+::res://::1768683853
 ABILITY_SYSTEM_ARCHITECTURE.md::TextFile::-1::1768308385::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_PHASE1_COMPLETE.md::TextFile::-1::1768309453::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_PHASE2_COMPLETE.md::TextFile::-1::1768314303::0::1::::<><><>0<>0<><>::
@@ -30,7 +30,7 @@ icon.png::CompressedTexture2D::4800787463865256339::1683525556::1768334416::1:::
 IMPLEMENTATION_SUMMARY.md::TextFile::-1::1768665496::0::1::::<><><>0<>0<><>::
 INTENT_ALWAYS_EXECUTES.md::TextFile::-1::1768667360::0::1::::<><><>0<>0<><>::
 Main.gd::GDScript::6784973777803606944::1768682735::0::1::::<>Node2D<><>0<>0<><>::
-Main.tscn::PackedScene::2017446843201763343::1768682688::0::1::::<><><>0<>0<><>::uid://bv1ul1qynrdwd::::res://GameBoard/Cursor/Cursor.tscn<>uid://c8re3400476xn::::res://GameBoard/GameCamera.gd<>uid://dkwih7h7k4wh3::::res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg<>uid://b5sl2un0nrwux::::res://UI/AbilityBar.tscn<>uid://cbge4j2dujtsq::::res://UI/IntentTooltip.tscn<>uid://c7kc3q1v4h0nj::::res://UI/TurnOrderUI.tscn<>uid://calxe0wehh3q4::::res://GameBoard/Grid.tres<>res://UnitOverlay/unit_overlay_tileset.tres<>uid://cxfeoslpx4axl::::res://UnitOverlay/UnitOverlay.gd<>uid://dqg14aj86so4a::::res://GameBoard/unit_path_tileset.tres<>uid://r5tuo3vp64ld::::res://GameBoard/GameBoard.gd<>uid://bn75b3rfdo3lr::::res://GameBoard/UnitPath.gd<>uid://d4mhjq651egt::::res://Units/Unit.tscn<>uid://blikb2qkpx8nq::::res://Units/PlayerUnit.gd<>uid://c3wj3te36u703::::res://Units/EnemyUnit.gd<>uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://cx74c8m6xnhse::::res://Abilities/Bear/DefensiveStance.tres<>uid://dkbbebsqu1rfn::::res://Abilities/Bear/GroundSlam.tres<>uid://cvw2hq2is30a2::::res://Abilities/Bear/ShieldBash.tres<>uid://dxk8yvcwrxx83::::res://Abilities/Movement/GrapplingHook.tres<>uid://cfp8oiaepx3xh::::res://Units/spriteframes/warrior_spriteframes.tres<>uid://dh2a7e7ul752c::::res://Abilities/Squirrel/NaturesWrath.tres<>uid://dpyre75dsbcuy::::res://Abilities/Squirrel/HealingTouch.tres<>uid://haf3h4xdjh07::::res://Abilities/Movement/PushBack.tres<>uid://d2q1y0tu5ycu5::::res://Units/spriteframes/monk_spriteframes.tres<>uid://dmp6qm2uxapl6::::res://Abilities/Examples/TeleportStrike.tres<>res://GameBoard/TerrainLayer.tscn
+Main.tscn::PackedScene::2017446843201763343::1768683852::0::1::::<><><>0<>0<><>::uid://bv1ul1qynrdwd::::res://GameBoard/Cursor/Cursor.tscn<>uid://c8re3400476xn::::res://GameBoard/GameCamera.gd<>uid://dkwih7h7k4wh3::::res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg<>uid://b5sl2un0nrwux::::res://UI/AbilityBar.tscn<>uid://cbge4j2dujtsq::::res://UI/IntentTooltip.tscn<>uid://c7kc3q1v4h0nj::::res://UI/TurnOrderUI.tscn<>uid://calxe0wehh3q4::::res://GameBoard/Grid.tres<>res://UnitOverlay/unit_overlay_tileset.tres<>uid://cxfeoslpx4axl::::res://UnitOverlay/UnitOverlay.gd<>uid://dqg14aj86so4a::::res://GameBoard/unit_path_tileset.tres<>uid://r5tuo3vp64ld::::res://GameBoard/GameBoard.gd<>uid://bn75b3rfdo3lr::::res://GameBoard/UnitPath.gd<>uid://d4mhjq651egt::::res://Units/Unit.tscn<>uid://blikb2qkpx8nq::::res://Units/PlayerUnit.gd<>uid://c3wj3te36u703::::res://Units/EnemyUnit.gd<>uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://cx74c8m6xnhse::::res://Abilities/Bear/DefensiveStance.tres<>uid://dkbbebsqu1rfn::::res://Abilities/Bear/GroundSlam.tres<>uid://cvw2hq2is30a2::::res://Abilities/Bear/ShieldBash.tres<>uid://dxk8yvcwrxx83::::res://Abilities/Movement/GrapplingHook.tres<>uid://cfp8oiaepx3xh::::res://Units/spriteframes/warrior_spriteframes.tres<>uid://dh2a7e7ul752c::::res://Abilities/Squirrel/NaturesWrath.tres<>uid://dpyre75dsbcuy::::res://Abilities/Squirrel/HealingTouch.tres<>uid://haf3h4xdjh07::::res://Abilities/Movement/PushBack.tres<>uid://d2q1y0tu5ycu5::::res://Units/spriteframes/monk_spriteframes.tres<>uid://dmp6qm2uxapl6::::res://Abilities/Examples/TeleportStrike.tres<>res://GameBoard/TerrainLayer.tscn
 map_forest_cave (1).png::CompressedTexture2D::2452105510087257191::1768411153::1768411153::0::::<><><>0<>0<>6ab1c8d4910da150111b24768a0018ff<>::
 MOVE_ATTACK_SYSTEM.md::TextFile::-1::1768325977::0::1::::<><><>0<>0<><>::
 ONE_MOVE_PER_TURN.md::TextFile::-1::1768325681::0::1::::<><><>0<>0<><>::
@@ -142,16 +142,16 @@ Water Rocks_03.png::CompressedTexture2D::536154198034434233::1760028736::1768334
 Water Rocks_04.png::CompressedTexture2D::4839979389671473448::1760028762::1768334416::1::::<><><>0<>0<>3df60410a77320b1455bdba0caea3a8e<>res://.godot/imported/Water Rocks_04.png-77ac314d4319bff45208755eac2bc911.ctex::
 ::res://Decorations/Rubber Duck/::1768334416
 Rubber duck.png::CompressedTexture2D::5547768730790438839::1765242758::1768334416::1::::<><><>0<>0<>875e6e3bc2277063bde7dd185292d1ee<>res://.godot/imported/Rubber duck.png-d9436c03ab411f18fa309403b6ec891f.ctex::
-::res://GameBoard/::1768682708
+::res://GameBoard/::1768684631
 AIController.gd::GDScript::9144259029613499100::1768333090::0::1::::AIController<>Node<><>0<>0<><>::
 CollisionSystem.gd::GDScript::7168823696315676026::1768667575::0::1::::CollisionSystem<>Node<><>0<>0<><>::
-GameBoard.gd::GDScript::1256331792765871477::1768668150::0::1::::GameBoard<>Node2D<><>0<>0<><>::
+GameBoard.gd::GDScript::1256331792765871477::1768683826::0::1::::GameBoard<>Node2D<><>0<>0<><>::
 GameCamera.gd::GDScript::7124462062433888199::1768681329::0::1::::GameCamera<>Camera2D<><>0<>0<><>::
 GameState.gd::GDScript::3884891969270420377::1768151623::0::1::::GameState<>RefCounted<><>0<>0<><>::
 Grid.gd::GDScript::8430059101655426352::1768681460::0::1::::Grid<>Resource<><>0<>0<><>::
 Grid.tres::Resource/Grid::4796954503950962773::1768680225::0::1::::<><><>0<>0<><>::uid://dsdt3vcoqas6k::::res://GameBoard/Grid.gd
 IntentManager.gd::GDScript::4213059391665743070::1768668145::0::1::::IntentManager<>Node<><>0<>0<><>::
-IntentVisualizer.gd::GDScript::997262466897514572::1768315337::0::1::::IntentVisualizer<>Node2D<><>0<>0<><>::
+IntentVisualizer.gd::GDScript::997262466897514572::1768684631::0::1::::IntentVisualizer<>Node2D<><>0<>0<><>::
 MovementOverlayManager.gd::GDScript::9074973541415492861::1768664424::0::1::::MovementOverlayManager<>Node<><>0<>0<><>::
 MovementType.gd::GDScript::7939829736259859731::1768255615::0::1::::MovementType<>RefCounted<><>0<>0<><>::
 Pathfinder.gd::GDScript::7318887789918853317::1683525556::0::1::::PathFinder<>Resource<><>0<>0<><>::
@@ -280,11 +280,12 @@ TinyRoundBlueButton.png::CompressedTexture2D::1354225071070656235::1768682055::1
 TinyRoundRedButton.png::CompressedTexture2D::1403365680720454607::1768682055::1768682085::1::::<><><>0<>0<>ae54e3cadd23b6935c1468c33fce982e<>res://.godot/imported/TinyRoundRedButton.png-1f6ad26cf0fac567390ca1b182c79a53.ctex::
 TinySquareBlueButton.png::CompressedTexture2D::7825779116428670050::1768682055::1768682085::1::::<><><>0<>0<>70f186621d432f7b1b0621b708d26970<>res://.godot/imported/TinySquareBlueButton.png-0134ca842a29c5e0f1bdef6cb4e31659.ctex::
 TinySquareRedButton.png::CompressedTexture2D::5869623976192070402::1768682055::1768682085::1::::<><><>0<>0<>b49c5822ec4c8b280d0b770d397d07a8<>res://.godot/imported/TinySquareRedButton.png-25d8dcb651c572d7b73596d60d03e676.ctex::
-::res://UI Elements/Cursors/::1768683471
+::res://UI Elements/Cursors/::1768684765
 Cursor_01.png::CompressedTexture2D::6878804228443768915::1768682055::1768682085::1::::<><><>0<>0<>2516c2d9a2e438645c7627d393ca4e81<>res://.godot/imported/Cursor_01.png-fe49442e2a126bb15dce2f6cfb68ea92.ctex::
 Cursor_02.png::CompressedTexture2D::4424489098236109533::1768682055::1768682085::1::::<><><>0<>0<>9e1d49c486f90c0cc4b61886314195ad<>res://.godot/imported/Cursor_02.png-65d5501d2ccaeda9f21a02e84da52e93.ctex::
 Cursor_03.png::CompressedTexture2D::8667525569323843879::1768682055::1768682085::1::::<><><>0<>0<>991f71aa8d0756552ce70131c2b505b4<>res://.godot/imported/Cursor_03.png-22d7893634f7baf37dc6be1217ce430d.ctex::
 Cursor_04.png::CompressedTexture2D::5189425088506195937::1768682895::1768682085::1::::<><><>0<>0<>17800f63b6ca052d8bcc166ba744a469<>res://.godot/imported/Cursor_04.png-6bc21d95b6086c794225a724675031f0.ctex::
+danger_pink.png::CompressedTexture2D::6877317608220332725::1768684765::1768684765::1::::<><><>0<>0<>92f171ca1b54e8bb7762af205c136b69<>res://.godot/imported/danger_pink.png-5ecfc056436fef5c23f86e58941c8560.ctex::
 danger_red.png::CompressedTexture2D::1395500826481781743::1768683471::1768683471::1::::<><><>0<>0<>a32c26222d5738c1f99563f2a95681a7<>res://.godot/imported/danger_red.png-5ceda73963f3e14e654db437ccda519c.ctex::
 ::res://UI Elements/Human Avatars/::1768682085
 Avatars_01.png::CompressedTexture2D::6249174019321921750::1768682055::1768682085::1::::<><><>0<>0<>fb76e2aaba0d8248c2ae06598ee4b825<>res://.godot/imported/Avatars_01.png-64efa5af24a4900b96f60e58898dd88f.ctex::
@@ -336,9 +337,9 @@ Swords.png::CompressedTexture2D::6866538226919546443::1768682055::1768682085::1:
 ::res://UI Elements/Wood Table/::1768682085
 WoodTable.png::CompressedTexture2D::8612462332167000412::1768682055::1768682085::1::::<><><>0<>0<>b1d1563b381afdff2f76bcfc9aabe3d5<>res://.godot/imported/WoodTable.png-4c7af3fdccef2a52c952cf4e2efe3af3.ctex::
 WoodTable_Slots.png::CompressedTexture2D::8276422442602917833::1768682055::1768682085::1::::<><><>0<>0<>fb7c9c3a4bc58ede910c0d54fb1f2f63<>res://.godot/imported/WoodTable_Slots.png-f886703df059c17fb3762f6e4c675d47.ctex::
-::res://UnitOverlay/::1768678215
+::res://UnitOverlay/::1768684141
 tileset_unit_overlay.svg::CompressedTexture2D::2430363315898339962::1683525556::1768334416::1::::<><><>0<>0<>c0c9420de5b722b04ba2de57abbe79b9<>res://.godot/imported/tileset_unit_overlay.svg-05ccfaa1f15c0fdefe648fff65099efb.ctex::
-UnitOverlay.gd::GDScript::6397775492043539089::1768664478::0::1::::UnitOverlay<>TileMapLayer<><>0<>0<><>::
+UnitOverlay.gd::GDScript::6397775492043539089::1768684141::0::1::::UnitOverlay<>TileMapLayer<><>0<>0<><>::
 UnitOverlay.tscn::PackedScene::982272883123028944::1768149937::0::1::::<><><>0<>0<><>::res://UnitOverlay/unit_overlay_tileset.tres<>res://UnitOverlay/UnitOverlay.gd
 unit_overlay_tileset.tres::TileSet::-1::1768678215::0::1::::<><><>0<>0<><>::res://UnitOverlay/tileset_unit_overlay.svg
 ::res://Units/::1768682085

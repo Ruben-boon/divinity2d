@@ -18,3 +18,4 @@ res://GameBoard/Cursor/Cursor.tscn
 res://Main.gd
 res://GameBoard/IntentVisualizer.gd
 res://GameBoard/GameBoard.gd
+res://UnitOverlay/UnitOverlay.gd

@@ -12,6 +12,9 @@ var intent_tooltip: Node = null
 ## Preloaded danger cursor texture for red (melee) indicators.
 const DANGER_RED_TEXTURE = preload("res://UI Elements/Cursors/danger_red.png")
 
+## Preloaded danger cursor texture for purple/pink (ranged projectile) indicators.
+const DANGER_PINK_TEXTURE = preload("res://UI Elements/Cursors/danger_pink.png")
+
 
 func _ready() -> void:
 	# Find or create tooltip
@@ -45,8 +48,9 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 	hit_indicator.position = grid.calculate_map_position(to_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Check if this is a red indicator
+	# Check if this is a red or purple indicator
 	var is_red = _is_color_red(color)
+	var is_purple = _is_color_purple(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -62,8 +66,22 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 			danger_sprite.scale = scale_factor
 
 		hit_indicator.add_child(danger_sprite)
+	elif is_purple:
+		# Use danger_pink.png sprite for purple indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_PINK_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_PINK_TEXTURE:
+			var texture_size = DANGER_PINK_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		hit_indicator.add_child(danger_sprite)
 	else:
-		# Use colored rectangle for other colors
+		# Use colored rectangle for other colors (orange, etc.)
 		var colored_rect = ColorRect.new()
 		colored_rect.size = grid.cell_size
 		colored_rect.position = -grid.cell_size / 2  # Center on cell
@@ -117,8 +135,9 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 	hit_indicator.position = grid.calculate_map_position(hit_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Check if this is a red indicator
+	# Check if this is a red or purple indicator
 	var is_red = _is_color_red(color)
+	var is_purple = _is_color_purple(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -134,8 +153,22 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 			danger_sprite.scale = scale_factor
 
 		hit_indicator.add_child(danger_sprite)
+	elif is_purple:
+		# Use danger_pink.png sprite for purple indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_PINK_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_PINK_TEXTURE:
+			var texture_size = DANGER_PINK_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		hit_indicator.add_child(danger_sprite)
 	else:
-		# Use colored rectangle for other colors
+		# Use colored rectangle for other colors (orange, etc.)
 		var colored_rect = ColorRect.new()
 		colored_rect.size = grid.cell_size
 		colored_rect.position = -grid.cell_size / 2  # Center on cell
@@ -174,8 +207,9 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 	indicator.position = grid.calculate_map_position(cell)
 	add_child(indicator)
 
-	# Check if this is a red (melee) indicator
+	# Check if this is a red or purple indicator
 	var is_red = _is_color_red(color)
+	var is_purple = _is_color_purple(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -191,8 +225,22 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 			danger_sprite.scale = scale_factor
 
 		indicator.add_child(danger_sprite)
+	elif is_purple:
+		# Use danger_pink.png sprite for purple indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_PINK_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_PINK_TEXTURE:
+			var texture_size = DANGER_PINK_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		indicator.add_child(danger_sprite)
 	else:
-		# Use colored rectangle for other colors (orange, purple)
+		# Use colored rectangle for other colors (orange, etc.)
 		var colored_rect = ColorRect.new()
 		colored_rect.size = grid.cell_size
 		colored_rect.position = -grid.cell_size / 2  # Center on cell
@@ -291,3 +339,10 @@ func _hide_tooltip() -> void:
 func _is_color_red(color: Color) -> bool:
 	# Check if red component is high and green/blue are low
 	return color.r > 0.8 and color.g < 0.3 and color.b < 0.3
+
+
+## Helper function to check if a color is purple/pink (ranged projectile attack).
+## Returns true if the color is predominantly purple.
+func _is_color_purple(color: Color) -> bool:
+	# Check if blue component is high and green is low (purple = red + blue)
+	return color.b > 0.8 and color.g < 0.3

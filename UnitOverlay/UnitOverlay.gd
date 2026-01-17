@@ -13,6 +13,10 @@ const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
 var _ap_labels: Array[Label] = []
 var _active_labels: int = 0
 
+## Line2D pool for border drawing
+var _border_lines: Array[Line2D] = []
+var _active_lines: int = 0
+
 
 ## Draws overlay with AP cost numbers and color-coded mode.
 func draw_with_costs(cells: Array, costs: Dictionary, mode: int) -> void:
@@ -39,6 +43,9 @@ func draw_with_costs(cells: Array, costs: Dictionary, mode: int) -> void:
 		if costs.has(cell) and costs[cell] > 0:
 			_create_ap_label(cell, costs[cell])
 
+	# Draw borders around walkable area
+	_draw_borders(cells)
+
 
 ## Legacy method for simple overlay (no costs).
 func draw(cells: Array) -> void:
@@ -47,11 +54,15 @@ func draw(cells: Array) -> void:
 	for cell in cells:
 		set_cell(cell, 0, Vector2i(0, 0))
 
+	# Draw borders around walkable area
+	_draw_borders(cells)
+
 
 ## Clears overlay and hides all labels (renamed to avoid native method override).
 func clear_overlay() -> void:
 	super.clear()  # Call TileMapLayer's native clear method
 	_hide_all_labels()
+	_hide_all_borders()
 
 
 ## Creates or reuses an AP cost label at the specified cell.
@@ -89,3 +100,67 @@ func _hide_all_labels() -> void:
 	for label in _ap_labels:
 		label.visible = false
 	_active_labels = 0
+
+
+## Draws white borders around the perimeter of walkable cells.
+func _draw_borders(cells: Array) -> void:
+	# Convert cells array to a set for fast lookup
+	var cell_set = {}
+	for cell in cells:
+		cell_set[cell] = true
+
+	# Get cell size
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	# Check each cell's neighbors
+	for cell in cells:
+		var cell_pos = cell * cell_size
+
+		# Check top neighbor
+		if not cell_set.has(cell + Vector2.UP):
+			_create_border_line(cell_pos, cell_pos + Vector2(cell_size.x, 0))
+
+		# Check bottom neighbor
+		if not cell_set.has(cell + Vector2.DOWN):
+			_create_border_line(cell_pos + Vector2(0, cell_size.y), cell_pos + cell_size)
+
+		# Check left neighbor
+		if not cell_set.has(cell + Vector2.LEFT):
+			_create_border_line(cell_pos, cell_pos + Vector2(0, cell_size.y))
+
+		# Check right neighbor
+		if not cell_set.has(cell + Vector2.RIGHT):
+			_create_border_line(cell_pos + Vector2(cell_size.x, 0), cell_pos + cell_size)
+
+
+## Creates or reuses a border line between two points.
+func _create_border_line(from: Vector2, to: Vector2) -> void:
+	var line: Line2D = null
+
+	# Reuse existing line or create new one
+	if _active_lines < _border_lines.size():
+		line = _border_lines[_active_lines]
+	else:
+		line = Line2D.new()
+		line.default_color = Color.WHITE
+		line.width = 4.0
+		line.antialiased = true
+		line.z_index = 11  # Render above everything in overlay
+		add_child(line)
+		_border_lines.append(line)
+
+	# Set line points
+	line.clear_points()
+	line.add_point(from)
+	line.add_point(to)
+	line.visible = true
+
+	_active_lines += 1
+
+
+## Hides all active border lines.
+func _hide_all_borders() -> void:
+	for line in _border_lines:
+		line.visible = false
+	_active_lines = 0
