@@ -1,0 +1,55 @@
+[gd_resource type="TileSet" load_steps=3 format=3 uid="uid://qyskeod8am1x"]
+
+[ext_resource type="Texture2D" uid="uid://bnjbkwx8rn6b" path="res://GameBoard/terrain_debug_tiles.svg" id="1"]
+
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_terrain"]
+texture = ExtResource("1")
+texture_region_size = Vector2i(80, 80)
+0:0/0 = 0
+0:0/0/custom_data_0 = true
+0:0/0/custom_data_2 = 1
+0:0/0/custom_data_3 = "grass"
+0:0/0/custom_data_4 = true
+0:0/0/custom_data_5 = true
+1:0/0 = 0
+1:0/0/custom_data_1 = true
+1:0/0/custom_data_2 = 999
+1:0/0/custom_data_3 = "wall"
+2:0/0 = 0
+2:0/0/custom_data_2 = 999
+2:0/0/custom_data_3 = "water"
+3:0/0 = 0
+3:0/0/custom_data_2 = 999
+3:0/0/custom_data_3 = "obstacle"
+3:0/0/custom_data_5 = true
+4:0/0 = 0
+4:0/0/custom_data_0 = true
+4:0/0/custom_data_2 = 1
+4:0/0/custom_data_3 = "stone"
+4:0/0/custom_data_4 = true
+4:0/0/custom_data_6 = true
+5:0/0 = 0
+5:0/0/custom_data_0 = true
+5:0/0/custom_data_2 = 1
+5:0/0/custom_data_3 = "wood"
+5:0/0/custom_data_4 = true
+5:0/0/custom_data_5 = true
+5:0/0/custom_data_6 = true
+
+[resource]
+tile_size = Vector2i(80, 80)
+custom_data_layer_0/name = "is_walkable"
+custom_data_layer_0/type = 1
+custom_data_layer_1/name = "blocks_line_of_sight"
+custom_data_layer_1/type = 1
+custom_data_layer_2/name = "movement_cost"
+custom_data_layer_2/type = 2
+custom_data_layer_3/name = "terrain_type"
+custom_data_layer_3/type = 4
+custom_data_layer_4/name = "is_wettable"
+custom_data_layer_4/type = 1
+custom_data_layer_5/name = "is_flammable"
+custom_data_layer_5/type = 1
+custom_data_layer_6/name = "is_oilable"
+custom_data_layer_6/type = 1
+sources/0 = SubResource("TileSetAtlasSource_terrain")

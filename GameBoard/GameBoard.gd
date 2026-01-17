@@ -9,6 +9,11 @@ const DIRECTIONS = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 ## Resource of type Grid.
 @export var grid: Resource
 
+## Terrain layer for map properties (walkable, obstacles, etc.)
+@export var terrain_layer_path: NodePath
+
+var terrain_layer: TerrainLayer
+
 ## Mapping of coordinates of a cell to a reference to the unit it contains.
 var _units := {}
 var _walkable_cells := []
@@ -42,6 +47,17 @@ var game_camera: GameCamera
 
 
 func _ready() -> void:
+	# Resolve terrain_layer from NodePath
+	if terrain_layer_path:
+		terrain_layer = get_node(terrain_layer_path) as TerrainLayer
+		print("[GameBoard] Resolved terrain_layer from path: ", terrain_layer)
+
+	# Debug: Check terrain layer connection
+	if terrain_layer:
+		print("[GameBoard] ✅ TerrainLayer found and connected!")
+	else:
+		push_error("[GameBoard] ❌ TerrainLayer is NULL! Terrain checking will not work!")
+
 	# Initialize camera first (so other systems can use it)
 	game_camera = GameCamera.new()
 	game_camera.name = "GameCamera"
@@ -163,6 +179,7 @@ func get_walkable_cells(unit: Unit) -> Array:
 	else:
 		# Enemies use full move_range (no AP system)
 		max_movement = unit.move_range
+
 	return _flood_fill(unit.cell, max_movement)
 
 
@@ -258,6 +275,11 @@ func _flood_fill(cell: Vector2, max_distance: int) -> Array:
 		var distance := int(difference.x + difference.y)
 		if distance > max_distance:
 			continue
+
+		# ✨ Check terrain walkability
+		if terrain_layer:
+			if not terrain_layer.is_walkable(current):
+				continue
 
 		array.append(current)
 		for direction in DIRECTIONS:

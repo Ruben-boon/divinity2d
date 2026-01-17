@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(xargs:*)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(godot:*)"
     ],
     "deny": [],
     "ask": []
