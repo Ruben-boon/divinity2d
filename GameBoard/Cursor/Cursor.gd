@@ -78,6 +78,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		cell += Vector2.DOWN
 
 
-func _draw() -> void:
-	var color = Color.RED if is_targeting_enemy else Color.ALICE_BLUE
-	draw_rect(Rect2(-grid.cell_size / 2, grid.cell_size), color, false, 2.0)
+## Note: Visual cursor border is now handled by the BorderSprite child node
+## The is_targeting_enemy variable can be used to change the sprite texture/modulate if needed
+#func _draw() -> void:
+#	var color = Color.RED if is_targeting_enemy else Color.ALICE_BLUE
+#	draw_rect(Rect2(-grid.cell_size / 2, grid.cell_size), color, false, 2.0)

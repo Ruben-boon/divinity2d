@@ -9,6 +9,9 @@ extends Node2D
 ## Reference to IntentTooltip for showing damage previews.
 var intent_tooltip: Node = null
 
+## Preloaded danger cursor texture for red (melee) indicators.
+const DANGER_RED_TEXTURE = preload("res://UI Elements/Cursors/danger_red.png")
+
 
 func _ready() -> void:
 	# Find or create tooltip
@@ -42,13 +45,31 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 	hit_indicator.position = grid.calculate_map_position(to_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Create colored background
-	var colored_rect = ColorRect.new()
-	colored_rect.size = grid.cell_size
-	colored_rect.position = -grid.cell_size / 2  # Center on cell
-	colored_rect.color = color
-	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
-	hit_indicator.add_child(colored_rect)
+	# Check if this is a red indicator
+	var is_red = _is_color_red(color)
+
+	if is_red:
+		# Use danger_red.png sprite for red indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_RED_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_RED_TEXTURE:
+			var texture_size = DANGER_RED_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		hit_indicator.add_child(danger_sprite)
+	else:
+		# Use colored rectangle for other colors
+		var colored_rect = ColorRect.new()
+		colored_rect.size = grid.cell_size
+		colored_rect.position = -grid.cell_size / 2  # Center on cell
+		colored_rect.color = color
+		colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
+		hit_indicator.add_child(colored_rect)
 
 	# Add texture if provided
 	if texture:
@@ -96,13 +117,31 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 	hit_indicator.position = grid.calculate_map_position(hit_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Create colored background
-	var colored_rect = ColorRect.new()
-	colored_rect.size = grid.cell_size
-	colored_rect.position = -grid.cell_size / 2  # Center on cell
-	colored_rect.color = color
-	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
-	hit_indicator.add_child(colored_rect)
+	# Check if this is a red indicator
+	var is_red = _is_color_red(color)
+
+	if is_red:
+		# Use danger_red.png sprite for red indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_RED_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_RED_TEXTURE:
+			var texture_size = DANGER_RED_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		hit_indicator.add_child(danger_sprite)
+	else:
+		# Use colored rectangle for other colors
+		var colored_rect = ColorRect.new()
+		colored_rect.size = grid.cell_size
+		colored_rect.position = -grid.cell_size / 2  # Center on cell
+		colored_rect.color = color
+		colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
+		hit_indicator.add_child(colored_rect)
 
 	# Add texture if provided
 	if texture:
@@ -135,15 +174,33 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 	indicator.position = grid.calculate_map_position(cell)
 	add_child(indicator)
 
-	# Create colored background
-	var colored_rect = ColorRect.new()
-	colored_rect.size = grid.cell_size
-	colored_rect.position = -grid.cell_size / 2  # Center on cell
-	colored_rect.color = color
-	colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
-	indicator.add_child(colored_rect)
+	# Check if this is a red (melee) indicator
+	var is_red = _is_color_red(color)
 
-	# Add texture if provided
+	if is_red:
+		# Use danger_red.png sprite for red indicators
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = DANGER_RED_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		if DANGER_RED_TEXTURE:
+			var texture_size = DANGER_RED_TEXTURE.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		indicator.add_child(danger_sprite)
+	else:
+		# Use colored rectangle for other colors (orange, purple)
+		var colored_rect = ColorRect.new()
+		colored_rect.size = grid.cell_size
+		colored_rect.position = -grid.cell_size / 2  # Center on cell
+		colored_rect.color = color
+		colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
+		indicator.add_child(colored_rect)
+
+	# Add texture if provided (overlay on top of background)
 	if texture:
 		var sprite = Sprite2D.new()
 		sprite.texture = texture
@@ -227,3 +284,10 @@ func _show_tooltip(intent: Intent) -> void:
 func _hide_tooltip() -> void:
 	if intent_tooltip and intent_tooltip.has_method("hide_tooltip"):
 		intent_tooltip.hide_tooltip()
+
+
+## Helper function to check if a color is red (melee attack).
+## Returns true if the color is predominantly red.
+func _is_color_red(color: Color) -> bool:
+	# Check if red component is high and green/blue are low
+	return color.r > 0.8 and color.g < 0.3 and color.b < 0.3

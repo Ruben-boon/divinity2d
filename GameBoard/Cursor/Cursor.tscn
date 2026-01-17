@@ -1,18 +1,25 @@
-[gd_scene load_steps=4 format=3 uid="uid://bv1ul1qynrdwd"]
+[gd_scene load_steps=5 format=3 uid="uid://bv1ul1qynrdwd"]
 
-[ext_resource type="Script" path="res://GameBoard/Cursor/Cursor.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://dsmh2fn7kpkri" path="res://GameBoard/Cursor/menu_selection_arrow.png" id="2"]
-[ext_resource type="Resource" path="res://GameBoard/Grid.tres" id="3"]
+[ext_resource type="Script" uid="uid://cllmid4wijdgj" path="res://GameBoard/Cursor/Cursor.gd" id="1"]
+[ext_resource type="Resource" uid="uid://calxe0wehh3q4" path="res://GameBoard/Grid.tres" id="3"]
+[ext_resource type="Texture2D" uid="uid://b4bixork51s8d" path="res://UI Elements/Cursors/Cursor_02.png" id="3_mlbdt"]
+[ext_resource type="Texture2D" uid="uid://cf62cqodsgmll" path="res://UI Elements/Cursors/Cursor_04.png" id="4_g45g0"]
 
 [node name="Cursor" type="Node2D"]
 script = ExtResource("1")
 grid = ExtResource("3")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0.193848, 0)
-rotation = 2.35619
-texture = ExtResource("2")
-offset = Vector2(-67, 0)
+visible = false
+z_index = 2
+position = Vector2(41, -46.999996)
+rotation = -1.9076449
+texture = ExtResource("3_mlbdt")
+
+[node name="Square" type="Sprite2D" parent="."]
+position = Vector2(-9.536743e-07, 2.861023e-06)
+scale = Vector2(0.64062494, 0.64062494)
+texture = ExtResource("4_g45g0")
 
 [node name="Timer" type="Timer" parent="."]
 wait_time = 0.1

@@ -27,10 +27,13 @@
 [ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
 [ext_resource type="Resource" uid="uid://dmp6qm2uxapl6" path="res://Abilities/Examples/TeleportStrike.tres" id="21_xrxkg"]
 [ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
+[ext_resource type="Script" path="res://Main.gd" id="main_script"]
 
 [node name="Main" type="Node2D"]
+script = ExtResource("main_script")
 
 [node name="Background" type="Sprite2D" parent="."]
+z_index = -1
 position = Vector2(1, 0)
 scale = Vector2(0.571429, 0.571429)
 texture = ExtResource("1_xrxkg")

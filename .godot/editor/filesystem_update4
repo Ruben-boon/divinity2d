@@ -14,3 +14,7 @@ res://Abilities/Movement/PushBack.tres
 res://Units/spriteframes/monk_spriteframes.tres
 res://Abilities/Examples/TeleportStrike.tres
 res://GameBoard/terrain_tileset.tres
+res://GameBoard/Cursor/Cursor.tscn
+res://Main.gd
+res://GameBoard/IntentVisualizer.gd
+res://GameBoard/GameBoard.gd

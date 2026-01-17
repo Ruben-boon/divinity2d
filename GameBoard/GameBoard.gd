@@ -88,6 +88,7 @@ func _ready() -> void:
 	intent_visualizer = IntentVisualizer.new()
 	intent_visualizer.grid = grid
 	intent_visualizer.name = "IntentVisualizer"
+	intent_visualizer.z_index = -1  # Render below units
 	add_child(intent_visualizer)
 
 	# Get UI reference (it's a sibling node in Main scene)
