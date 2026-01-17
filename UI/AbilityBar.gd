@@ -11,8 +11,6 @@ var current_unit: Unit = null
 
 ## Container for ability buttons
 @onready var ability_container: HBoxContainer = $Panel/MarginContainer/VBoxContainer/AbilityContainer
-@onready var unit_name_label: Label = $Panel/MarginContainer/VBoxContainer/UnitNameLabel
-@onready var energy_label: Label = $Panel/MarginContainer/VBoxContainer/EnergyLabel
 
 ## Preload ability button scene
 const AbilityButtonScene = preload("res://UI/AbilityButton.tscn")
@@ -22,10 +20,8 @@ var ability_buttons: Array[Node] = []
 
 
 func _ready() -> void:
-	# Start hidden
 	visible = false
 
-	# Connect to turn events
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.turn_ended.connect(_on_turn_ended)
 	EventBus.action_points_changed.connect(_on_action_points_changed)
@@ -38,28 +34,22 @@ func show_abilities(unit: Unit) -> void:
 		return
 
 	current_unit = unit
-
-	# Update unit info
-	unit_name_label.text = unit.unit_name
-	_update_energy_display()
-
-	# Clear existing buttons
 	_clear_ability_buttons()
 
 	# Create buttons for each ability
 	for ability in unit.abilities:
 		var button = AbilityButtonScene.instantiate()
+		if not button:
+			continue
+
 		ability_container.add_child(button)
 		ability_buttons.append(button)
 
-		# Setup button
-		button.setup(ability, unit)
+		# Setup button - call_deferred ensures the node is ready
+		button.call_deferred("setup", ability, unit)
 		button.ability_clicked.connect(_on_ability_clicked)
 
 	visible = true
-
-	if OS.is_debug_build():
-		print("[AbilityBar] Showing abilities for ", unit.unit_name, " (", unit.abilities.size(), " abilities)")
 
 
 ## Hides the ability bar
@@ -74,8 +64,6 @@ func refresh_buttons() -> void:
 	if not current_unit:
 		return
 
-	_update_energy_display()
-
 	for button in ability_buttons:
 		if button.has_method("refresh"):
 			button.refresh()
@@ -88,20 +76,8 @@ func _clear_ability_buttons() -> void:
 	ability_buttons.clear()
 
 
-## Updates the action points display label
-func _update_energy_display() -> void:
-	if current_unit and current_unit is PlayerUnit:
-		energy_label.text = "AP: %d / %d" % [current_unit.current_action_points, current_unit.max_action_points]
-	elif current_unit:
-		# Non-PlayerUnit (shouldn't happen but handle gracefully)
-		energy_label.text = "AP: N/A"
-
-
 ## Called when an ability button is clicked
 func _on_ability_clicked(ability: Ability) -> void:
-	if OS.is_debug_build():
-		print("[AbilityBar] Ability clicked: ", ability.ability_name)
-
 	emit_signal("ability_selected", ability)
 
 

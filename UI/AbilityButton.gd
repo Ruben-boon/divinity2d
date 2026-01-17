@@ -1,7 +1,7 @@
-## Individual ability button in the ability bar.
-## Shows ability icon, name, AP cost, and cooldown.
+## Individual ability button in the ability bar (WoW-style icon button).
+## Shows only the icon by default, displays tooltip on hover.
 class_name AbilityButton
-extends PanelContainer
+extends Control
 
 ## Emitted when this button is clicked
 signal ability_clicked(ability: Ability)
@@ -12,15 +12,24 @@ var ability: Ability = null
 var owner_unit: Unit = null
 
 ## UI elements
-@onready var button: Button = $MarginContainer/VBoxContainer/Button
-@onready var ability_name_label: Label = $MarginContainer/VBoxContainer/AbilityNameLabel
-@onready var ap_cost_label: Label = $MarginContainer/VBoxContainer/EnergyCostLabel
-@onready var cooldown_label: Label = $MarginContainer/VBoxContainer/CooldownLabel
+@onready var placeholder_color: ColorRect = $PlaceholderColor
+@onready var placeholder_label: Label = $PlaceholderColor/PlaceholderLabel
+@onready var icon_button: TextureButton = $IconButton
+@onready var cooldown_overlay: Panel = $IconButton/CooldownOverlay
+@onready var cooldown_number: Label = $IconButton/CooldownOverlay/CooldownLabel
+@onready var tooltip: PanelContainer = $Tooltip
+@onready var tooltip_name: Label = $Tooltip/MarginContainer/VBoxContainer/AbilityNameLabel
+@onready var tooltip_description: Label = $Tooltip/MarginContainer/VBoxContainer/DescriptionLabel
+@onready var tooltip_ap: Label = $Tooltip/MarginContainer/VBoxContainer/APCostLabel
+@onready var tooltip_cooldown: Label = $Tooltip/MarginContainer/VBoxContainer/CooldownLabel
+@onready var tooltip_range: Label = $Tooltip/MarginContainer/VBoxContainer/RangeLabel
 
 
 func _ready() -> void:
-	if button:
-		button.pressed.connect(_on_button_pressed)
+	if icon_button:
+		icon_button.pressed.connect(_on_button_pressed)
+		icon_button.mouse_entered.connect(_on_mouse_entered)
+		icon_button.mouse_exited.connect(_on_mouse_exited)
 
 
 ## Sets up the button with an ability and owner
@@ -31,17 +40,38 @@ func setup(p_ability: Ability, p_owner: Unit) -> void:
 	if not ability or not owner_unit:
 		return
 
-	# Set ability name
-	if ability_name_label:
-		ability_name_label.text = ability.ability_name
+	# Set icon texture or show placeholder
+	if icon_button:
+		if ability.icon:
+			icon_button.texture_normal = ability.icon
+			if placeholder_color:
+				placeholder_color.visible = false
+		else:
+			# No icon - show colored placeholder
+			icon_button.texture_normal = null
+			if placeholder_color:
+				placeholder_color.visible = true
+				# Random color based on ability name for variety
+				var hash_val = ability.ability_name.hash()
+				var hue = float(hash_val % 360) / 360.0
+				placeholder_color.color = Color.from_hsv(hue, 0.5, 0.6)
 
-	# Set action point cost
-	if ap_cost_label:
-		ap_cost_label.text = "%d AP" % ability.action_point_cost
+			# Show first letter of ability name
+			if placeholder_label and ability.ability_name.length() > 0:
+				placeholder_label.text = ability.ability_name.substr(0, 1).to_upper()
 
-	# Set icon (if available)
-	if button and ability.icon:
-		button.icon = ability.icon
+	# Set tooltip content
+	if tooltip_name:
+		tooltip_name.text = ability.ability_name
+
+	if tooltip_description:
+		tooltip_description.text = ability.description if ability.description else "No description available."
+
+	if tooltip_ap:
+		tooltip_ap.text = "AP Cost: %d" % ability.action_point_cost
+
+	if tooltip_range:
+		tooltip_range.text = "Range: %d" % ability.range
 
 	# Initial refresh
 	refresh()
@@ -57,22 +87,42 @@ func refresh() -> void:
 	var can_use = ability.can_use(owner_unit, game_state) if game_state else false
 
 	# Update button state
-	if button:
-		button.disabled = not can_use
+	if icon_button:
+		icon_button.disabled = not can_use
 
-	# Update cooldown display
-	if cooldown_label:
+	# Update cooldown overlay
+	if cooldown_overlay and cooldown_number:
 		if ability.current_cooldown > 0:
-			cooldown_label.text = "Cooldown: %d" % ability.current_cooldown
-			cooldown_label.visible = true
-		else:
-			cooldown_label.visible = false
+			cooldown_overlay.visible = true
+			cooldown_overlay.modulate = Color(0, 0, 0, 0.7)  # Dark overlay
+			cooldown_number.text = str(ability.current_cooldown)
 
-	# Update visual style
+			# Update tooltip cooldown
+			if tooltip_cooldown:
+				tooltip_cooldown.text = "Cooldown: %d turns" % ability.current_cooldown
+				tooltip_cooldown.visible = true
+		else:
+			cooldown_overlay.visible = false
+			if tooltip_cooldown:
+				tooltip_cooldown.visible = false
+
+	# Update visual style (dim if can't use)
 	if can_use:
 		modulate = Color(1.0, 1.0, 1.0, 1.0)  # Full opacity
 	else:
-		modulate = Color(0.6, 0.6, 0.6, 0.8)  # Dimmed
+		modulate = Color(0.6, 0.6, 0.6, 1.0)  # Dimmed (but not transparent)
+
+
+## Show tooltip on hover
+func _on_mouse_entered() -> void:
+	if tooltip:
+		tooltip.visible = true
+
+
+## Hide tooltip when mouse leaves
+func _on_mouse_exited() -> void:
+	if tooltip:
+		tooltip.visible = false
 
 
 ## Called when button is clicked

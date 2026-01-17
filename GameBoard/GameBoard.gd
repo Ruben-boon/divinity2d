@@ -34,6 +34,7 @@ var ai_controller: AIController
 var combat_system: CombatSystem
 var intent_manager: IntentManager
 var intent_visualizer: IntentVisualizer
+var movement_overlay_manager: MovementOverlayManager
 
 @onready var _unit_overlay: UnitOverlay = $UnitOverlay
 @onready var _unit_path: UnitPath = $UnitPath
@@ -70,10 +71,15 @@ func _ready() -> void:
 	ai_controller = AIController.new()
 	combat_system = CombatSystem.new()
 	intent_manager = IntentManager.new()
+	movement_overlay_manager = MovementOverlayManager.new()
 	add_child(turn_manager)
 	add_child(ai_controller)
 	add_child(combat_system)
 	add_child(intent_manager)
+	add_child(movement_overlay_manager)
+
+	# Initialize movement overlay manager
+	movement_overlay_manager.initialize(grid, _unit_overlay)
 
 	# Initialize intent visualizer
 	intent_visualizer = IntentVisualizer.new()
@@ -168,7 +174,7 @@ func _has_valid_actions_remaining(unit: Unit) -> bool:
 	return false
 
 
-## Returns an array of cells a given unit can walk using the flood fill algorithm.
+## Returns an array of cells a given unit can walk using pathfinding (accurate, not flood-fill).
 ## For PlayerUnit: Movement is limited by BOTH move_range and remaining action points (1 AP per cell).
 ## For EnemyUnit: Movement is limited by move_range only.
 func get_walkable_cells(unit: Unit) -> Array:
@@ -180,7 +186,63 @@ func get_walkable_cells(unit: Unit) -> Array:
 		# Enemies use full move_range (no AP system)
 		max_movement = unit.move_range
 
-	return _flood_fill(unit.cell, max_movement)
+	# Get all obstacles (occupied cells + unwalkable terrain)
+	var obstacles: Array[Vector2] = []
+
+	# Add occupied cells as obstacles
+	for occupied_cell in _units.keys():
+		if occupied_cell != unit.cell:  # Don't count unit's own cell as obstacle
+			obstacles.append(occupied_cell)
+
+	# Add terrain obstacles (walls, water, etc.)
+	if terrain_layer:
+		for x in range(grid.size.x):
+			for y in range(grid.size.y):
+				var cell = Vector2(x, y)
+				if not terrain_layer.is_walkable(cell):
+					obstacles.append(cell)
+
+	# Show overlay only for player units, but calculate for all units
+	if unit.team == Unit.Team.PLAYER:
+		return movement_overlay_manager.show_movement(unit, max_movement, obstacles)
+	else:
+		# For enemies: calculate reachable cells WITHOUT showing overlay
+		return _calculate_walkable_cells_no_overlay(unit.cell, max_movement, obstacles)
+
+
+## Calculates walkable cells without showing overlay (for enemy AI).
+func _calculate_walkable_cells_no_overlay(start_cell: Vector2, max_ap: int, obstacles: Array[Vector2]) -> Array:
+	var reachable: Array = []
+	var visited: Dictionary = {start_cell: 0}
+	var to_visit: Array = [{"cell": start_cell, "cost": 0}]
+
+	while not to_visit.is_empty():
+		var current = to_visit.pop_front()
+		var current_cell: Vector2 = current["cell"]
+		var current_cost: int = current["cost"]
+
+		# Explore neighbors
+		for direction in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			var neighbor = current_cell + direction
+
+			if not grid.is_within_bounds(neighbor):
+				continue
+			if neighbor in obstacles:
+				continue
+
+			var move_cost = 1
+			var new_cost = current_cost + move_cost
+
+			if new_cost > max_ap:
+				continue
+			if neighbor in visited and visited[neighbor] <= new_cost:
+				continue
+
+			visited[neighbor] = new_cost
+			reachable.append(neighbor)
+			to_visit.append({"cell": neighbor, "cost": new_cost})
+
+	return reachable
 
 
 ## Returns all units in the game (helper for Actions/GameState).
@@ -258,43 +320,6 @@ func _test_new_systems(units: Array) -> void:
 	print("   - Turn events (started, ended, rounds)")
 
 	print("\n=== 🎮 Watch the effects trigger during gameplay! ===\n")
-
-
-## Returns an array with all the coordinates of walkable cells based on the `max_distance`.
-func _flood_fill(cell: Vector2, max_distance: int) -> Array:
-	var array := []
-	var stack := [cell]
-	while not stack.size() == 0:
-		var current = stack.pop_back()
-		if not grid.is_within_bounds(current):
-			continue
-		if current in array:
-			continue
-
-		var difference: Vector2 = (current - cell).abs()
-		var distance := int(difference.x + difference.y)
-		if distance > max_distance:
-			continue
-
-		# ✨ Check terrain walkability
-		if terrain_layer:
-			if not terrain_layer.is_walkable(current):
-				continue
-
-		array.append(current)
-		for direction in DIRECTIONS:
-			var coordinates: Vector2 = current + direction
-			if is_occupied(coordinates):
-				continue
-			if coordinates in array:
-				continue
-			# Minor optimization: If this neighbor is already queued
-			#	to be checked, we don't need to queue it again
-			if coordinates in stack:
-				continue
-
-			stack.append(coordinates)
-	return array
 
 
 ## Called when a unit's turn starts.
@@ -443,11 +468,11 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array, move
 	return true
 
 
-## Selects a unit and shows walkable cells.
+## Selects a unit and shows walkable cells with AP costs.
 func _select_unit(unit: Unit) -> void:
 	unit.is_selected = true
+	# get_walkable_cells now shows the overlay automatically via MovementOverlayManager
 	_walkable_cells = get_walkable_cells(unit)
-	_unit_overlay.draw(_walkable_cells)
 	_unit_path.initialize(_walkable_cells)
 
 	# Note: PlayerUnit uses abilities for attacks, not basic attack range
@@ -461,7 +486,7 @@ func _select_unit(unit: Unit) -> void:
 ## Deselects a unit and clears overlays.
 func _deselect_unit(unit: Unit) -> void:
 	unit.is_selected = false
-	_unit_overlay.clear()
+	movement_overlay_manager.clear()
 	_unit_path.stop()
 	_walkable_cells.clear()
 	_attackable_targets.clear()
@@ -551,7 +576,7 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 		print("[Player] Moved ", path_length, " cells. Remaining AP: ", current_unit.current_action_points)
 
 		# Always clear movement overlay after moving (can only move once per turn)
-		_unit_overlay.clear()
+		movement_overlay_manager.clear()
 		_unit_path.stop()
 		_walkable_cells.clear()
 
@@ -617,12 +642,9 @@ func _on_ability_selected(ability: Ability) -> void:
 	# Get valid target cells
 	_ability_valid_targets = ability.get_valid_targets(current_unit, game_state)
 
-	# Clear movement overlay
-	_unit_overlay.clear()
+	# Clear movement overlay and show ability targets (yellow)
 	_unit_path.stop()
-
-	# Show valid targets
-	_unit_overlay.draw(_ability_valid_targets)
+	movement_overlay_manager.show_ability_targets(_ability_valid_targets)
 
 	print("[Ability] Targeting ", ability.ability_name, " - ", _ability_valid_targets.size(), " valid targets")
 
@@ -645,14 +667,13 @@ func _cancel_ability_targeting() -> void:
 		# Only show movement overlay if player hasn't moved yet
 		if not _has_moved_this_turn:
 			_walkable_cells = get_walkable_cells(current_unit)
-			_unit_overlay.draw(_walkable_cells)
 			_unit_path.initialize(_walkable_cells)
 		else:
 			# Already moved, just clear the overlay
-			_unit_overlay.clear()
+			movement_overlay_manager.clear()
 			_unit_path.stop()
 	else:
-		_unit_overlay.clear()
+		movement_overlay_manager.clear()
 		_unit_path.stop()
 
 
@@ -661,10 +682,10 @@ func _update_ability_aoe_preview(target_cell: Vector2) -> void:
 	if not _selected_ability:
 		return
 
-	# Clear previous AoE preview (if needed, we can use a separate overlay)
+	# Clear previous AoE preview
 	_ability_aoe_preview.clear()
 
-	# If hovering over valid target, show AoE
+	# If hovering over valid target, show AoE (red) with targets (yellow)
 	if target_cell in _ability_valid_targets:
 		var current_unit = turn_manager.get_current_unit()
 		if not current_unit:
@@ -673,13 +694,11 @@ func _update_ability_aoe_preview(target_cell: Vector2) -> void:
 		var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
 		_ability_aoe_preview = _selected_ability.get_affected_cells(target_cell, current_unit.cell, game_state)
 
-		# Combine valid targets + AoE preview for visualization
-		var combined_cells = _ability_valid_targets.duplicate()
-		for cell in _ability_aoe_preview:
-			if cell not in combined_cells:
-				combined_cells.append(cell)
-
-		_unit_overlay.draw(combined_cells)
+		# Show AoE preview (red overlay with target cells highlighted)
+		movement_overlay_manager.show_aoe_preview(_ability_valid_targets, _ability_aoe_preview)
+	else:
+		# Not hovering valid target, just show ability targets (yellow)
+		movement_overlay_manager.show_ability_targets(_ability_valid_targets)
 
 
 ## Executes the selected ability on the target cell.
@@ -707,7 +726,7 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 	# Check if turn should end (no AP left)
 	if caster.current_action_points == 0:
 		print("[Player] No AP remaining - turn ends")
-		_unit_overlay.clear()
+		movement_overlay_manager.clear()
 		_walkable_cells.clear()
 		_deselect_unit(caster)
 		turn_manager.advance_turn()
@@ -719,15 +738,14 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 			_walkable_cells = get_walkable_cells(caster)
 			if _walkable_cells.is_empty():
 				# Can't move, but can still use other abilities
-				_unit_overlay.clear()
+				movement_overlay_manager.clear()
 				print("[Player] Cannot move. Use abilities or press Space to end turn.")
 			else:
-				# Can still move! Update overlay
-				_unit_overlay.draw(_walkable_cells)
+				# Can still move! Overlay already shown by get_walkable_cells
 				_unit_path.initialize(_walkable_cells)
 				print("[Player] Can move up to ", _walkable_cells.size(), " cells or use more abilities.")
 		else:
 			# Already moved this turn, can only use abilities
-			_unit_overlay.clear()
+			movement_overlay_manager.clear()
 			_walkable_cells.clear()
 			print("[Player] Already moved this turn. Use abilities or press Space to end turn.")
