@@ -16,9 +16,9 @@ var current_zoom := 1.0
 ## Pan speed (pixels per second when dragging)
 @export var pan_speed := 800.0
 
-## Background image dimensions (set to match your background sprite)
-@export var background_width := 3360
-@export var background_height := 5040
+## Background image dimensions (set to match your background sprite after scaling)
+@export var background_width := 1920
+@export var background_height := 2880
 
 ## Whether the camera is being dragged
 var is_panning := false

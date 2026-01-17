@@ -1,8 +1,7 @@
-[gd_resource type="Resource" load_steps=2 format=2]
+[gd_resource type="Resource" script_class="Grid" load_steps=2 format=3 uid="uid://calxe0wehh3q4"]
 
-[ext_resource path="res://GameBoard/Grid.gd" type="Script" id=1]
+[ext_resource type="Script" uid="uid://dsdt3vcoqas6k" path="res://GameBoard/Grid.gd" id="1"]
 
 [resource]
-script = ExtResource( 1 )
-size = Vector2( 20, 20 )
-cell_size = Vector2( 80, 80 )
+script = ExtResource("1")
+size = Vector2(24, 36)
