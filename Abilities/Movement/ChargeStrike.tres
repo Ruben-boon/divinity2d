@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="3"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="5"]
+
+[sub_resource type="Resource" id="teleport_effect"]
+script = ExtResource("3")
+move_type = 3
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("4")
+amount = 20
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+require_unit = true
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Charge Strike"
+description = "Dash to an enemy and strike them for 20 damage"
+action_point_cost = 2
+cooldown_turns = 2
+range = 3
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("5")]([SubResource("teleport_effect"), SubResource("damage_effect")])
+ai_priority = 65

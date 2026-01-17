@@ -92,7 +92,7 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 
 			# Apply all effects to this target
 			for effect in effects:
-				effect.execute(actor, target_unit, game_state)
+				effect.execute(actor, target_unit, game_state, game_board)
 
 	# Emit event
 	EventBus.ability_used.emit(actor, self, hit_units)

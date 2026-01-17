@@ -54,7 +54,8 @@ func get_intent(caster: Unit) -> Intent:
 
 ## Executes and removes the intent for a unit.
 ## Called at the start of the enemy's turn.
-func execute_intent(caster: Unit, game_state: GameState) -> void:
+## Async: Waits for attack animation to complete.
+func execute_intent(caster: Unit, game_state: GameState):
 	if not has_intent(caster):
 		return
 
@@ -74,11 +75,11 @@ func execute_intent(caster: Unit, game_state: GameState) -> void:
 		cancel_intent(caster)
 		return
 
-	# Execute the intent
+	# Execute the intent (await animation)
 	if OS.is_debug_build():
 		print("[IntentManager] Executing intent for ", caster.unit_name)
 
-	intent.execute(game_state)
+	await intent.execute(game_state)
 
 	# Remove the intent (will be replaced with new one after movement)
 	cancel_intent(caster)
@@ -141,10 +142,11 @@ func get_intents_targeting_cell(cell: Vector2) -> Array[Intent]:
 
 ## Called when a unit moves - notify all intents to recalculate.
 ## Also checks for opportunity attacks if movement is voluntary.
-func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int) -> void:
+## Async: Waits for opportunity attack animations.
+func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int):
 	# Check for opportunity attacks BEFORE updating intents
 	if movement_type == MovementType.Type.VOLUNTARY:
-		_check_opportunity_attacks(unit, from_cell, to_cell)
+		await _check_opportunity_attacks(unit, from_cell, to_cell)
 
 	# Build current game state for projectile recalculation
 	var game_state = _build_game_state()
@@ -188,7 +190,8 @@ func _on_round_completed(round_number: int) -> void:
 
 ## Checks if any melee intents should trigger opportunity attacks.
 ## Called when a player unit voluntarily moves.
-func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
+## Async: Waits for each attack animation to complete.
+func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2):
 	# Only player units trigger opportunity attacks
 	if moving_unit.team != Unit.Team.PLAYER:
 		return
@@ -224,8 +227,8 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 		for intent in triggered_intents:
 			print("[OpportunityAttack] ", intent.caster.unit_name, " strikes!")
 
-			# Execute the intent (deals damage)
-			intent.execute(game_state)
+			# Execute the intent (deals damage, wait for animation)
+			await intent.execute(game_state)
 
 			# Mark unit as having attacked this round
 			if not units_that_opportunity_attacked.has(intent.caster):

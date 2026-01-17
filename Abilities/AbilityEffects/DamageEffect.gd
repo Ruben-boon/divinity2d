@@ -9,7 +9,7 @@ extends AbilityEffect
 @export var scales_with_stat: String = ""  ## Empty = fixed damage, "attack" = scales with caster's attack
 
 
-func execute(caster: Unit, target: Unit, game_state: GameState) -> void:
+func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
 	if not target or not target.is_alive():
 		return
 

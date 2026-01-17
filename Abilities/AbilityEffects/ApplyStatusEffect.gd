@@ -7,7 +7,7 @@ extends AbilityEffect
 @export var duration_override: int = -1  ## If > 0, overrides status effect's duration
 
 
-func execute(caster: Unit, target: Unit, game_state: GameState) -> void:
+func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
 	if not target or not target.is_alive():
 		return
 

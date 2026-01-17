@@ -48,23 +48,37 @@ func get_affected_units(game_state: GameState) -> Array[Unit]:
 
 
 ## Executes the intent (deals damage).
+## Always executes if valid, even if target cell is empty (attacks empty air).
 ## Override in subclasses for special behavior.
-func execute(game_state: GameState) -> void:
+## Async: Waits for attack animation to complete.
+func execute(game_state: GameState):
 	if not is_valid():
+		if OS.is_debug_build():
+			print("[Intent] ", caster.unit_name, "'s intent is invalid, not executing")
 		return
 
 	var hit_units = get_affected_units(game_state)
 
-	# Play attack animation facing the target
-	caster.play_attack(target_cell)
+	# ALWAYS play attack animation, even if no target (attack empty air)
+	await caster.play_attack(target_cell)
 
-	for unit in hit_units:
-		unit.take_damage(damage)
-		EventBus.unit_damaged.emit(unit, damage, caster, "physical")
+	if hit_units.is_empty():
+		# Intent executed but missed (no one at target cell)
+		if OS.is_debug_build():
+			print("[Intent] ", caster.unit_name, " swings at empty cell ", target_cell, " (miss!)")
+	else:
+		# Intent hit one or more targets
+		for unit in hit_units:
+			unit.take_damage(damage)
+			EventBus.unit_damaged.emit(unit, damage, caster, "physical")
 
-	# Mark as executed
+		if OS.is_debug_build():
+			print("[Intent] ", caster.unit_name, " intent hits ", hit_units.size(), " target(s) at ", target_cell)
+
+	# Mark as executed (even if missed)
 	has_been_executed = true
 
+	# Emit event (even if missed - hit_units might be empty)
 	EventBus.intent_executed.emit(caster, self, hit_units)
 
 

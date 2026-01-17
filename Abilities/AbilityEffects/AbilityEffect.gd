@@ -9,7 +9,8 @@ extends Resource
 ## @param caster: The unit casting the ability
 ## @param target: The unit being affected
 ## @param game_state: Current game state snapshot
-func execute(caster: Unit, target: Unit, game_state: GameState) -> void:
+## @param game_board: Optional reference to GameBoard (for movement effects)
+func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
 	push_error("AbilityEffect.execute() must be implemented by subclass")
 
 

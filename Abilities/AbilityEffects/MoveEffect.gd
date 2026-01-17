@@ -10,7 +10,8 @@ enum MoveType {
 	TELEPORT_CASTER_TO_TARGET,  ## Teleport caster adjacent to target (dash/leap)
 	PUSH_AWAY,           ## Push target away from caster
 	PULL_TOWARD,         ## Pull target toward caster
-	SWAP_POSITIONS       ## Swap caster and target positions
+	SWAP_POSITIONS,      ## Swap caster and target positions
+	TELEPORT_SELF_TO_CELL ## Teleport caster to target cell (Blink)
 }
 
 @export var move_type: MoveType = MoveType.TELEPORT_TO_CELL
@@ -19,7 +20,16 @@ enum MoveType {
 @export var target_location: Vector2 = Vector2.ZERO  ## For TELEPORT_TO_CELL, relative offset from target
 
 
-func execute(caster: Unit, target: Unit, game_state: GameState) -> void:
+func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
+	# Special case: TELEPORT_SELF_TO_CELL (Blink) - caster teleports to target cell (can be empty)
+	if move_type == MoveType.TELEPORT_SELF_TO_CELL:
+		# target is actually the caster in this case (ability targets empty cells)
+		# We need to get the target cell from somewhere...
+		# For now, this won't work perfectly with the existing system
+		if OS.is_debug_build():
+			print("[MoveEffect] TELEPORT_SELF_TO_CELL not yet implemented - use TeleportAction instead")
+		return
+
 	if not target or not target.is_alive():
 		return
 
@@ -42,14 +52,53 @@ func execute(caster: Unit, target: Unit, game_state: GameState) -> void:
 			print("[MoveEffect] Destination out of bounds: ", to_cell)
 		return
 
+	# NEW: Use centralized movement if game_board is available (has collision damage!)
+	if game_board and game_board.has_method("move_unit_to_cell"):
+		var movement_type = "walk"
+		var is_forced = false
+		var actual_destination = to_cell
+
+		match move_type:
+			MoveType.PUSH_AWAY, MoveType.PULL_TOWARD:
+				# For push/pull, trace path to find actual stopping point
+				actual_destination = game_board.collision_system.trace_movement_path(target.cell, to_cell, game_board._units)
+
+				if move_type == MoveType.PUSH_AWAY:
+					movement_type = "push"
+				else:
+					movement_type = "pull"
+
+				is_forced = true
+
+				# Debug: Show if path was blocked
+				if actual_destination != to_cell and OS.is_debug_build():
+					print("[MoveEffect] Path blocked! Intended: ", to_cell, " → Actual: ", actual_destination)
+
+			MoveType.TELEPORT_CASTER_TO_TARGET, MoveType.TELEPORT_SELF_TO_CELL:
+				movement_type = "teleport"
+				is_forced = false
+
+		# Use new collision-safe movement
+		var success = await game_board.move_unit_to_cell(target, actual_destination, movement_type, is_forced, false)
+
+		if success:
+			if OS.is_debug_build():
+				print("[MoveEffect] ✅ Used centralized movement - collision-safe!")
+		else:
+			if OS.is_debug_build():
+				print("[MoveEffect] ⚠️ Movement blocked by collision")
+
+		return
+
+	# LEGACY: Old movement without collision damage (has desync bug!)
 	# Check if destination is occupied (unless we're swapping)
 	if move_type != MoveType.SWAP_POSITIONS:
 		if game_state.is_cell_occupied(to_cell):
 			if OS.is_debug_build():
-				print("[MoveEffect] Destination occupied: ", to_cell)
+				print("[MoveEffect] ⚠️ LEGACY: Destination occupied: ", to_cell, " (no collision damage)")
 			return
 
-	# Execute movement
+	# Execute movement (LEGACY - has desync!)
 	match move_type:
 		MoveType.SWAP_POSITIONS:
 			# Swap positions
@@ -110,17 +159,23 @@ func _find_adjacent_cell(center: Vector2, game_state: GameState) -> Vector2:
 
 
 func _execute_move(target: Unit, to_cell: Vector2, game_state: GameState) -> void:
-	var from_cell = target.cell
+	# ⚠️ WARNING: This old method has a desync bug!
+	# It doesn't update GameBoard._units dictionary.
+	# For forced movement (push/pull), use the new Actions instead:
+	#   - PushAction, PullAction, TeleportAction, ChargeAction
 
-	# Update target position
+	var _from_cell = target.cell
+
+	# Update target position (LEGACY - will cause desync!)
 	target.cell = to_cell
 	target.position = game_state.grid.calculate_map_position(to_cell)
 
 	# Emit movement event (using ABILITY movement type)
-	EventBus.unit_moved.emit(target, from_cell, to_cell, MovementType.Type.ABILITY)
+	EventBus.unit_moved.emit(target, _from_cell, to_cell, MovementType.Type.ABILITY)
 
 	if OS.is_debug_build():
-		print("[MoveEffect] Moved ", target.unit_name, " from ", from_cell, " to ", to_cell)
+		print("[MoveEffect] ⚠️ LEGACY: Moved ", target.unit_name, " from ", _from_cell, " to ", to_cell)
+		print("[MoveEffect] WARNING: This does NOT update GameBoard._units! Use new Actions for forced movement.")
 
 
 func _execute_swap(caster: Unit, target: Unit) -> void:

@@ -35,6 +35,7 @@ var combat_system: CombatSystem
 var intent_manager: IntentManager
 var intent_visualizer: IntentVisualizer
 var movement_overlay_manager: MovementOverlayManager
+var collision_system: CollisionSystem
 
 @onready var _unit_overlay: UnitOverlay = $UnitOverlay
 @onready var _unit_path: UnitPath = $UnitPath
@@ -72,11 +73,13 @@ func _ready() -> void:
 	combat_system = CombatSystem.new()
 	intent_manager = IntentManager.new()
 	movement_overlay_manager = MovementOverlayManager.new()
+	collision_system = CollisionSystem.new(grid, terrain_layer)
 	add_child(turn_manager)
 	add_child(ai_controller)
 	add_child(combat_system)
 	add_child(intent_manager)
 	add_child(movement_overlay_manager)
+	add_child(collision_system)
 
 	# Initialize movement overlay manager
 	movement_overlay_manager.initialize(grid, _unit_overlay)
@@ -250,6 +253,92 @@ func get_all_units() -> Array:
 	return _units.values()
 
 
+## Centralized movement function - SINGLE SOURCE OF TRUTH for all unit movement.
+## Handles collision detection, spatial index updates, events, and animations.
+## Returns true if movement succeeded, false if blocked by collision.
+func move_unit_to_cell(unit: Unit, target_cell: Vector2, movement_type: String = "walk", is_forced: bool = false, skip_animation: bool = false) -> bool:
+	if not unit or not unit.is_alive():
+		return false
+
+	var from_cell = unit.cell
+
+	# STEP 1: Check collision
+	var collision = collision_system.check_collision(unit, target_cell, _units, is_forced)
+
+	# STEP 2: Resolve collision (apply damage, emit events)
+	if collision.has_collision:
+		collision_system.resolve_collision(unit, collision)
+
+	# STEP 3: Check if movement is blocked
+	if collision.blocks_movement:
+		print("[Movement] ", unit.unit_name, " blocked by ", collision.collision_type, " at ", target_cell)
+		return false
+
+	# STEP 4: Update spatial index (CRITICAL - prevents desyncs)
+	_units.erase(from_cell)
+	_units[collision.final_position] = unit
+
+	# STEP 5: Update unit state
+	unit.cell = collision.final_position
+
+	# STEP 6: Emit movement events based on type
+	match movement_type:
+		"push":
+			EventBus.emit_signal("unit_pushed", null, unit, collision.final_position, 1)
+			# ALSO emit unit_moved so IntentManager hears about forced movement
+			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.FORCED)
+		"pull":
+			EventBus.emit_signal("unit_pulled", null, unit, collision.final_position)
+			# ALSO emit unit_moved so IntentManager hears about forced movement
+			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.FORCED)
+		"teleport":
+			EventBus.emit_signal("unit_teleported", unit, from_cell, collision.final_position)
+			# ALSO emit unit_moved for consistency
+			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.ABILITY)
+		"charge":
+			# Charge is a special movement type
+			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.ABILITY)
+		_:  # "walk" or any other type
+			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.VOLUNTARY)
+
+	# Always emit tile events
+	EventBus.emit_signal("tile_exited", unit, from_cell)
+	EventBus.emit_signal("tile_entered", unit, collision.final_position)
+
+	# STEP 7: Animate movement (if not skipped)
+	if not skip_animation:
+		await _animate_movement(unit, from_cell, collision.final_position, movement_type)
+
+	return true
+
+
+## Animates unit movement based on movement type.
+func _animate_movement(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: String) -> void:
+	match movement_type:
+		"walk":
+			# Pathfinding-based movement (existing behavior)
+			var path = PackedVector2Array([from_cell, to_cell])
+			unit.walk_along(path)
+			await unit.walk_finished
+
+		"push", "pull":
+			# Direct line animation (no pathfinding)
+			var path = PackedVector2Array([from_cell, to_cell])
+			unit.walk_along(path)
+			await unit.walk_finished
+
+		"teleport":
+			# Instant movement with fade effect (future: add particles)
+			unit.position = grid.calculate_map_position(to_cell)
+			# Future: Add teleport VFX
+
+		"charge":
+			# Fast linear movement
+			var path = PackedVector2Array([from_cell, to_cell])
+			unit.walk_along(path)
+			await unit.walk_finished
+
+
 ## Clears and refills the `_units` dictionary with game objects that are on the board.
 func _reinitialize() -> void:
 	_units.clear()
@@ -376,8 +465,8 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 	if intent_manager.has_intent(enemy):
 		print("[AI] ", enemy.unit_name, " executes intent!")
-		intent_manager.execute_intent(enemy, game_state)
-		await get_tree().create_timer(0.5).timeout  # Brief delay to show damage
+		await intent_manager.execute_intent(enemy, game_state)
+		await get_tree().create_timer(0.3).timeout  # Brief delay after attack animation
 
 	# 2. CLEAR OLD INTENT (already done by execute_intent, but ensures cleanup)
 	# (IntentManager handles this automatically)
@@ -552,7 +641,7 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 
 		# Check for opportunity attacks BEFORE moving
 		var from_cell = current_unit.cell
-		intent_manager._check_opportunity_attacks(current_unit, from_cell, cell)
+		await intent_manager._check_opportunity_attacks(current_unit, from_cell, cell)
 
 		# If player died from opportunity attacks, end turn immediately
 		if not current_unit.is_alive():
@@ -710,8 +799,8 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
 		return
 
-	# Play attack animation facing the target
-	caster.play_attack(target_cell)
+	# Play attack animation facing the target (await to let it complete)
+	await caster.play_attack(target_cell)
 
 	# Execute ability
 	ability.execute(caster, target_cell, self)

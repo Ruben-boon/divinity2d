@@ -3,7 +3,8 @@
     "allow": [
       "Bash(xargs:*)",
       "Bash(done)",
-      "Bash(godot:*)"
+      "Bash(godot:*)",
+      "Bash(sips:*)"
     ],
     "deny": [],
     "ask": []
