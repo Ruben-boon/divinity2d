@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="heal_effect"]
 script = ExtResource("3")
-amount = 30
+amount = 3
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -19,7 +19,7 @@ only_allies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Healing Touch"
-description = "Heal an ally for 30 HP."
+description = "Heal an ally for 3 HP."
 action_point_cost = 3
 cooldown_turns = 2
 range = 5

@@ -22,4 +22,4 @@ enum AttackType {
 ## Attack type determines intent visualization.
 @export var attack_type: AttackType = AttackType.MELEE
 ## Damage dealt by intent attacks (base damage before calculations).
-@export var attack_damage: int = 20
+@export var attack_damage: int = 2

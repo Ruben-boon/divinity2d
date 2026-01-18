@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 18
+amount = 2
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -19,7 +19,7 @@ only_enemies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Multi-Shot"
-description = "Fire arrows at an enemy and nearby foes in 1-tile radius for 18 damage each."
+description = "Fire arrows at an enemy and nearby foes in 1-tile radius for 2 damage each."
 action_point_cost = 4
 cooldown_turns = 3
 range = 6

@@ -14,7 +14,7 @@ move_type = 1
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")
-amount = 40
+amount = 4
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -24,7 +24,7 @@ only_enemies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Teleport Strike"
-description = "Teleport to an enemy and strike them for 40 damage."
+description = "Teleport to an enemy and strike them for 4 damage."
 action_point_cost = 5
 cooldown_turns = 4
 range = 8

@@ -24,7 +24,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ability_name = "Defensive Stance"
-description = "Increase your defense by 10 for 3 turns."
+description = "Increase your attack by 1 for 3 turns."
 icon = ExtResource("5_cub8t")
 action_point_cost = 3
 cooldown_turns = 4

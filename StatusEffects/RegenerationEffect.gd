@@ -3,7 +3,7 @@ class_name RegenerationEffect
 extends StatusEffect
 
 
-func _init(heal: int = 5, turns: int = 5) -> void:
+func _init(heal: int = 1, turns: int = 5) -> void:
 	effect_name = "Regeneration"
 	description = "Restores HP each turn"
 	duration = turns

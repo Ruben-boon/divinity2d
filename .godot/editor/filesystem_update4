@@ -20,3 +20,10 @@ res://UI/AbilityBar.tscn
 res://UI/AbilityButton.tscn
 res://UI/AbilityButton.gd
 res://GameBoard/GameCamera.gd
+res://Units/Unit.gd
+res://StatusEffects/DefenseBuffEffect.gd
+res://StatusEffects/PoisonEffect.gd
+res://StatusEffects/RegenerationEffect.gd
+res://Units/EnemyUnit.gd
+res://UI/IntentTooltip.gd
+res://GameBoard/IntentVisualizer.gd

@@ -12,7 +12,7 @@ only_allies = false
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 25
+amount = 3
 damage_type = "arcane"
 can_crit = true
 scales_with_stat = ""
@@ -20,7 +20,7 @@ scales_with_stat = ""
 [resource]
 script = ExtResource("1")
 ability_name = "Magic Missile"
-description = "Fire a bolt of arcane energy at a single enemy for 25 damage."
+description = "Fire a bolt of arcane energy at a single enemy for 3 damage."
 icon = null
 action_point_cost = 2
 cooldown_turns = 0

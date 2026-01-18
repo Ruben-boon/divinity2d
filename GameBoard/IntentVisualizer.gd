@@ -100,6 +100,9 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 
 	# Add mouse detection for tooltip
 	var area = Area2D.new()
+	area.input_pickable = true
+	area.monitorable = false
+	area.monitoring = false
 	var collision = CollisionShape2D.new()
 	var shape = RectangleShape2D.new()
 	shape.size = grid.cell_size
@@ -109,7 +112,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 
 	# Connect mouse signals to container (so the whole intent shows tooltip)
 	area.mouse_entered.connect(_on_indicator_mouse_entered.bind(container))
-	area.mouse_exited.connect(_on_indicator_mouse_exited)
+	area.mouse_exited.connect(_on_indicator_mouse_exited.bind(container))
 
 	container.add_child(hit_indicator)
 

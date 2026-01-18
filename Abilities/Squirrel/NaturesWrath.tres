@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 25
+amount = 3
 damage_type = "nature"
 can_crit = false
 
@@ -22,7 +22,7 @@ pierce_count = 0
 [resource]
 script = ExtResource("1")
 ability_name = "Nature's Wrath"
-description = "Channel nature's power in a line, dealing 25 nature damage to the first enemy hit."
+description = "Channel nature's power in a line, dealing 3 nature damage to the first enemy hit."
 action_point_cost = 3
 cooldown_turns = 3
 range = 5

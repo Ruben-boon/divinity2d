@@ -12,7 +12,7 @@ move_type = 3
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")
-amount = 20
+amount = 2
 scales_with_stat = "attack"
 
 [sub_resource type="Resource" id="targeting_pattern"]
@@ -23,7 +23,7 @@ only_enemies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Charge Strike"
-description = "Dash to an enemy and strike them for 20 damage"
+description = "Dash to an enemy and strike them for 2 damage"
 action_point_cost = 2
 cooldown_turns = 2
 range = 3

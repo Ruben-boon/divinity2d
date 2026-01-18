@@ -23,14 +23,14 @@ signal walk_finished
 ## Speed stat determines turn order (higher = acts first). Range: 1-10
 @export_range(1, 10) var speed: int = 5
 ## Maximum health points.
-@export var max_health: int = 100
+@export var max_health: int = 10
 ## Current health points.
-var current_health: int = 100
+var current_health: int = 10
 
 ## Combat stats
 @export_group("Combat Stats")
 ## Physical attack power (used by abilities and AI actions).
-@export var attack: int = 10
+@export var attack: int = 1
 ## Critical hit chance (0-100 percentage).
 @export_range(0, 100) var crit_chance: int = 10
 

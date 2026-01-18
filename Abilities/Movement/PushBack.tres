@@ -11,7 +11,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")
-amount = 15
+amount = 2
 scales_with_stat = "attack"
 
 [sub_resource type="Resource" id="push_effect"]
@@ -25,7 +25,7 @@ require_unit = true
 [resource]
 script = ExtResource("1")
 ability_name = "Push Back"
-description = "Strike an enemy for 15 damage and push them 1 cell away"
+description = "Strike an enemy for 2 damage and push them 1 cell away"
 icon = ExtResource("5_fvgnx")
 cooldown_turns = 1
 targeting_pattern = SubResource("targeting_pattern")

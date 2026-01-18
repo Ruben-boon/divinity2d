@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 15
+amount = 2
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -18,7 +18,7 @@ only_enemies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Quick Shot"
-description = "Fire a quick arrow for 15 damage. Low energy cost, no cooldown."
+description = "Fire a quick arrow for 2 damage. Low energy cost, no cooldown."
 range = 6
 requires_line_of_sight = true
 targeting_pattern = SubResource("targeting_pattern")

@@ -4,7 +4,7 @@ class_name DefenseBuffEffect
 extends StatusEffect
 
 
-func _init(attack_bonus: int = 5, turns: int = 3) -> void:
+func _init(attack_bonus: int = 1, turns: int = 3) -> void:
 	effect_name = "Power Boost"
 	description = "Increased attack power"
 	duration = turns

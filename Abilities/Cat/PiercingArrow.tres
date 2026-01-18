@@ -9,7 +9,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 22
+amount = 2
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -17,7 +17,7 @@ script = ExtResource("2")
 [resource]
 script = ExtResource("1")
 ability_name = "Piercing Arrow"
-description = "Fire an arrow that pierces through all enemies in a line for 22 damage each."
+description = "Fire an arrow that pierces through all enemies in a line for 2 damage each."
 action_point_cost = 4
 cooldown_turns = 3
 range = 6

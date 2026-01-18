@@ -11,14 +11,14 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 35
+amount = 4
 damage_type = "fire"
 
 [sub_resource type="Resource" id="burn_status"]
 script = ExtResource("4")
 effect_name = "Burn"
 description = "Taking fire damage over time"
-damage_per_turn = 5
+damage_per_turn = 1
 
 [sub_resource type="Resource" id="apply_burn"]
 script = ExtResource("5")
@@ -31,7 +31,7 @@ aoe_radius = 2
 [resource]
 script = ExtResource("1")
 ability_name = "Fireball"
-description = "Launch a ball of fire that explodes in a 2-tile radius for 35 damage and applies Burn (5 dmg/turn for 3 turns)."
+description = "Launch a ball of fire that explodes in a 2-tile radius for 4 damage and applies Burn (1 dmg/turn for 3 turns)."
 action_point_cost = 5
 cooldown_turns = 3
 range = 8

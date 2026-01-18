@@ -7,7 +7,9 @@ extends CanvasLayer
 const CURSOR_OFFSET = Vector2(20, 20)
 
 @onready var panel: PanelContainer = $Panel
-@onready var label: RichTextLabel = $Panel/MarginContainer/Label
+@onready var attack_type_label: Label = $Panel/MarginContainer/VBoxContainer/AttackTypeLabel
+@onready var damage_label: Label = $Panel/MarginContainer/VBoxContainer/DamageLabel
+@onready var effects_label: Label = $Panel/MarginContainer/VBoxContainer/EffectsLabel
 
 
 func _ready() -> void:
@@ -32,19 +34,23 @@ func show_intent(intent: Intent) -> void:
 		return
 
 	var info = intent.get_preview_info()
-	var text = ""
 
-	# Build tooltip text
+	# Set attack type
 	if info.has("type"):
-		text += "[b]" + info["type"] + " Attack[/b]\n"
+		attack_type_label.text = info["type"] + " Attack"
+	else:
+		attack_type_label.text = "Attack"
 
-	text += "Damage: " + str(info["damage"]) + "\n"
-	text += "Target: " + str(info["target_cell"])
+	# Set damage
+	damage_label.text = "Damage: " + str(info["damage"])
 
-	if info.has("range"):
-		text += "\nRange: " + str(info["range"])
+	# Check for effects (for future use)
+	if info.has("effects") and not info["effects"].is_empty():
+		effects_label.text = "Effects: " + ", ".join(info["effects"])
+		effects_label.visible = true
+	else:
+		effects_label.visible = false
 
-	label.text = text
 	visible = true
 
 
@@ -64,28 +70,32 @@ func show_intents(intents: Array) -> void:
 		hide_tooltip()
 		return
 
-	var text = "[b]Multiple Attacks Incoming![/b]\n\n"
+	# For multiple intents, build a summary
 	var total_damage = 0
+	var attack_types = []
 
-	for i in range(valid_intents.size()):
-		var intent = valid_intents[i]
+	for intent in valid_intents:
 		var info = intent.get_preview_info()
-
-		# Add attack info
-		text += "[color=yellow]" + str(i + 1) + ".[/color] "
-		if info.has("type"):
-			text += info["type"] + " Attack"
-		text += " (" + str(info["damage"]) + " dmg)\n"
-
-		# Add caster name if available
-		if intent.caster and intent.caster.unit_name:
-			text += "   From: " + intent.caster.unit_name + "\n"
-
 		total_damage += info.get("damage", 0)
 
-	text += "\n[b]Total Damage: " + str(total_damage) + "[/b]"
+		if info.has("type"):
+			var type_str = info["type"]
+			if intent.caster and intent.caster.unit_name:
+				type_str += " (" + intent.caster.unit_name + ")"
+			attack_types.append(type_str)
 
-	label.text = text
+	# Set labels for multiple attacks
+	attack_type_label.text = "Multiple Attacks!"
+
+	damage_label.text = "Total Damage: " + str(total_damage)
+
+	# Show attack breakdown in effects label
+	if not attack_types.is_empty():
+		effects_label.text = "\n".join(attack_types)
+		effects_label.visible = true
+	else:
+		effects_label.visible = false
+
 	visible = true
 
 

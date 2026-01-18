@@ -12,7 +12,7 @@
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
-amount = 20
+amount = 2
 scales_with_stat = "attack"
 
 [sub_resource type="Resource" id="stun_status"]
