@@ -142,16 +142,16 @@ Water Rocks_03.png::CompressedTexture2D::536154198034434233::1760028736::1768334
 Water Rocks_04.png::CompressedTexture2D::4839979389671473448::1760028762::1768334416::1::::<><><>0<>0<>3df60410a77320b1455bdba0caea3a8e<>res://.godot/imported/Water Rocks_04.png-77ac314d4319bff45208755eac2bc911.ctex::
 ::res://Decorations/Rubber Duck/::1768334416
 Rubber duck.png::CompressedTexture2D::5547768730790438839::1765242758::1768334416::1::::<><><>0<>0<>875e6e3bc2277063bde7dd185292d1ee<>res://.godot/imported/Rubber duck.png-d9436c03ab411f18fa309403b6ec891f.ctex::
-::res://GameBoard/::1768684631
+::res://GameBoard/::1768729918
 AIController.gd::GDScript::9144259029613499100::1768333090::0::1::::AIController<>Node<><>0<>0<><>::
 CollisionSystem.gd::GDScript::7168823696315676026::1768667575::0::1::::CollisionSystem<>Node<><>0<>0<><>::
-GameBoard.gd::GDScript::1256331792765871477::1768683826::0::1::::GameBoard<>Node2D<><>0<>0<><>::
+GameBoard.gd::GDScript::1256331792765871477::1768729918::0::1::::GameBoard<>Node2D<><>0<>0<><>::
 GameCamera.gd::GDScript::7124462062433888199::1768681329::0::1::::GameCamera<>Camera2D<><>0<>0<><>::
 GameState.gd::GDScript::3884891969270420377::1768151623::0::1::::GameState<>RefCounted<><>0<>0<><>::
 Grid.gd::GDScript::8430059101655426352::1768681460::0::1::::Grid<>Resource<><>0<>0<><>::
 Grid.tres::Resource/Grid::4796954503950962773::1768680225::0::1::::<><><>0<>0<><>::uid://dsdt3vcoqas6k::::res://GameBoard/Grid.gd
 IntentManager.gd::GDScript::4213059391665743070::1768668145::0::1::::IntentManager<>Node<><>0<>0<><>::
-IntentVisualizer.gd::GDScript::997262466897514572::1768684631::0::1::::IntentVisualizer<>Node2D<><>0<>0<><>::
+IntentVisualizer.gd::GDScript::997262466897514572::1768685103::0::1::::IntentVisualizer<>Node2D<><>0<>0<><>::
 MovementOverlayManager.gd::GDScript::9074973541415492861::1768664424::0::1::::MovementOverlayManager<>Node<><>0<>0<><>::
 MovementType.gd::GDScript::7939829736259859731::1768255615::0::1::::MovementType<>RefCounted<><>0<>0<><>::
 Pathfinder.gd::GDScript::7318887789918853317::1683525556::0::1::::PathFinder<>Resource<><>0<>0<><>::
@@ -240,18 +240,18 @@ Tilemap_color4.png::CompressedTexture2D::7985572821027697301::1765231012::176833
 Tilemap_color5.png::CompressedTexture2D::5419269649117102523::1765231023::1768334416::1::::<><><>0<>0<>0a29331c4801e4441e4733557614994f<>res://.godot/imported/Tilemap_color5.png-08a1489fde5d192de0507238703df1ea.ctex::
 Water Background color.png::CompressedTexture2D::8999013824473801105::1749743531::1768334416::1::::<><><>0<>0<>6382850157a3b771f0be7cfecfd7230a<>res://.godot/imported/Water Background color.png-2c48235e48a53afb7983426cb7b21ad6.ctex::
 Water Foam.png::CompressedTexture2D::4284389983586072560::1760028423::1768334416::1::::<><><>0<>0<>c544835e7e544886560e679a2868707d<>res://.godot/imported/Water Foam.png-9d300c9808dbbc063616290a4774dfed.ctex::
-::res://UI/::1768663543
+::res://UI/::1768729715
 AbilityBar.gd::GDScript::1216398894380579574::1768663459::0::1::::AbilityBar<>CanvasLayer<><>0<>0<><>::
 AbilityBar.tscn::PackedScene::4529961967466424399::1768663543::0::1::::<><><>0<>0<><>::uid://rlh6amdd0dek::::res://UI/AbilityBar.gd
 AbilityButton.gd::GDScript::5201211883717265106::1768663486::0::1::::AbilityButton<>Control<><>0<>0<><>::
 AbilityButton.tscn::PackedScene::-1::1768663376::0::1::::<><><>0<>0<><>::res://UI/AbilityButton.gd
 DamageNumber.gd::GDScript::6310903365671856711::1768242920::0::1::::DamageNumber<>Label<><>0<>0<><>::
 DamageNumber.tscn::PackedScene::6126964917729285668::1768241896::0::1::::<><><>0<>0<><>::res://UI/DamageNumber.gd
-IntentTooltip.gd::GDScript::1854965352366828270::1768254335::0::1::::IntentTooltip<>CanvasLayer<><>0<>0<><>::
+IntentTooltip.gd::GDScript::1854965352366828270::1768684915::0::1::::IntentTooltip<>CanvasLayer<><>0<>0<><>::
 IntentTooltip.tscn::PackedScene::4855711648126180840::1768254331::0::1::::<><><>0<>0<><>::res://UI/IntentTooltip.gd
 TurnOrderUI.gd::GDScript::2265853171777243586::1768152801::0::1::::TurnOrderUI<>CanvasLayer<><>0<>0<><>::
 TurnOrderUI.tscn::PackedScene::7039700459090425423::1768414336::0::1::::<><><>0<>0<><>::uid://7jujg6l8g4di::::res://UI/TurnOrderUI.gd
-UnitHealthBar.gd::GDScript::7819031579561518879::1768318265::0::1::::UnitHealthBar<>Node2D<><>0<>0<><>::
+UnitHealthBar.gd::GDScript::7819031579561518879::1768729715::0::1::::UnitHealthBar<>Node2D<><>0<>0<><>::
 UnitPortrait.gd::GDScript::4531449354803596341::1768326198::0::1::::UnitPortrait<>PanelContainer<><>0<>0<><>::
 UnitPortrait.tscn::PackedScene::7311295036607959169::1768153277::0::1::::<><><>0<>0<><>::res://UI/UnitPortrait.gd
 ::res://UI Elements/::1768682055
@@ -313,7 +313,8 @@ Avatars_22.png::CompressedTexture2D::1609037977811453003::1768682055::1768682085
 Avatars_23.png::CompressedTexture2D::901153039090371125::1768682055::1768682085::1::::<><><>0<>0<>4178a786ab52dfaf21af9e24235ab51c<>res://.godot/imported/Avatars_23.png-95925d52d2d9486d80ef7fa7e5d629f2.ctex::
 Avatars_24.png::CompressedTexture2D::8821359522116774669::1768682055::1768682085::1::::<><><>0<>0<>1b4a7f359c58788f9ff9605476bb2a44<>res://.godot/imported/Avatars_24.png-e7e1faa2a0874dbc347daa71624ae81a.ctex::
 Avatars_25.png::CompressedTexture2D::1733318361146568734::1768682055::1768682085::1::::<><><>0<>0<>d5cae6aefd5b5d11413587ad247a76e5<>res://.godot/imported/Avatars_25.png-2d1953209611b562d82427904832dcdc.ctex::
-::res://UI Elements/Icons/::1768682085
+::res://UI Elements/Icons/::1768730594
+heart_icon.png::CompressedTexture2D::1570515795087326198::1768730594::1768730594::1::::<><><>0<>0<>4a2117dc7dfd177ec0022c64cdbe949f<>res://.godot/imported/heart_icon.png-12f18841926867f36f38cb5724fb0dce.ctex::
 Icon_01.png::CompressedTexture2D::3378512148663745903::1768682055::1768682085::1::::<><><>0<>0<>ec2ce837354558117e671bf8299bbb67<>res://.godot/imported/Icon_01.png-919f5757f734527014caf9d05b807096.ctex::
 Icon_02.png::CompressedTexture2D::4209554479100822566::1768682055::1768682085::1::::<><><>0<>0<>758c7bdccb144fba549e4772a0181c63<>res://.godot/imported/Icon_02.png-9d89bd19101e9ee53410204ef59f7fb2.ctex::
 Icon_03.png::CompressedTexture2D::8646611793882487571::1768682055::1768682085::1::::<><><>0<>0<>b20a54f1cf57eb092a5775f7f92e1dad<>res://.godot/imported/Icon_03.png-19cc01d0730381acdac1130b678af584.ctex::
@@ -337,18 +338,18 @@ Swords.png::CompressedTexture2D::6866538226919546443::1768682055::1768682085::1:
 ::res://UI Elements/Wood Table/::1768682085
 WoodTable.png::CompressedTexture2D::8612462332167000412::1768682055::1768682085::1::::<><><>0<>0<>b1d1563b381afdff2f76bcfc9aabe3d5<>res://.godot/imported/WoodTable.png-4c7af3fdccef2a52c952cf4e2efe3af3.ctex::
 WoodTable_Slots.png::CompressedTexture2D::8276422442602917833::1768682055::1768682085::1::::<><><>0<>0<>fb7c9c3a4bc58ede910c0d54fb1f2f63<>res://.godot/imported/WoodTable_Slots.png-f886703df059c17fb3762f6e4c675d47.ctex::
-::res://UnitOverlay/::1768684141
+::res://UnitOverlay/::1768730141
 tileset_unit_overlay.svg::CompressedTexture2D::2430363315898339962::1683525556::1768334416::1::::<><><>0<>0<>c0c9420de5b722b04ba2de57abbe79b9<>res://.godot/imported/tileset_unit_overlay.svg-05ccfaa1f15c0fdefe648fff65099efb.ctex::
-UnitOverlay.gd::GDScript::6397775492043539089::1768684141::0::1::::UnitOverlay<>TileMapLayer<><>0<>0<><>::
+UnitOverlay.gd::GDScript::6397775492043539089::1768730141::0::1::::UnitOverlay<>TileMapLayer<><>0<>0<><>::
 UnitOverlay.tscn::PackedScene::982272883123028944::1768149937::0::1::::<><><>0<>0<><>::res://UnitOverlay/unit_overlay_tileset.tres<>res://UnitOverlay/UnitOverlay.gd
 unit_overlay_tileset.tres::TileSet::-1::1768678215::0::1::::<><><>0<>0<><>::res://UnitOverlay/tileset_unit_overlay.svg
-::res://Units/::1768682085
+::res://Units/::1768729529
 bear.png::CompressedTexture2D::8170655742763384520::1683525556::1768334416::1::::<><><>0<>0<>6f59a9da12db49495a591cb45fc70511<>res://.godot/imported/bear.png-1eb6314127ece74a9413fa053b22def1.ctex::
 bugcat.png::CompressedTexture2D::1674859814782659197::1683525556::1768334416::1::::<><><>0<>0<>57c6fceace3bc9735765b06d1431cfa9<>res://.godot/imported/bugcat.png-7ff3c35ca59dd0703ef6b59698f05591.ctex::
 EnemyUnit.gd::GDScript::6784142760441971838::1768333762::0::1::::EnemyUnit<>Unit<><>0<>1<><>::
 PlayerUnit.gd::GDScript::3175623384788171446::1768335960::0::1::::PlayerUnit<>Unit<><>0<>1<><>::
 squirrel.png::CompressedTexture2D::5054411839027252686::1683525556::1768334416::1::::<><><>0<>0<>fcd53813ff1f1e38afc41804b996bbe3<>res://.godot/imported/squirrel.png-6645ea16b33f8381a844b58ff8e24473.ctex::
-Unit.gd::GDScript::1434337597599311013::1768339917::0::1::::Unit<>Path2D<><>0<>1<><>::
+Unit.gd::GDScript::1434337597599311013::1768729529::0::1::::Unit<>Path2D<><>0<>1<><>::
 Unit.tscn::PackedScene::271175089128999423::1768338971::0::1::::<><><>0<>0<><>::uid://uo2lii1ngkyn::::res://Units/Unit.gd<>res://GameBoard/Grid.tres<>uid://b5ghlcxjxmmgw::::res://Units/unit_shadow.svg
 unit_shadow.svg::CompressedTexture2D::4504917063058092482::1683525556::1768334416::1::::<><><>0<>0<>a6e73ad7ee4c6572334c09f582edd525<>res://.godot/imported/unit_shadow.svg-3b1ef9774820a8cb875ace739806bcde.ctex::
 zombie.png::CompressedTexture2D::1120327576864967252::1768151025::1768334416::1::::<><><>0<>0<>da2319200acbd80e3d8e0e253b092a38<>res://.godot/imported/zombie.png-41936334e0dd0c27958c7a8631af8e6d.ctex::

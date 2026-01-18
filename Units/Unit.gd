@@ -106,8 +106,8 @@ func _ready() -> void:
 		health_bar.always_visible = true  # Always show health bar
 		_path_follow.add_child(health_bar)
 
-		# Start with idle animation
-		play_idle()
+		# Start with idle animation (deferred to ensure sprite_frames are set)
+		call_deferred("play_idle")
 
 
 func _process(delta: float) -> void:

@@ -11,6 +11,7 @@ var background: ColorRect
 var health_fill: ColorRect
 var border: ColorRect
 var label: Label
+var heart_icon: TextureRect
 
 ## Health bar dimensions
 const BAR_WIDTH := 60.0
@@ -24,6 +25,10 @@ const COLOR_HEALTH_LOW := Color(0.9, 0.2, 0.2)   # Red
 const COLOR_BG := Color(0.2, 0.2, 0.2, 0.8)      # Dark gray
 const COLOR_BORDER := Color(0.1, 0.1, 0.1, 1.0)  # Black
 
+## Heart icon texture
+const HEART_ICON := preload("res://UI Elements/Icons/heart_icon.png")
+const HEART_SIZE := 12.0  # Icon size in pixels
+
 ## Offset above the unit (negative = above)
 @export var y_offset := -45.0
 
@@ -31,7 +36,7 @@ const COLOR_BORDER := Color(0.1, 0.1, 0.1, 1.0)  # Black
 @export var always_visible := true
 
 ## Whether to show HP text numbers
-@export var show_numbers := true
+@export var show_numbers := false
 
 ## Fade out settings (if not always visible)
 var fade_timer := 0.0
@@ -93,13 +98,23 @@ func _create_visuals() -> void:
 	health_fill.color = COLOR_HEALTH_HIGH
 	add_child(health_fill)
 
-	# Text label (HP numbers)
+	# Heart icon (displayed on top of bar, to the left of text)
+	heart_icon = TextureRect.new()
+	heart_icon.texture = HEART_ICON
+	heart_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	heart_icon.custom_minimum_size = Vector2(HEART_SIZE, HEART_SIZE)
+	heart_icon.size = Vector2(HEART_SIZE, HEART_SIZE)
+	heart_icon.position = Vector2(-BAR_WIDTH / 2 + 4, BORDER_WIDTH - 2)  # On top of bar, left side
+	add_child(heart_icon)
+
+	# Text label (HP numbers on top of bar)
 	label = Label.new()
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	label.position = Vector2(-BAR_WIDTH / 2, BAR_HEIGHT + BORDER_WIDTH * 2 + 2)
-	label.size = Vector2(BAR_WIDTH, 20)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(-BAR_WIDTH / 2 + HEART_SIZE + 6, BORDER_WIDTH - 2)  # After heart icon
+	label.size = Vector2(BAR_WIDTH - HEART_SIZE - 8, BAR_HEIGHT + 4)
 	label.add_theme_font_size_override("font_size", 10)
+	label.add_theme_color_override("font_color", Color.WHITE)
 	label.add_theme_color_override("font_outline_color", Color.BLACK)
 	label.add_theme_constant_override("outline_size", 2)
 	add_child(label)
@@ -122,12 +137,14 @@ func _update_bar() -> void:
 	else:
 		health_fill.color = COLOR_HEALTH_LOW
 
-	# Update text
+	# Update text and heart icon
 	if show_numbers:
 		label.text = str(unit.current_health) + "/" + str(unit.max_health)
 		label.visible = true
+		heart_icon.visible = true
 	else:
 		label.visible = false
+		heart_icon.visible = false
 
 	# Show bar when updated (if not always visible)
 	if not always_visible:
@@ -139,7 +156,7 @@ func _on_unit_damaged(damaged_unit: Unit, damage: int, _attacker, _damage_type: 
 		_update_bar()
 
 
-func _on_unit_healed(healed_unit: Unit, _amount: int) -> void:
+func _on_unit_healed(healed_unit: Unit, _amount: int, _source) -> void:
 	if healed_unit == unit:
 		_update_bar()
 

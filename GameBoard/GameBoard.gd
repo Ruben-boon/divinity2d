@@ -693,6 +693,9 @@ func _on_Cursor_moved(new_cell: Vector2) -> void:
 		if not _has_moved_this_turn:
 			_unit_path.draw(current_unit.cell, new_cell)
 
+		# Show AP cost label for hovered cell
+		_unit_overlay.show_label_at(new_cell)
+
 		# Note: Cursor targeting is handled by ability system
 		# PlayerUnit doesn't use basic attack targeting
 

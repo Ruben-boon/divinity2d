@@ -13,14 +13,33 @@ const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
 var _ap_labels: Array[Label] = []
 var _active_labels: int = 0
 
+## Label mapping for quick cell -> label lookup
+var _cell_to_label: Dictionary = {}  # Vector2 -> Label
+
+## Stored costs dictionary for hover lookups
+var _costs: Dictionary = {}  # Vector2 -> int
+
 ## Line2D pool for border drawing
 var _border_lines: Array[Line2D] = []
 var _active_lines: int = 0
+
+## Separate container for labels (not affected by overlay opacity)
+var _label_container: Node2D = null
 
 
 ## Draws overlay with AP cost numbers and color-coded mode.
 func draw_with_costs(cells: Array, costs: Dictionary, mode: int) -> void:
 	clear_overlay()
+
+	# Create label container if needed (as sibling to avoid opacity inheritance)
+	if not _label_container:
+		_label_container = Node2D.new()
+		_label_container.name = "APCostLabels"
+		_label_container.z_index = 10  # Above overlay
+		get_parent().add_child(_label_container)
+
+	# Store costs for hover lookups
+	_costs = costs.duplicate()
 
 	# Set color based on mode
 	match mode:
@@ -39,9 +58,9 @@ func draw_with_costs(cells: Array, costs: Dictionary, mode: int) -> void:
 	for cell in cells:
 		set_cell(cell, 0, Vector2i(0, 0))
 
-		# Add AP cost label if cost > 0
+		# Add AP cost label if cost > 0 (but hidden by default)
 		if costs.has(cell) and costs[cell] > 0:
-			_create_ap_label(cell, costs[cell])
+			_create_ap_label(cell, costs[cell], false)  # false = hidden by default
 
 	# Draw borders around walkable area
 	_draw_borders(cells)
@@ -63,10 +82,12 @@ func clear_overlay() -> void:
 	super.clear()  # Call TileMapLayer's native clear method
 	_hide_all_labels()
 	_hide_all_borders()
+	_cell_to_label.clear()
+	_costs.clear()
 
 
 ## Creates or reuses an AP cost label at the specified cell.
-func _create_ap_label(cell: Vector2, cost: int) -> void:
+func _create_ap_label(cell: Vector2, cost: int, show_label: bool = true) -> void:
 	var label: Label = null
 
 	# Reuse existing label or create new one
@@ -76,21 +97,29 @@ func _create_ap_label(cell: Vector2, cost: int) -> void:
 		label = Label.new()
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 16)
+		label.add_theme_font_size_override("font_size", 42)  # Bigger font
 		label.add_theme_color_override("font_color", Color.WHITE)
 		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 2)
+		label.add_theme_constant_override("outline_size", 10)  # Very thick black border
 		label.z_index = 10  # Render above tiles
-		add_child(label)
+
+		# Add to separate container (not affected by overlay's low opacity)
+		if _label_container:
+			_label_container.add_child(label)
+		else:
+			add_child(label)
 		_ap_labels.append(label)
 
 	# Position label at cell center
 	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
 	var cell_size = Vector2(cell_size_i)  # Convert Vector2i to Vector2
-	label.position = cell * cell_size + cell_size / 2 - Vector2(10, 10)
-	label.size = Vector2(20, 20)
+	label.position = cell * cell_size + cell_size / 2 - Vector2(25, 25)  # Adjusted for bigger size
+	label.size = Vector2(50, 50)  # Bigger label size
 	label.text = str(cost)
-	label.visible = true
+	label.visible = show_label  # Honor the visibility parameter
+
+	# Store mapping for quick lookup
+	_cell_to_label[cell] = label
 
 	_active_labels += 1
 
@@ -164,3 +193,20 @@ func _hide_all_borders() -> void:
 	for line in _border_lines:
 		line.visible = false
 	_active_lines = 0
+
+
+## Shows the AP cost label for a specific cell (call on cursor hover).
+func show_label_at(cell: Vector2) -> void:
+	# Hide all labels first
+	for label in _ap_labels:
+		label.visible = false
+
+	# Show only the label at the hovered cell
+	if _cell_to_label.has(cell):
+		_cell_to_label[cell].visible = true
+
+
+## Hides all AP cost labels (call when cursor leaves overlay area).
+func hide_all_labels() -> void:
+	for label in _ap_labels:
+		label.visible = false
