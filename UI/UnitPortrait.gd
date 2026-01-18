@@ -1,12 +1,15 @@
 ## Visual representation of a unit in the turn order UI.
-## Shows unit name and provides visual feedback for current/upcoming turns.
+## Shows unit portrait, health bar, name, and status effects.
 class_name UnitPortrait
-extends PanelContainer
+extends Control
 
-@onready var _name_label: Label = $MarginContainer/VBoxContainer/NameLabel
-@onready var _speed_label: Label = $MarginContainer/VBoxContainer/SpeedLabel
-@onready var _health_label: Label = $MarginContainer/VBoxContainer/HealthLabel
-@onready var _team_indicator: ColorRect = $MarginContainer/VBoxContainer/TeamIndicator
+@onready var _portrait_texture: TextureRect = $MarginContainer/VBoxContainer/PortraitTexture
+@onready var _info_container: Control = $MarginContainer/VBoxContainer/InfoContainer
+@onready var _info_background: TextureRect = $MarginContainer/VBoxContainer/InfoContainer/InfoBackground
+@onready var _health_bar: ProgressBar = $MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/HealthBar
+@onready var _name_label: Label = $MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/NameHealthContainer/NameLabel
+@onready var _health_label: Label = $MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/NameHealthContainer/HealthLabel
+@onready var _status_effects_container: HBoxContainer = $MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/StatusEffectsContainer
 
 var unit: Unit:
 	set(value):
@@ -39,15 +42,23 @@ func _update_display() -> void:
 	if not _name_label:
 		await ready
 
-	_name_label.text = unit.unit_name
-	_speed_label.text = "SPD: " + str(unit.speed)
-	_health_label.text = "HP: " + str(unit.current_health) + "/" + str(unit.max_health)
+	# Set portrait image
+	if unit.portrait:
+		_portrait_texture.texture = unit.portrait
+		_portrait_texture.visible = true
+	else:
+		_portrait_texture.visible = false
 
-	# Set team color
-	if unit.team == Unit.Team.PLAYER:
-		_team_indicator.color = Color(0.2, 0.6, 1.0)  # Blue for player
-	elif unit.team == Unit.Team.ENEMY:
-		_team_indicator.color = Color(1.0, 0.3, 0.3)  # Red for enemy
+	# Set unit-specific background for info container
+	if unit.info_background:
+		_info_background.texture = unit.info_background
+		_info_background.visible = true
+	else:
+		_info_background.visible = false
+
+	# Set name and health
+	_name_label.text = unit.unit_name
+	_update_health_display()
 
 	_update_style()
 
@@ -58,30 +69,21 @@ func _update_style() -> void:
 		return
 
 	if is_current:
-		# Highlight current unit
-		modulate = Color(1.2, 1.2, 1.0)  # Bright yellow tint
-		var style = StyleBoxFlat.new()
-		style.bg_color = Color(0.2, 0.2, 0.2, 0.8)
-		style.border_width_left = 3
-		style.border_width_right = 3
-		style.border_width_top = 3
-		style.border_width_bottom = 3
-		style.border_color = Color.YELLOW
-		add_theme_stylebox_override("panel", style)
+		# Highlight current unit - just use subtle tint
+		modulate = Color(1.1, 1.1, 1.1)  # Slightly brighter
 	else:
 		# Normal display
 		modulate = Color(1.0, 1.0, 1.0)
-		remove_theme_stylebox_override("panel")
 
 
 ## Called when any unit takes damage - update if it's this unit.
-func _on_unit_damaged(damaged_unit: Unit, damage: int, attacker, damage_type: String) -> void:
+func _on_unit_damaged(damaged_unit: Unit, _damage: int, _attacker, _damage_type: String) -> void:
 	if damaged_unit == unit:
 		_update_health_display()
 
 
 ## Called when any unit heals - update if it's this unit.
-func _on_unit_healed(healed_unit: Unit, amount: int, source) -> void:
+func _on_unit_healed(healed_unit: Unit, _amount: int, _source) -> void:
 	if healed_unit == unit:
 		_update_health_display()
 
@@ -96,15 +98,52 @@ func _on_unit_died(dead_unit: Unit, _killer) -> void:
 			_name_label.text = unit.unit_name + " (DEAD)"
 
 
-## Updates only the health label (faster than full update).
+## Updates only the health display (health bar and label).
 func _update_health_display() -> void:
-	if not unit or not _health_label:
+	if not unit or not _health_label or not _health_bar:
 		return
-	_health_label.text = "HP: " + str(unit.current_health) + "/" + str(unit.max_health)
+
+	# Update health label
+	_health_label.text = str(unit.current_health) + "/" + str(unit.max_health)
+
+	# Update health bar
+	_health_bar.max_value = unit.max_health
+	_health_bar.value = unit.current_health
+
+	# Color the health bar based on health percentage
+	var health_percent = float(unit.current_health) / float(unit.max_health)
+	if health_percent > 0.6:
+		_health_bar.modulate = Color(0.2, 1.0, 0.2)  # Green
+	elif health_percent > 0.3:
+		_health_bar.modulate = Color(1.0, 0.8, 0.2)  # Yellow
+	else:
+		_health_bar.modulate = Color(1.0, 0.2, 0.2)  # Red
 
 
 ## Called when any unit's action points change.
-func _on_action_points_changed(changed_unit: Unit, current_ap: int, max_ap: int) -> void:
+func _on_action_points_changed(changed_unit: Unit, _current_ap: int, _max_ap: int) -> void:
 	if changed_unit == unit:
 		# Could add AP display to portrait if needed
 		pass
+
+
+## Adds a status effect icon to the display.
+func add_status_effect_icon(icon: Texture) -> void:
+	if not _status_effects_container:
+		return
+
+	var icon_rect = TextureRect.new()
+	icon_rect.texture = icon
+	icon_rect.custom_minimum_size = Vector2(16, 16)
+	icon_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
+	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_status_effects_container.add_child(icon_rect)
+
+
+## Clears all status effect icons.
+func clear_status_effect_icons() -> void:
+	if not _status_effects_container:
+		return
+
+	for child in _status_effects_container.get_children():
+		child.queue_free()

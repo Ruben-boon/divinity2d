@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://GameBoard/TerrainLayer.gd" id="1"]
 [ext_resource type="Resource" path="res://GameBoard/Grid.tres" id="2"]
-[ext_resource type="TileSet" uid="uid://terrain_tileset_001" path="res://GameBoard/terrain_tileset.tres" id="3"]
+[ext_resource type="TileSet" uid="uid://qyskeod8am1x" path="res://GameBoard/terrain_tileset.tres" id="3"]
 
 [node name="TerrainLayer" type="TileMapLayer"]
 modulate = Color(1, 1, 1, 0.3)

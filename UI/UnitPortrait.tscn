@@ -1,39 +1,120 @@
-[gd_scene load_steps=2 format=3 uid="uid://dcfv7w8qhrbrd"]
+[gd_scene load_steps=4 format=3 uid="uid://dcfv7w8qhrbrd"]
 
-[ext_resource type="Script" path="res://UI/UnitPortrait.gd" id="1"]
+[ext_resource type="Script" uid="uid://b5tckq85b7be0" path="res://UI/UnitPortrait.gd" id="1"]
 
-[node name="UnitPortrait" type="PanelContainer"]
-custom_minimum_size = Vector2(100, 80)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1"]
+bg_color = Color(0.3, 0.3, 0.3, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_2"]
+bg_color = Color(0.2, 0.8, 0.2, 1)
+
+[node name="UnitPortrait" type="Control"]
+custom_minimum_size = Vector2(160, 180)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 160.0
+offset_bottom = 180.0
 script = ExtResource("1")
 
 [node name="MarginContainer" type="MarginContainer" parent="."]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 6
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 6
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
 
 [node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
 layout_mode = 2
+theme_override_constants/separation = -6
 
-[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="PortraitTexture" type="TextureRect" parent="MarginContainer/VBoxContainer"]
+visible = false
+custom_minimum_size = Vector2(150, 120)
 layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="InfoContainer" type="Control" parent="MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(150, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="TransparentBG" type="ColorRect" parent="MarginContainer/VBoxContainer/InfoContainer"]
+z_index = -2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0)
+
+[node name="InfoBackground" type="TextureRect" parent="MarginContainer/VBoxContainer/InfoContainer"]
+visible = false
+z_index = -1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -52.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarginContainer" type="MarginContainer" parent="MarginContainer/VBoxContainer/InfoContainer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -4.0
+offset_top = -14.0
+offset_right = -4.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="HealthBar" type="ProgressBar" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_1")
+theme_override_styles/fill = SubResource("StyleBoxFlat_2")
+value = 100.0
+show_percentage = false
+
+[node name="NameHealthContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer"]
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/NameHealthContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 12
 text = "Unit"
-horizontal_alignment = 1
 
-[node name="SpeedLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="HealthLabel" type="Label" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer/NameHealthContainer"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 12
-text = "SPD: 5"
-horizontal_alignment = 1
+text = "100/100"
+horizontal_alignment = 2
 
-[node name="HealthLabel" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="StatusEffectsContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer/InfoContainer/MarginContainer/VBoxContainer"]
+custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "HP: 100/100"
-horizontal_alignment = 1
-
-[node name="TeamIndicator" type="ColorRect" parent="MarginContainer/VBoxContainer"]
-custom_minimum_size = Vector2(0, 4)
-layout_mode = 2
-color = Color(0.2, 0.6, 1, 1)
+theme_override_constants/separation = 2

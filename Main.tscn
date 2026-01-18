@@ -1,4 +1,4 @@
-[gd_scene load_steps=28 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=34 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
@@ -25,9 +25,14 @@
 [ext_resource type="Resource" uid="uid://dpyre75dsbcuy" path="res://Abilities/Squirrel/HealingTouch.tres" id="17_bg4s2"]
 [ext_resource type="Resource" uid="uid://haf3h4xdjh07" path="res://Abilities/Movement/PushBack.tres" id="17_xrxkg"]
 [ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
+[ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
+[ext_resource type="Texture2D" uid="uid://d4e8dne5bma42" path="res://UI Elements/Background/sword_red_bg.png" id="21_gb15f"]
 [ext_resource type="Resource" uid="uid://dmp6qm2uxapl6" path="res://Abilities/Examples/TeleportStrike.tres" id="21_xrxkg"]
+[ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
+[ext_resource type="Texture2D" uid="uid://nr6ja86c46er" path="res://UI Elements/Human Avatars/Avatars_12.png" id="28_40n85"]
+[ext_resource type="Texture2D" uid="uid://csiyqenff3djq" path="res://UI Elements/Human Avatars/Avatars_15.png" id="29_gb15f"]
+[ext_resource type="Script" uid="uid://c3wxr6ajakeey" path="res://Main.gd" id="main_script"]
 [ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
-[ext_resource type="Script" path="res://Main.gd" id="main_script"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("main_script")
@@ -76,6 +81,8 @@ unit_name = "Knight"
 max_health = 120
 attack = 15
 move_range = 3
+portrait = ExtResource("20_w3rk5")
+info_background = ExtResource("21_gb15f")
 sprite_frames = ExtResource("16_2gh4u")
 
 [node name="Monk" parent="GameBoard" instance=ExtResource("10_unit")]
@@ -88,6 +95,7 @@ unit_name = "Monk"
 max_health = 120
 attack = 15
 move_range = 3
+portrait = ExtResource("25_5mvff")
 sprite_frames = ExtResource("18_hhcpw")
 
 [node name="EnemyBear1" parent="GameBoard" instance=ExtResource("10_unit")]
@@ -103,6 +111,7 @@ speed = 4
 max_health = 150
 attack = 18
 move_range = 4
+portrait = ExtResource("28_40n85")
 sprite_frames = ExtResource("16_2gh4u")
 
 [node name="EnemyBear2" parent="GameBoard" instance=ExtResource("10_unit")]
@@ -118,6 +127,7 @@ speed = 6
 max_health = 150
 attack = 18
 move_range = 4
+portrait = ExtResource("29_gb15f")
 sprite_frames = ExtResource("18_hhcpw")
 
 [node name="TurnOrderUI" parent="." instance=ExtResource("2_turnui")]

@@ -12,6 +12,9 @@ const PORTRAIT_SCENE = preload("res://UI/UnitPortrait.tscn")
 ## Container for portraits
 @onready var _portrait_container: HBoxContainer = $Panel/MarginContainer/VBoxContainer/HBoxContainer
 
+## Panel node for animations
+@onready var _panel: PanelContainer = $Panel
+
 ## Currently displayed portraits
 var _portraits: Array[UnitPortrait] = []
 
@@ -55,7 +58,14 @@ func _clear_portraits() -> void:
 
 ## Animates transition when turn changes (optional enhancement).
 func animate_transition() -> void:
-	# Simple fade effect
+	# Wait for node to be ready
+	if not is_node_ready():
+		await ready
+
+	if not _panel:
+		return
+
+	# Simple fade effect on the panel
 	var tween = create_tween()
-	tween.tween_property(self, "modulate:a", 0.7, 0.1)
-	tween.tween_property(self, "modulate:a", 1.0, 0.1)
+	tween.tween_property(_panel, "modulate:a", 0.7, 0.1)
+	tween.tween_property(_panel, "modulate:a", 1.0, 0.1)

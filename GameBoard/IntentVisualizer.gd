@@ -59,7 +59,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -73,7 +73,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:
@@ -118,7 +118,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 
 ## Creates a projectile path indicator with dotted line.
 ## Returns a container node with all path segments.
-func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
+func create_projectile_indicator(_from_cell: Vector2, path: Array[Vector2], hit_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var container = Node2D.new()
 	container.name = "ProjectileIndicator"
 	container.set_meta("target_cell", hit_cell)  # Store cell for tooltip lookup
@@ -147,7 +147,7 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -161,7 +161,7 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:
@@ -219,7 +219,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -233,7 +233,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:

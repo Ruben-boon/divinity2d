@@ -41,6 +41,8 @@ var current_health: int = 100
 @export var move_speed := 600.0
 ## Portrait texture for UI display.
 @export var portrait: Texture
+## Info background texture for turn order UI display.
+@export var info_background: Texture
 ## SpriteFrames resource containing all animations (idle, walk, attack, etc.)
 @export var sprite_frames: SpriteFrames:
 	set(value):
@@ -129,6 +131,11 @@ func walk_along(path: PackedVector2Array) -> void:
 	if path.is_empty():
 		return
 
+	# If path only has current cell, finish immediately
+	if path.size() == 1 and path[0] == cell:
+		emit_signal("walk_finished")
+		return
+
 	# Face the direction of movement
 	# If path starts with current cell, use path[1], otherwise use path[0]
 	var target_cell_index = 0
@@ -140,7 +147,17 @@ func walk_along(path: PackedVector2Array) -> void:
 
 	curve.add_point(Vector2.ZERO)
 	for point in path:
-		curve.add_point(grid.calculate_map_position(point) - position)
+		var map_pos = grid.calculate_map_position(point) - position
+		# Skip if this would create a zero-length segment
+		if map_pos.length_squared() > 0.01:
+			curve.add_point(map_pos)
+
+	# Check if we actually have a valid path after filtering
+	if curve.get_point_count() < 2:
+		curve.clear_points()
+		emit_signal("walk_finished")
+		return
+
 	cell = path[-1]
 	_is_walking = true
 	play_walk()
