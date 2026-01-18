@@ -36,12 +36,12 @@ func _ready() -> void:
 	var calculated_min_zoom = viewport_size.x / background_width
 	min_zoom = max(min_zoom, calculated_min_zoom)
 
-	print("[GameCamera] _ready() called")
-	print("  Viewport size: ", viewport_size)
-	print("  Background size: ", background_width, " x ", background_height)
-	print("  Calculated min zoom (max zoom out): ", calculated_min_zoom)
-	print("  Final min zoom: ", min_zoom)
-	print("  Max zoom (max zoom in): ", max_zoom)
+	
+	
+	
+	
+	
+	
 
 	# Set camera limits to background bounds
 	limit_left = 0
@@ -49,16 +49,16 @@ func _ready() -> void:
 	limit_top = 0
 	limit_bottom = background_height
 
-	print("  Camera limits: L=", limit_left, " R=", limit_right, " T=", limit_top, " B=", limit_bottom)
+	
 
 	# Start centered on the background
 	position = Vector2(background_width / 2.0, background_height / 2.0)
-	print("  Initial position: ", position)
+	
 
 	# Set initial zoom
 	current_zoom = clamp(current_zoom, min_zoom, max_zoom)
 	zoom = Vector2(current_zoom, current_zoom)
-	print("  Initial zoom: ", current_zoom)
+	
 
 
 var _last_logged_zoom := -1.0
@@ -86,14 +86,14 @@ func _process(_delta: float) -> void:
 		var visible_top = position.y - half_viewport_height
 		var visible_bottom = position.y + half_viewport_height
 
-		print("[GameCamera] Process update:")
-		print("  Current zoom: ", current_zoom, " (Camera2D.zoom = ", zoom, ")")
-		print("  Viewport size: ", viewport_size)
-		print("  Half viewport (world): ", half_viewport_width, " x ", half_viewport_height)
-		print("  Camera position: ", position)
-		print("  Visible area: X[", visible_left, " to ", visible_right, "] Y[", visible_top, " to ", visible_bottom, "]")
-		print("  Background: X[0 to ", background_width, "] Y[0 to ", background_height, "]")
-		print("  Overshoot: Left=", min(0, visible_left), " Right=", max(0, visible_right - background_width))
+		
+		
+		
+		
+		
+		
+		
+		
 		_last_logged_zoom = current_zoom
 
 
@@ -153,7 +153,7 @@ func zoom_in() -> void:
 	var old_zoom = current_zoom
 	current_zoom = clamp(current_zoom + zoom_speed, min_zoom, max_zoom)
 	zoom = Vector2(current_zoom, current_zoom)
-	print("[GameCamera] Zoom IN: ", old_zoom, " -> ", current_zoom, " (min: ", min_zoom, ", max: ", max_zoom, ")")
+	
 
 
 ## Zoom out (farther view) - DECREASE zoom value to see more area (Godot Camera2D behavior)
@@ -161,7 +161,7 @@ func zoom_out() -> void:
 	var old_zoom = current_zoom
 	current_zoom = clamp(current_zoom - zoom_speed, min_zoom, max_zoom)
 	zoom = Vector2(current_zoom, current_zoom)
-	print("[GameCamera] Zoom OUT: ", old_zoom, " -> ", current_zoom, " (min: ", min_zoom, ", max: ", max_zoom, ")")
+	
 
 
 ## Reset to default zoom

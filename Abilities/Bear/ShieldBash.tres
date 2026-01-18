@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://cvw2hq2is30a2"]
+[gd_resource type="Resource" script_class="Ability" load_steps=14 format=3 uid="uid://cvw2hq2is30a2"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_mcfhy"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://bkjfy63v2na6d" path="res://StatusEffects/StunEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="5"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_f4p08"]
+[ext_resource type="Texture2D" uid="uid://bql7o1ugobh1y" path="res://UI Elements/Ability icons/fairy_forest.jpg" id="6_k2tjg"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
@@ -34,6 +35,7 @@ only_enemies = true
 script = ExtResource("1")
 ability_name = "Shield Bash"
 description = "Bash an adjacent enemy with your shield, dealing damage and stunning them for 1 turn."
+icon = ExtResource("6_k2tjg")
 action_point_cost = 3
 cooldown_turns = 3
 targeting_pattern = SubResource("targeting_pattern")

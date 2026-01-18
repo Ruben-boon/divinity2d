@@ -1,12 +1,21 @@
-[gd_scene load_steps=2 format=3 uid="uid://ability_button_ui"]
+[gd_scene load_steps=4 format=3 uid="uid://px4t5tdcxdec"]
 
-[ext_resource type="Script" path="res://UI/AbilityButton.gd" id="1"]
+[ext_resource type="Script" uid="uid://cgdrg18wlhw5w" path="res://UI/AbilityButton.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://dx10t01x21n2w" path="res://UI Elements/Background/scroll_bg.png" id="2_scroll"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_tooltip"]
+texture = ExtResource("2_scroll")
+draw_center = true
+modulate_color = Color(1, 1, 1, 1)
 
 [node name="AbilityButton" type="Control"]
 custom_minimum_size = Vector2(64, 64)
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1")
 
 [node name="Background" type="Panel" parent="."]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,7 +57,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 6
 
 [node name="CooldownOverlay" type="Panel" parent="IconButton"]
 visible = false
@@ -85,16 +94,17 @@ vertical_alignment = 1
 visible = false
 layout_mode = 0
 offset_left = -60.0
-offset_top = -140.0
-offset_right = 124.0
-offset_bottom = -10.0
+offset_top = -200.0
+offset_right = 140.0
+offset_bottom = -50.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_tooltip")
 
 [node name="MarginContainer" type="MarginContainer" parent="Tooltip"]
 layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 44
+theme_override_constants/margin_bottom = 32
 
 [node name="VBoxContainer" type="VBoxContainer" parent="Tooltip/MarginContainer"]
 layout_mode = 2
@@ -102,39 +112,33 @@ theme_override_constants/separation = 4
 
 [node name="AbilityNameLabel" type="Label" parent="Tooltip/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+theme_override_colors/font_color = Color(0.6, 0.3, 0.1, 1)
 theme_override_font_sizes/font_size = 14
 text = "Ability Name"
 autowrap_mode = 2
 
-[node name="HSeparator" type="HSeparator" parent="Tooltip/MarginContainer/VBoxContainer"]
-layout_mode = 2
-
 [node name="DescriptionLabel" type="Label" parent="Tooltip/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 11
 text = "Ability description goes here."
 autowrap_mode = 3
 
-[node name="HSeparator2" type="HSeparator" parent="Tooltip/MarginContainer/VBoxContainer"]
-layout_mode = 2
-
 [node name="APCostLabel" type="Label" parent="Tooltip/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.4, 0.7, 1, 1)
+theme_override_colors/font_color = Color(0.2, 0.4, 0.8, 1)
 theme_override_font_sizes/font_size = 11
 text = "AP Cost: 3"
 
 [node name="CooldownLabel" type="Label" parent="Tooltip/MarginContainer/VBoxContainer"]
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.5, 0.5, 1)
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 11
 text = "Cooldown: 2 turns"
 
 [node name="RangeLabel" type="Label" parent="Tooltip/MarginContainer/VBoxContainer"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 11
 text = "Range: 5"

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=9 format=3 uid="uid://dxk8yvcwrxx83"]
+[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://dxk8yvcwrxx83"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_5pwjw"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://cini5vhydqfaj" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_r61dx"]
+[ext_resource type="Texture2D" uid="uid://dljhajp38tvl2" path="res://UI Elements/Ability icons/laughing_elf.jpg" id="4_t6vp8"]
 
 [sub_resource type="Resource" id="pull_effect"]
 script = ExtResource("3")
@@ -21,6 +22,7 @@ only_enemies = true
 script = ExtResource("1")
 ability_name = "Grappling Hook"
 description = "Pull an enemy 2 cells toward you"
+icon = ExtResource("4_t6vp8")
 cooldown_turns = 2
 range = 4
 targeting_pattern = SubResource("targeting_pattern")

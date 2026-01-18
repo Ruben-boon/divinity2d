@@ -31,6 +31,9 @@ func _ready() -> void:
 		icon_button.mouse_entered.connect(_on_mouse_entered)
 		icon_button.mouse_exited.connect(_on_mouse_exited)
 
+		# Apply irregular border shader
+		_apply_border_shader()
+
 
 ## Sets up the button with an ability and owner
 func setup(p_ability: Ability, p_owner: Unit) -> void:
@@ -106,11 +109,6 @@ func refresh() -> void:
 			if tooltip_cooldown:
 				tooltip_cooldown.visible = false
 
-	# Update visual style (dim if can't use)
-	if can_use:
-		modulate = Color(1.0, 1.0, 1.0, 1.0)  # Full opacity
-	else:
-		modulate = Color(0.6, 0.6, 0.6, 1.0)  # Dimmed (but not transparent)
 
 
 ## Show tooltip on hover
@@ -144,3 +142,27 @@ func _get_current_game_state() -> GameState:
 	var round_num = game_board.turn_manager.round_number if game_board.turn_manager else 1
 
 	return GameState.new(all_units, grid, round_num)
+
+
+## Applies the irregular border shader to the icon button
+func _apply_border_shader() -> void:
+	# Load the border shader
+	var shader = load("res://UI/AbilityButtonBorder.gdshader")
+	if not shader:
+		push_error("Failed to load AbilityButtonBorder.gdshader")
+		return
+
+	# Create shader material
+	var shader_material = ShaderMaterial.new()
+	shader_material.shader = shader
+
+	# Configure border appearance
+	shader_material.set_shader_parameter("border_color", Color(0.1, 0.1, 0.1, 1.0))  # Very dark gray (almost black) border
+	shader_material.set_shader_parameter("border_width", 0.08)  # Border thickness
+	shader_material.set_shader_parameter("roughness", 0.8)  # How irregular the edge is
+	shader_material.set_shader_parameter("noise_scale", 10.0)  # Detail of irregularity
+	shader_material.set_shader_parameter("corner_radius", 0.15)  # Rounded corners
+
+	# Apply to icon button
+	if icon_button:
+		icon_button.material = shader_material

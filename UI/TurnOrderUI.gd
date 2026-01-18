@@ -10,7 +10,7 @@ const PORTRAIT_SCENE = preload("res://UI/UnitPortrait.tscn")
 @export var max_portraits: int = 7
 
 ## Container for portraits
-@onready var _portrait_container: HBoxContainer = $Panel/MarginContainer/VBoxContainer/HBoxContainer
+@onready var _portrait_container: VBoxContainer = $Panel/MarginContainer/VBoxContainer/PortraitContainer
 
 ## Panel node for animations
 @onready var _panel: PanelContainer = $Panel

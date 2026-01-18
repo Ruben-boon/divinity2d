@@ -14,3 +14,9 @@ res://GameBoard/terrain_tileset.tres
 res://UI/UnitPortrait.gd
 res://UI/TurnOrderUI.tscn
 res://UI/UnitPortrait.tscn
+res://UI/TurnOrderUI.gd
+res://UI/DamageNumber.tscn
+res://UI/AbilityBar.tscn
+res://UI/AbilityButton.tscn
+res://UI/AbilityButton.gd
+res://GameBoard/GameCamera.gd
