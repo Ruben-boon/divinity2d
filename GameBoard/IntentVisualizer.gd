@@ -29,6 +29,7 @@ func _ready() -> void:
 func create_melee_indicator(cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var indicator = _create_indicator_base(cell, color, texture)
 	indicator.name = "MeleeIndicator_" + str(cell)
+	indicator.set_meta("target_cell", cell)  # Store cell for tooltip lookup
 	return indicator
 
 
@@ -37,6 +38,7 @@ func create_melee_indicator(cell: Vector2, color: Color, texture: Texture = null
 func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var container = Node2D.new()
 	container.name = "RangedDirectIndicator"
+	container.set_meta("target_cell", to_cell)  # Store cell for tooltip lookup
 	add_child(container)
 
 	# Draw line from caster to target
@@ -57,7 +59,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -71,7 +73,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:
@@ -119,6 +121,7 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var container = Node2D.new()
 	container.name = "ProjectileIndicator"
+	container.set_meta("target_cell", hit_cell)  # Store cell for tooltip lookup
 	add_child(container)
 
 	# Draw dotted line ONLY up to the hit cell (not beyond)
@@ -144,7 +147,7 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -158,7 +161,7 @@ func create_projectile_indicator(from_cell: Vector2, path: Array[Vector2], hit_c
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:
@@ -216,7 +219,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_RED_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_RED_TEXTURE:
@@ -230,7 +233,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
-		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.7)  # Reduced opacity
 
 		# Scale sprite to fit cell size
 		if DANGER_PINK_TEXTURE:
@@ -306,11 +309,25 @@ func _create_path_dot(cell: Vector2, color: Color) -> Node2D:
 
 ## Called when mouse enters an intent indicator.
 func _on_indicator_mouse_entered(indicator: Node2D) -> void:
-	if not indicator.has_meta("intent"):
+	if not indicator.has_meta("target_cell"):
 		return
 
-	var intent: Intent = indicator.get_meta("intent")
-	_show_tooltip(intent)
+	var target_cell = indicator.get_meta("target_cell")
+
+	# Gather all intents targeting this cell
+	var intents_at_cell = []
+	for child in get_children():
+		if child.has_meta("target_cell") and child.get_meta("target_cell") == target_cell:
+			if child.has_meta("intent"):
+				intents_at_cell.append(child.get_meta("intent"))
+
+	# Show merged tooltip
+	if intents_at_cell.size() > 1:
+		_show_tooltips(intents_at_cell)
+	elif intents_at_cell.size() == 1:
+		_show_tooltip(intents_at_cell[0])
+	else:
+		_hide_tooltip()
 
 
 ## Called when mouse exits an intent indicator.
@@ -326,6 +343,16 @@ func _show_tooltip(intent: Intent) -> void:
 
 	if intent_tooltip and intent_tooltip.has_method("show_intent"):
 		intent_tooltip.show_intent(intent)
+
+
+## Shows the intent tooltip with multiple intents.
+func _show_tooltips(intents: Array) -> void:
+	if not intent_tooltip:
+		# Find tooltip
+		intent_tooltip = get_node_or_null("/root/Main/IntentTooltip")
+
+	if intent_tooltip and intent_tooltip.has_method("show_intents"):
+		intent_tooltip.show_intents(intents)
 
 
 ## Hides the intent tooltip.

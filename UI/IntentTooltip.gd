@@ -48,6 +48,47 @@ func show_intent(intent: Intent) -> void:
 	visible = true
 
 
+## Shows tooltip for multiple intents targeting the same cell.
+func show_intents(intents: Array) -> void:
+	if intents.is_empty():
+		hide_tooltip()
+		return
+
+	# Filter out invalid intents
+	var valid_intents = []
+	for intent in intents:
+		if intent and intent.is_valid():
+			valid_intents.append(intent)
+
+	if valid_intents.is_empty():
+		hide_tooltip()
+		return
+
+	var text = "[b]Multiple Attacks Incoming![/b]\n\n"
+	var total_damage = 0
+
+	for i in range(valid_intents.size()):
+		var intent = valid_intents[i]
+		var info = intent.get_preview_info()
+
+		# Add attack info
+		text += "[color=yellow]" + str(i + 1) + ".[/color] "
+		if info.has("type"):
+			text += info["type"] + " Attack"
+		text += " (" + str(info["damage"]) + " dmg)\n"
+
+		# Add caster name if available
+		if intent.caster and intent.caster.unit_name:
+			text += "   From: " + intent.caster.unit_name + "\n"
+
+		total_damage += info.get("damage", 0)
+
+	text += "\n[b]Total Damage: " + str(total_damage) + "[/b]"
+
+	label.text = text
+	visible = true
+
+
 ## Hides the tooltip.
 func hide_tooltip() -> void:
 	visible = false
