@@ -15,6 +15,9 @@ const DANGER_RED_TEXTURE = preload("res://UI Elements/Cursors/danger_red.png")
 ## Preloaded danger cursor texture for purple/pink (ranged projectile) indicators.
 const DANGER_PINK_TEXTURE = preload("res://UI Elements/Cursors/danger_pink.png")
 
+## Preloaded danger cursor texture for yellow (ranged direct) indicators.
+const DANGER_YELLOW_TEXTURE = preload("res://UI Elements/Cursors/danger_yellow.png")
+
 
 func _ready() -> void:
 	# Find or create tooltip
@@ -33,26 +36,31 @@ func create_melee_indicator(cell: Vector2, color: Color, texture: Texture = null
 	return indicator
 
 
-## Creates a ranged direct intent indicator with line from caster to target.
-## Returns a container node with line and hit indicator.
+## Creates a ranged direct intent indicator with curved path from caster to target.
+## Returns a container node with curved diamond path and hit indicator.
 func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
 	var container = Node2D.new()
 	container.name = "RangedDirectIndicator"
 	container.set_meta("target_cell", to_cell)  # Store cell for tooltip lookup
 	add_child(container)
 
-	# Draw line from caster to target
-	var line = _create_attack_line(from_cell, to_cell, color)
-	container.add_child(line)
+	# Generate curved path between caster and target
+	var curved_path = _generate_curved_path(from_cell, to_cell)
+
+	# Draw orange diamonds with black borders along the curved path
+	for point in curved_path:
+		var diamond = _create_path_diamond(point, color)
+		container.add_child(diamond)
 
 	# Draw hit indicator at target position (build manually to avoid double-adding)
 	var hit_indicator = Node2D.new()
 	hit_indicator.position = grid.calculate_map_position(to_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Check if this is a red or purple indicator
+	# Check if this is a red, pink, or yellow indicator
 	var is_red = _is_color_red(color)
-	var is_purple = _is_color_purple(color)
+	var is_pink = _is_color_pink(color)
+	var is_yellow = _is_color_yellow(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -68,8 +76,8 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 			danger_sprite.scale = scale_factor
 
 		hit_indicator.add_child(danger_sprite)
-	elif is_purple:
-		# Use danger_pink.png sprite for purple indicators
+	elif is_pink:
+		# Use danger_pink.png sprite for pink indicators
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
@@ -82,8 +90,23 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 			danger_sprite.scale = scale_factor
 
 		hit_indicator.add_child(danger_sprite)
+	elif is_yellow:
+		# Use danger_yellow.png sprite for yellow indicators (or provided texture)
+		var danger_sprite = Sprite2D.new()
+		danger_sprite.texture = texture if texture else DANGER_YELLOW_TEXTURE
+		danger_sprite.centered = true
+		danger_sprite.modulate = Color(1.0, 1.0, 1.0, 0.85)  # Increased opacity for better visibility
+
+		# Scale sprite to fit cell size
+		var sprite_texture = danger_sprite.texture
+		if sprite_texture:
+			var texture_size = sprite_texture.get_size()
+			var scale_factor = grid.cell_size / texture_size
+			danger_sprite.scale = scale_factor
+
+		hit_indicator.add_child(danger_sprite)
 	else:
-		# Use colored rectangle for other colors (orange, etc.)
+		# Use colored rectangle for other colors
 		var colored_rect = ColorRect.new()
 		colored_rect.size = grid.cell_size
 		colored_rect.position = -grid.cell_size / 2  # Center on cell
@@ -91,12 +114,12 @@ func create_ranged_direct_indicator(from_cell: Vector2, to_cell: Vector2, color:
 		colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
 		hit_indicator.add_child(colored_rect)
 
-	# Add texture if provided
-	if texture:
-		var sprite = Sprite2D.new()
-		sprite.texture = texture
-		sprite.centered = true
-		hit_indicator.add_child(sprite)
+		# Add texture if provided
+		if texture:
+			var sprite = Sprite2D.new()
+			sprite.texture = texture
+			sprite.centered = true
+			hit_indicator.add_child(sprite)
 
 	# Add mouse detection for tooltip
 	var area = Area2D.new()
@@ -141,9 +164,9 @@ func create_projectile_indicator(_from_cell: Vector2, path: Array[Vector2], hit_
 	hit_indicator.position = grid.calculate_map_position(hit_cell)
 	hit_indicator.name = "HitIndicator"
 
-	# Check if this is a red or purple indicator
+	# Check if this is a red or pink indicator
 	var is_red = _is_color_red(color)
-	var is_purple = _is_color_purple(color)
+	var is_pink = _is_color_pink(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -159,8 +182,8 @@ func create_projectile_indicator(_from_cell: Vector2, path: Array[Vector2], hit_
 			danger_sprite.scale = scale_factor
 
 		hit_indicator.add_child(danger_sprite)
-	elif is_purple:
-		# Use danger_pink.png sprite for purple indicators
+	elif is_pink:
+		# Use danger_pink.png sprite for pink indicators (no background - just the sprite)
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
@@ -215,7 +238,7 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 
 	# Check if this is a red or purple indicator
 	var is_red = _is_color_red(color)
-	var is_purple = _is_color_purple(color)
+	var is_pink = _is_color_pink(color)
 
 	if is_red:
 		# Use danger_red.png sprite for red indicators
@@ -231,8 +254,8 @@ func _create_indicator_base(cell: Vector2, color: Color, texture: Texture = null
 			danger_sprite.scale = scale_factor
 
 		indicator.add_child(danger_sprite)
-	elif is_purple:
-		# Use danger_pink.png sprite for purple indicators
+	elif is_pink:
+		# Use danger_pink.png sprite for pink indicators
 		var danger_sprite = Sprite2D.new()
 		danger_sprite.texture = DANGER_PINK_TEXTURE
 		danger_sprite.centered = true
@@ -299,15 +322,133 @@ func _create_path_dot(cell: Vector2, color: Color) -> Node2D:
 	var dot = Node2D.new()
 	dot.position = grid.calculate_map_position(cell)
 
-	# Small colored circle
-	var circle = ColorRect.new()
-	var dot_size = grid.cell_size * 0.2  # 20% of cell size
-	circle.size = Vector2(dot_size.x, dot_size.y)
-	circle.position = -Vector2(dot_size.x, dot_size.y) / 2  # Center
-	circle.color = color
-	dot.add_child(circle)
+	# Create a custom-drawn circle with border
+	var circle_drawer = Node2D.new()
+	circle_drawer.name = "CircleDrawer"
+
+	# Calculate dot size
+	var dot_radius = (grid.cell_size.x * 0.12) / 2  # 12% of cell size, radius not diameter
+	var border_width = 2.0  # Black border
+
+	# Store values for drawing
+	circle_drawer.set_meta("radius", dot_radius)
+	circle_drawer.set_meta("color", color)
+	circle_drawer.set_meta("border_width", border_width)
+
+	# Use draw callback
+	circle_drawer.draw.connect(_draw_circle_with_border.bind(circle_drawer))
+
+	dot.add_child(circle_drawer)
+	circle_drawer.queue_redraw()  # Trigger drawing
 
 	return dot
+
+
+## Draws a circle with a thick black border (called via draw signal).
+func _draw_circle_with_border(drawer: Node2D) -> void:
+	var radius = drawer.get_meta("radius")
+	var color = drawer.get_meta("color")
+	var border_width = drawer.get_meta("border_width")
+
+	# Draw black border (larger circle)
+	drawer.draw_circle(Vector2.ZERO, radius + border_width, Color.BLACK)
+
+	# Draw colored fill (smaller circle on top)
+	drawer.draw_circle(Vector2.ZERO, radius, color)
+
+
+## Generates a curved path of world positions between two grid cells using a quadratic Bezier curve.
+## Returns an array of Vector2 positions in world space (not grid cells).
+func _generate_curved_path(from_cell: Vector2, to_cell: Vector2) -> Array[Vector2]:
+	var path: Array[Vector2] = []
+
+	# Convert grid cells to world positions
+	var start_pos = grid.calculate_map_position(from_cell)
+	var end_pos = grid.calculate_map_position(to_cell)
+
+	# Calculate control point for quadratic Bezier curve
+	# Offset perpendicular to the line between start and end for a nice arc
+	var mid_point = (start_pos + end_pos) / 2.0
+	var direction = (end_pos - start_pos).normalized()
+	var perpendicular = Vector2(-direction.y, direction.x)  # Rotate 90 degrees
+
+	# Arc height is proportional to distance (creates a nice curve)
+	var distance = start_pos.distance_to(end_pos)
+	var arc_height = distance * 0.3  # 30% of distance for subtle curve
+
+	var control_point = mid_point + perpendicular * arc_height
+
+	# Sample points along the Bezier curve
+	var num_samples = max(int(distance / (grid.cell_size.x * 0.5)), 3)  # At least 3 samples, more for longer distances
+
+	for i in range(num_samples):
+		var t = float(i) / float(num_samples - 1)  # Parameter from 0 to 1
+
+		# Quadratic Bezier formula: B(t) = (1-t)^2 * P0 + 2(1-t)t * P1 + t^2 * P2
+		var point = pow(1 - t, 2) * start_pos + 2 * (1 - t) * t * control_point + pow(t, 2) * end_pos
+		path.append(point)
+
+	return path
+
+
+## Creates a small diamond (rotated square) for ranged direct path visualization.
+## Similar to _create_path_dot but uses a diamond shape instead of a circle.
+func _create_path_diamond(world_pos: Vector2, color: Color) -> Node2D:
+	var diamond = Node2D.new()
+	diamond.position = world_pos
+
+	# Create a custom-drawn diamond with border
+	var diamond_drawer = Node2D.new()
+	diamond_drawer.name = "DiamondDrawer"
+
+	# Calculate diamond size (slightly larger than dots)
+	var diamond_size = (grid.cell_size.x * 0.18) / 2  # 18% of cell size (50% larger than dots)
+	var border_width = 2.0  # Black border
+
+	# Store values for drawing
+	diamond_drawer.set_meta("size", diamond_size)
+	diamond_drawer.set_meta("color", color)
+	diamond_drawer.set_meta("border_width", border_width)
+
+	# Use draw callback
+	diamond_drawer.draw.connect(_draw_diamond_with_border.bind(diamond_drawer))
+
+	diamond.add_child(diamond_drawer)
+	diamond_drawer.queue_redraw()  # Trigger drawing
+
+	return diamond
+
+
+## Draws a diamond (rotated square) with a thick black border (called via draw signal).
+func _draw_diamond_with_border(drawer: Node2D) -> void:
+	var size = drawer.get_meta("size")
+	var color = drawer.get_meta("color")
+	var border_width = drawer.get_meta("border_width")
+
+	# Diamond vertices (rotated square - 45 degrees)
+	var outer_size = size + border_width
+	var inner_size = size
+
+	# Create diamond shape using 4 points (top, right, bottom, left)
+	var outer_points = PackedVector2Array([
+		Vector2(0, -outer_size),      # Top
+		Vector2(outer_size, 0),       # Right
+		Vector2(0, outer_size),       # Bottom
+		Vector2(-outer_size, 0)       # Left
+	])
+
+	var inner_points = PackedVector2Array([
+		Vector2(0, -inner_size),      # Top
+		Vector2(inner_size, 0),       # Right
+		Vector2(0, inner_size),       # Bottom
+		Vector2(-inner_size, 0)       # Left
+	])
+
+	# Draw black border (larger diamond)
+	drawer.draw_colored_polygon(outer_points, Color.BLACK)
+
+	# Draw colored fill (smaller diamond on top)
+	drawer.draw_colored_polygon(inner_points, color)
 
 
 ## Called when mouse enters an intent indicator.
@@ -373,6 +514,14 @@ func _is_color_red(color: Color) -> bool:
 
 ## Helper function to check if a color is purple/pink (ranged projectile attack).
 ## Returns true if the color is predominantly purple.
-func _is_color_purple(color: Color) -> bool:
-	# Check if blue component is high and green is low (purple = red + blue)
-	return color.b > 0.8 and color.g < 0.3
+func _is_color_pink(color: Color) -> bool:
+	# Check if red component is high, blue is medium, and green is low-medium (pink = red + some blue)
+	return color.r > 0.8 and color.b > 0.5 and color.g < 0.6
+
+
+## Helper function to check if a color is yellow (ranged direct attack).
+## Returns true if the color is predominantly yellow.
+func _is_color_yellow(color: Color) -> bool:
+	# Check if red and green components are high, and blue is low (yellow = red + green)
+	# Yellow (#E8A94C) = RGB(0.91, 0.66, 0.30)
+	return color.r > 0.7 and color.g > 0.5 and color.b < 0.5

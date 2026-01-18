@@ -11,7 +11,8 @@ enum MoveType {
 	PUSH_AWAY,           ## Push target away from caster
 	PULL_TOWARD,         ## Pull target toward caster
 	SWAP_POSITIONS,      ## Swap caster and target positions
-	TELEPORT_SELF_TO_CELL ## Teleport caster to target cell (Blink)
+	TELEPORT_SELF_TO_CELL, ## Teleport caster to target cell (Blink)
+	TELEPORT_CASTER_TO_EMPTY_CELL ## Teleport caster to empty cell (Teleport Strike - targets empty cells)
 }
 
 @export var move_type: MoveType = MoveType.TELEPORT_TO_CELL
@@ -21,6 +22,17 @@ enum MoveType {
 
 
 func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
+	# Special case: TELEPORT_CASTER_TO_EMPTY_CELL - For Teleport Strike
+	# Target is null because we're targeting an empty cell
+	# We need to access the target_cell from the ability context
+	if move_type == MoveType.TELEPORT_CASTER_TO_EMPTY_CELL:
+		# This is called from Ability.execute which passes target_cell to effects
+		# But the signature expects target: Unit, so we store it in a property
+		# For now, this requires custom handling in a derived ability class
+		if OS.is_debug_build():
+			print("[MoveEffect] TELEPORT_CASTER_TO_EMPTY_CELL requires custom ability handling")
+		return
+
 	# Special case: TELEPORT_SELF_TO_CELL (Blink) - caster teleports to target cell (can be empty)
 	if move_type == MoveType.TELEPORT_SELF_TO_CELL:
 		# target is actually the caster in this case (ability targets empty cells)
@@ -37,7 +49,14 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	if move_type == MoveType.TELEPORT_CASTER_TO_TARGET:
 		var destination = _find_adjacent_cell(target.cell, game_state)
 		if game_state.grid.is_within_bounds(destination) and not game_state.is_cell_occupied(destination):
-			_execute_move(caster, destination, game_state)
+			# Use centralized movement system with teleport animation
+			if game_board and game_board.has_method("move_unit_to_cell"):
+				var success = await game_board.move_unit_to_cell(caster, destination, "teleport", false, false)
+				if not success and OS.is_debug_build():
+					print("[MoveEffect] ⚠️ Teleport blocked by collision")
+			else:
+				# Fallback to legacy (shouldn't happen in normal gameplay)
+				_execute_move(caster, destination, game_state)
 		else:
 			if OS.is_debug_build():
 				print("[MoveEffect] Cannot teleport caster to target - no free adjacent cell")

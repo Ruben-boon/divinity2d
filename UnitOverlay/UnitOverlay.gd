@@ -1,12 +1,12 @@
 ## Draws a selected unit's walkable tiles with AP costs and color-coded modes.
-## Supports different visual modes: movement (blue), abilities (yellow), AoE (red).
+## Supports different visual modes: movement (blue), abilities (yellow), AoE (orange).
 class_name UnitOverlay
 extends TileMapLayer
 
 ## Color modulation for different overlay modes
 const COLOR_MOVEMENT = Color(0.3, 0.5, 1.0, 0.4)      # Blue - movement range
 const COLOR_ABILITY = Color(1.0, 0.9, 0.3, 0.4)       # Yellow - ability targets
-const COLOR_AOE = Color(1.0, 0.3, 0.3, 0.4)           # Red - AoE preview
+const COLOR_AOE = Color(1.0, 0.5, 0.0, 0.6)           # Orange - AoE preview
 const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
 
 ## Label pool for AP cost numbers
@@ -25,6 +25,11 @@ var _active_lines: int = 0
 
 ## Separate container for labels (not affected by overlay opacity)
 var _label_container: Node2D = null
+
+## AoE indicator overlays (semi-transparent colored rectangles)
+var _aoe_indicators: Array[ColorRect] = []
+var _active_aoe_indicators: int = 0
+var _aoe_container: Node2D = null
 
 
 ## Draws overlay with AP cost numbers and color-coded mode.
@@ -77,11 +82,44 @@ func draw(cells: Array) -> void:
 	_draw_borders(cells)
 
 
+## Draws AoE preview with valid targets (yellow) and AoE explosion area (orange overlay).
+## Uses ColorRect overlays to show AoE in orange while keeping targets yellow.
+func draw_aoe_with_targets(target_cells: Array[Vector2], aoe_cells: Array[Vector2]) -> void:
+	clear_overlay()
+
+	# Create AoE container if needed
+	if not _aoe_container:
+		_aoe_container = Node2D.new()
+		_aoe_container.name = "AoEIndicators"
+		_aoe_container.z_index = 5  # Above overlay tiles but below labels
+		get_parent().add_child(_aoe_container)
+
+	# FIRST: Draw all valid target cells in YELLOW
+	modulate = COLOR_ABILITY
+	for cell in target_cells:
+		set_cell(cell, 0, Vector2i(0, 0))
+
+	# SECOND: Add orange ColorRect overlays for AoE explosion cells
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	for cell in aoe_cells:
+		var indicator = _get_or_create_aoe_indicator()
+		indicator.position = cell * cell_size
+		indicator.size = cell_size
+		indicator.color = COLOR_AOE
+		indicator.visible = true
+
+	# Draw borders around the explosion area specifically
+	_draw_borders(aoe_cells)
+
+
 ## Clears overlay and hides all labels (renamed to avoid native method override).
 func clear_overlay() -> void:
 	super.clear()  # Call TileMapLayer's native clear method
 	_hide_all_labels()
 	_hide_all_borders()
+	_hide_all_aoe_indicators()
 	_cell_to_label.clear()
 	_costs.clear()
 
@@ -210,3 +248,32 @@ func show_label_at(cell: Vector2) -> void:
 func hide_all_labels() -> void:
 	for label in _ap_labels:
 		label.visible = false
+
+
+## Gets or creates an AoE indicator ColorRect from the pool.
+func _get_or_create_aoe_indicator() -> ColorRect:
+	var indicator: ColorRect = null
+
+	# Reuse existing indicator or create new one
+	if _active_aoe_indicators < _aoe_indicators.size():
+		indicator = _aoe_indicators[_active_aoe_indicators]
+	else:
+		indicator = ColorRect.new()
+		indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block mouse input
+
+		# Add to container
+		if _aoe_container:
+			_aoe_container.add_child(indicator)
+		else:
+			add_child(indicator)
+		_aoe_indicators.append(indicator)
+
+	_active_aoe_indicators += 1
+	return indicator
+
+
+## Hides all active AoE indicators.
+func _hide_all_aoe_indicators() -> void:
+	for indicator in _aoe_indicators:
+		indicator.visible = false
+	_active_aoe_indicators = 0

@@ -1,4 +1,4 @@
-[gd_scene load_steps=31 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=36 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
@@ -16,6 +16,8 @@
 [ext_resource type="Script" uid="uid://blikb2qkpx8nq" path="res://Units/PlayerUnit.gd" id="11_playerunit"]
 [ext_resource type="Script" uid="uid://c3wj3te36u703" path="res://Units/EnemyUnit.gd" id="12_enemyunit"]
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="12_sqvbp"]
+[ext_resource type="Resource" uid="uid://cvw2hq2is30a2" path="res://Abilities/Bear/ShieldBash.tres" id="15_5mvff"]
+[ext_resource type="Resource" uid="uid://dlhh2lsqyqqcm" path="res://Abilities/Movement/GrapplingHook.tres" id="15_mxvw5"]
 [ext_resource type="SpriteFrames" uid="uid://cfp8oiaepx3xh" path="res://Units/spriteframes/warrior_spriteframes.tres" id="16_2gh4u"]
 [ext_resource type="Resource" uid="uid://dh2a7e7ul752c" path="res://Abilities/Squirrel/NaturesWrath.tres" id="16_3b0ty"]
 [ext_resource type="Resource" uid="uid://dpyre75dsbcuy" path="res://Abilities/Squirrel/HealingTouch.tres" id="17_bg4s2"]
@@ -23,11 +25,14 @@
 [ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
 [ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
 [ext_resource type="Texture2D" uid="uid://d4e8dne5bma42" path="res://UI Elements/Background/sword_red_bg.png" id="21_gb15f"]
-[ext_resource type="Resource" uid="uid://dmp6qm2uxapl6" path="res://Abilities/Examples/TeleportStrike.tres" id="21_xrxkg"]
+[ext_resource type="Resource" uid="uid://cf64gktwlnje5" path="res://Abilities/Examples/TeleportStrike.tres" id="21_xrxkg"]
+[ext_resource type="Resource" uid="uid://lqmf4cylb7" path="res://Abilities/Examples/Fireball.tres" id="24_gb15f"]
 [ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
-[ext_resource type="Texture2D" uid="uid://nr6ja86c46er" path="res://UI Elements/Human Avatars/Avatars_12.png" id="28_40n85"]
+[ext_resource type="Resource" uid="uid://cgcuheiejhi5m" path="res://Abilities/Cat/DashStrike.tres" id="25_sph85"]
 [ext_resource type="Texture2D" uid="uid://csiyqenff3djq" path="res://UI Elements/Human Avatars/Avatars_15.png" id="29_gb15f"]
+[ext_resource type="Texture2D" uid="uid://brmqv2ji4fufa" path="res://Units/Enemy Avatars/Enemy Avatars_14.png" id="29_o7g6l"]
 [ext_resource type="Texture2D" uid="uid://dxy2pd0sk247v" path="res://UI Elements/Background/sword_yellow_bg.png" id="30_sph85"]
+[ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="31_vi5kq"]
 [ext_resource type="Script" uid="uid://c3wxr6ajakeey" path="res://Main.gd" id="main_script"]
 [ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
 
@@ -72,9 +77,10 @@ grid = ExtResource("4")
 position = Vector2(568, 2546)
 script = ExtResource("11_playerunit")
 max_action_points = 7
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("17_xrxkg")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("17_xrxkg"), ExtResource("21_xrxkg"), ExtResource("15_5mvff"), ExtResource("15_mxvw5"), ExtResource("17_bg4s2")])
 max_ability_slots = 4
 unit_name = "Knight"
+speed = 7
 max_health = 12
 attack = 2
 move_range = 3
@@ -86,9 +92,10 @@ sprite_frames = ExtResource("16_2gh4u")
 position = Vector2(359, 2730)
 script = ExtResource("11_playerunit")
 max_action_points = 7
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_3b0ty"), ExtResource("17_bg4s2"), ExtResource("21_xrxkg")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_3b0ty"), ExtResource("17_bg4s2"), ExtResource("21_xrxkg"), ExtResource("24_gb15f"), ExtResource("25_sph85")])
 max_ability_slots = 4
 unit_name = "Monk"
+speed = 7
 max_health = 12
 attack = 2
 move_range = 3
@@ -96,7 +103,7 @@ portrait = ExtResource("25_5mvff")
 info_background = ExtResource("21_gb15f")
 sprite_frames = ExtResource("18_hhcpw")
 
-[node name="EnemyBear1" parent="GameBoard" instance=ExtResource("10_unit")]
+[node name="E_Melee" parent="GameBoard" instance=ExtResource("10_unit")]
 position = Vector2(625, 2032)
 script = ExtResource("12_enemyunit")
 ai_behavior = null
@@ -104,28 +111,45 @@ attack_range = 1
 attack_type = 0
 attack_damage = 2
 team = 1
-unit_name = "Enemy1"
+unit_name = "E_melee"
 speed = 4
 max_health = 15
 attack = 2
 move_range = 4
-portrait = ExtResource("28_40n85")
+portrait = ExtResource("29_o7g6l")
 info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("16_2gh4u")
+sprite_frames = ExtResource("31_vi5kq")
 
-[node name="EnemyBear2" parent="GameBoard" instance=ExtResource("10_unit")]
+[node name="E_R_projectile" parent="GameBoard" instance=ExtResource("10_unit")]
 position = Vector2(914, 1937)
 script = ExtResource("12_enemyunit")
 ai_behavior = null
-attack_range = 1
+attack_range = 6
 attack_type = 2
 attack_damage = 2
 team = 1
-unit_name = "Enemy2"
+unit_name = "E_projectile"
 speed = 6
 max_health = 15
+attack = 6
+move_range = 2
+portrait = ExtResource("29_gb15f")
+info_background = ExtResource("30_sph85")
+sprite_frames = ExtResource("18_hhcpw")
+
+[node name="E_R_direct" parent="GameBoard" instance=ExtResource("10_unit")]
+position = Vector2(694, 1931)
+script = ExtResource("12_enemyunit")
+ai_behavior = null
+attack_range = 6
+attack_type = 1
+attack_damage = 2
+team = 1
+unit_name = "E_R_Direct"
+speed = 8
+max_health = 15
 attack = 2
-move_range = 4
+move_range = 3
 portrait = ExtResource("29_gb15f")
 info_background = ExtResource("30_sph85")
 sprite_frames = ExtResource("18_hhcpw")

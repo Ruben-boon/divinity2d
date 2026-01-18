@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="5"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_entxv"]
-[ext_resource type="Texture2D" uid="uid://n5gshektlr2u" path="res://UI Elements/Ability icons/Gemini_Generated_Image_a8a0vua8a0vua8a0.png" id="5_fvgnx"]
+[ext_resource type="Texture2D" uid="uid://cpevitcqevy78" path="res://UI Elements/Ability icons/Gemini_Generated_Image_gzezykgzezykgzez.png" id="5_fvgnx"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")

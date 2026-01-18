@@ -16,6 +16,7 @@ func _ready() -> void:
 	EventBus.unit_died.connect(_on_unit_died)
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.round_completed.connect(_on_round_completed)
+	EventBus.status_effect_applied.connect(_on_status_effect_applied)
 
 
 ## Registers a new intent for a unit.
@@ -176,6 +177,15 @@ func _on_unit_died(unit: Unit, killer) -> void:
 func _on_turn_started(unit: Unit) -> void:
 	if has_intent(unit) and OS.is_debug_build():
 		print("[IntentManager] Unit ", unit.unit_name, " has an active intent")
+
+
+## Clears intent when a unit becomes unable to act (stunned, frozen, etc.).
+func _on_status_effect_applied(unit: Unit, effect_name: String, duration: int) -> void:
+	# Check if the unit can still act after the status effect
+	if not unit.can_act() and has_intent(unit):
+		cancel_intent(unit)
+		if OS.is_debug_build():
+			print("[IntentManager] ", unit.unit_name, " got ", effect_name, " - intent cleared")
 
 
 ## Resets opportunity attack tracking at the start of each round.

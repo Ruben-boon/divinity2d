@@ -11,8 +11,10 @@ var visual_indicator: Node2D = null
 ## Constructor for ranged direct intent.
 func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
 	super(p_caster, p_target_cell, p_damage)
-	# Ranged direct intents use orange color by default
-	indicator_color = Color(1.0, 0.5, 0.0, 0.6)  # Semi-transparent orange
+	# Ranged direct intents use yellow color
+	indicator_color = Color(0.91, 0.66, 0.30, 0.8)  # Yellow (#E8A94C with alpha)
+	# Use danger_yellow.png texture for the end tile
+	indicator_texture = load("res://UI Elements/Cursors/danger_yellow.png")
 
 
 ## Validates ranged direct intent - target must be within range.
@@ -28,7 +30,15 @@ func is_valid() -> bool:
 
 	# Check if target is within attack range
 	var distance = abs(target_cell.x - caster.cell.x) + abs(target_cell.y - caster.cell.y)
-	return distance > 0 and distance <= caster.attack_range
+	var effective_range = caster.attack_range
+
+	# For diagonal attacks, reduce range by 33% (every 3 straight tiles = 2 diagonal tiles)
+	var dx = abs(target_cell.x - caster.cell.x)
+	var dy = abs(target_cell.y - caster.cell.y)
+	if dx == dy and dx > 0:  # Diagonal line
+		effective_range = int(caster.attack_range * 0.67)
+
+	return distance > 0 and distance <= effective_range
 
 
 ## Shows the ranged direct intent indicator.

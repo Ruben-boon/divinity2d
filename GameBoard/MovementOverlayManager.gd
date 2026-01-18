@@ -9,7 +9,7 @@ enum OverlayMode {
 	NONE,              # No overlay
 	MOVEMENT,          # Blue - shows walkable cells with AP costs
 	ABILITY_TARGET,    # Yellow - shows valid ability targets
-	AOE_PREVIEW,       # Red - shows AoE effect area
+	AOE_PREVIEW,       # Orange - shows AoE effect area
 	FRIENDLY_TARGET,   # Green - shows friendly target cells (healing, buffs)
 }
 
@@ -69,18 +69,16 @@ func show_aoe_preview(target_cells: Array[Vector2], aoe_cells: Array[Vector2]) -
 	clear()
 	current_mode = OverlayMode.AOE_PREVIEW
 
-	# Combine all cells into displayed_cells
+	# Draw valid targets in yellow first
 	displayed_cells.clear()
 	displayed_cells.append_array(target_cells)
-	for cell in aoe_cells:
-		if cell not in displayed_cells:
-			displayed_cells.append(cell)
 
 	var costs_dict = {}
-	for cell in displayed_cells:
-		costs_dict[cell] = 0  # No costs for AoE preview
+	for cell in target_cells:
+		costs_dict[cell] = 0
 
-	unit_overlay.draw_with_costs(displayed_cells, costs_dict, OverlayMode.AOE_PREVIEW)
+	# Draw the AoE affected area (separate draw call with different color)
+	unit_overlay.draw_aoe_with_targets(target_cells, aoe_cells)
 
 
 ## Clears the overlay.

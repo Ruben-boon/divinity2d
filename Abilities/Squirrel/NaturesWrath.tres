@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=9 format=3 uid="uid://dh2a7e7ul752c"]
+[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://dh2a7e7ul752c"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_miw7b"]
-[ext_resource type="Script" uid="uid://ds7ftfo1y5alv" path="res://Abilities/TargetingPatterns/LinePattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_kx2y8"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_kx2y8"]
+[ext_resource type="Texture2D" uid="uid://d4e6sl2brdgl7" path="res://UI Elements/Ability icons/Gemini_Generated_Image_jwviz6jwviz6jwvi-removebg-preview.png" id="4_xsvf4"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
@@ -15,14 +16,14 @@ can_crit = false
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
-max_line_length = 5
-stops_at_first_unit = true
-pierce_count = 0
+require_unit = true
+only_enemies = true
 
 [resource]
 script = ExtResource("1")
 ability_name = "Nature's Wrath"
-description = "Channel nature's power in a line, dealing 3 nature damage to the first enemy hit."
+description = "Channel nature's power to strike any enemy within range, dealing 3 nature damage."
+icon = ExtResource("4_xsvf4")
 action_point_cost = 3
 cooldown_turns = 3
 range = 5

@@ -94,6 +94,8 @@ func _decide_action_legacy(actor: Unit, game_state: GameState, walkable_cells: A
 
 ## Aggressive AI: Attack if in range, otherwise move toward nearest player.
 func _decide_aggressive_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem) -> Dictionary:
+	print("[AI_Aggressive] %s at %s with %d walkable cells" % [actor.unit_name, actor.cell, walkable_cells.size()])
+
 	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
 
 	if not nearest_target:
@@ -104,24 +106,58 @@ func _decide_aggressive_action(actor: Unit, game_state: GameState, walkable_cell
 			"target_unit": null
 		}
 
-	# Check if we can attack any target
+	# Check if we can attack any target from CURRENT position
 	if combat_system:
 		var attackable = combat_system.get_attackable_targets(actor, game_state)
 		if not attackable.is_empty():
-			# Choose best target (lowest HP)
+			print("[AI] %s can attack from current position!" % actor.unit_name)
+			# Choose best target (prefer maximum range, then lowest HP as tiebreaker)
 			var best_target = attackable[0]
-			for target in attackable:
-				if target.current_health < best_target.current_health:
-					best_target = target
+			var best_distance = game_state.get_distance(actor.cell, best_target.cell)
 
+			for target in attackable:
+				var distance = game_state.get_distance(actor.cell, target.cell)
+				print("  Can attack %s (distance: %d)" % [target.unit_name, distance])
+				# Prefer targets at maximum range
+				if distance > best_distance:
+					best_target = target
+					best_distance = distance
+				elif distance == best_distance:
+					# Tiebreaker: lowest HP
+					if target.current_health < best_target.current_health:
+						best_target = target
+
+			print("  → Staying to attack %s from current position!" % best_target.unit_name)
 			return {
 				"type": ActionType.ATTACK,
 				"target_cell": best_target.cell,
 				"target_unit": best_target
 			}
+		else:
+			print("[AI] %s cannot attack from current position - looking for attack positions..." % actor.unit_name)
 
-	# Can't attack, move toward nearest enemy
-	var best_cell = _find_closest_cell_to_target(actor.cell, nearest_target.cell, walkable_cells, game_state)
+	# Can't attack from current position, but maybe we can move to a position where we CAN attack
+	if combat_system and actor.get("attack_range") and actor.attack_range > 1:
+		# For ranged units, check if any walkable cell would allow us to attack
+		var best_attack_position = _find_best_attack_position(actor, walkable_cells, game_state, combat_system)
+		if best_attack_position != Vector2.ZERO:
+			print("[AI] %s found attack position at %s - MOVING THERE!" % [actor.unit_name, best_attack_position])
+			return {
+				"type": ActionType.MOVE,
+				"target_cell": best_attack_position,
+				"target_unit": nearest_target
+			}
+		else:
+			print("[AI] %s: No attack positions found in walkable cells" % actor.unit_name)
+
+	# No attack position found, move toward optimal range
+	var best_cell: Vector2
+	if actor.get("attack_range") and actor.attack_range > 1:
+		# Ranged unit - move to attack range distance
+		best_cell = _find_optimal_range_cell(actor.cell, nearest_target.cell, walkable_cells, game_state, actor.attack_range)
+	else:
+		# Melee unit - move as close as possible
+		best_cell = _find_closest_cell_to_target(actor.cell, nearest_target.cell, walkable_cells, game_state)
 
 	return {
 		"type": ActionType.MOVE,
@@ -174,6 +210,159 @@ func _find_closest_cell_to_target(from: Vector2, target: Vector2, walkable_cells
 	return best_cell
 
 
+## Finds a walkable cell from which the actor can attack a target.
+## Calculates all cells reachable from each walkable position and finds overlaps with player positions.
+## Returns the best attack position, or null if none found.
+func _find_best_attack_position(actor: EnemyUnit, walkable_cells: Array, game_state: GameState, combat_system: CombatSystem) -> Vector2:
+	var best_cell: Vector2 = Vector2.ZERO
+	var best_score := -1.0
+	var found_valid_position := false
+
+	print("[AI_AttackPos] %s checking %d walkable cells for attack opportunities..." % [actor.unit_name, walkable_cells.size()])
+
+	# For each player unit, check if we can move into attack range
+	for player in game_state.player_units:
+		print("  Checking attack opportunities against %s at %s" % [player.unit_name, player.cell])
+		print("    Drawing attack lines FROM player position in all 8 directions...")
+
+		# Calculate all cells from which we could attack this player
+		# This draws lines FROM the player's position outward, stopping at blocking units
+		var attackable_from_cells = _get_cells_that_can_attack_target(actor, player.cell, actor.attack_range, game_state.grid, game_state)
+
+		print("    → Found %d theoretical attack positions (cells that can hit %s)" % [attackable_from_cells.size(), player.unit_name])
+		print("    Now checking which of these %d positions are in our %d walkable cells..." % [attackable_from_cells.size(), walkable_cells.size()])
+
+		# Find which of these theoretical attack positions are actually walkable
+		for attack_cell in attackable_from_cells:
+			if walkable_cells.has(attack_cell):
+				# This cell is both walkable AND allows us to attack!
+				# For projectile units, use diagonal-aware distance
+				var distance: int
+				if actor.attack_type == EnemyUnit.AttackType.RANGED_PROJECTILE:
+					distance = game_state.get_diagonal_distance(attack_cell, player.cell)
+				else:
+					distance = game_state.get_distance(attack_cell, player.cell)
+
+				var score := 0.0
+
+				# Prefer maximum range attacks (safer)
+				if distance == actor.attack_range:
+					score = 100.0  # Perfect range
+				elif distance >= actor.attack_range * 0.67:
+					score = 80.0  # Good range
+				else:
+					score = 50.0  # Close range
+
+				# Bonus for low HP targets
+				var health_ratio = float(player.current_health) / float(player.max_health)
+				score += (1.0 - health_ratio) * 20.0
+
+				print("      Cell %s: ✅ can move here AND attack (dist:%d, score:%.1f)" % [attack_cell, distance, score])
+
+				if score > best_score:
+					best_score = score
+					best_cell = attack_cell
+					found_valid_position = true
+
+	if found_valid_position:
+		print("  ✅ Best attack position found: %s (score: %.1f)" % [best_cell, best_score])
+		return best_cell
+	else:
+		print("  ❌ No valid attack positions found")
+		print("     (Cannot move into attack range of any player)")
+		return Vector2.ZERO
+
+
+## Calculates all grid cells from which the actor could attack a specific target cell.
+## Considers both straight lines and diagonal lines, respecting attack range and diagonal penalties.
+## For RANGED_PROJECTILE: validates line of sight - stops at blocking units.
+## For RANGED_DIRECT: ignores blocking (shoots through units).
+func _get_cells_that_can_attack_target(actor: EnemyUnit, target_cell: Vector2, attack_range: int, grid: Resource, game_state: GameState) -> Array[Vector2]:
+	var attackable_cells: Array[Vector2] = []
+
+	# Check all 8 directions (4 cardinal + 4 diagonal)
+	var directions = [
+		Vector2(1, 0),   # Right
+		Vector2(-1, 0),  # Left
+		Vector2(0, 1),   # Down
+		Vector2(0, -1),  # Up
+		Vector2(1, 1),   # Down-Right
+		Vector2(1, -1),  # Up-Right
+		Vector2(-1, 1),  # Down-Left
+		Vector2(-1, -1)  # Up-Left
+	]
+
+	for direction in directions:
+		var is_diagonal = (direction.x != 0 and direction.y != 0)
+		var effective_range = attack_range
+
+		# Apply diagonal penalty (every 3 straight = 2 diagonal)
+		if is_diagonal:
+			effective_range = int(attack_range * 0.67)
+
+		# Walk along this direction up to effective range
+		var blocked = false
+		for distance in range(1, effective_range + 1):
+			var cell = target_cell + (direction * distance)
+
+			# Skip if out of bounds
+			if not grid.is_within_bounds(cell):
+				blocked = true
+				break
+
+			# Check if this cell is blocked by another unit (only for RANGED_PROJECTILE)
+			# RANGED_DIRECT ignores blocking and shoots through units
+			if actor.attack_type == EnemyUnit.AttackType.RANGED_PROJECTILE:
+				if game_state.is_cell_occupied(cell):
+					var blocking_unit = game_state.get_unit_at(cell)
+					# If there's a living unit here (not the actor itself), line is blocked
+					if blocking_unit and blocking_unit.is_alive() and blocking_unit != actor:
+						# Can attack from this cell (the blocker's position), but can't go further
+						attackable_cells.append(cell)
+						print("      Line in direction %s blocked by %s at %s (added blocker cell, stopping)" % [direction, blocking_unit.unit_name, cell])
+						blocked = true
+						break
+
+			# This cell is valid and not blocked
+			attackable_cells.append(cell)
+
+	return attackable_cells
+
+
+## Finds the best cell to move to while maintaining optimal attack range.
+## For ranged units, prefers cells at exactly attack_range distance from target.
+## Falls back to getting closer if no cells at optimal range are walkable.
+func _find_optimal_range_cell(from: Vector2, target: Vector2, walkable_cells: Array, game_state: GameState, attack_range: int) -> Vector2:
+	var best_cell = from
+	var current_distance = game_state.get_distance(from, target)
+	var best_score = -999999.0  # Start with very low score
+
+	for cell in walkable_cells:
+		var distance = game_state.get_distance(cell, target)
+		var score = 0.0
+
+		# Scoring system:
+		# 1. Highest priority: cells at exactly attack_range distance
+		if distance == attack_range:
+			score = 1000.0
+		# 2. Medium priority: cells closer to attack_range than current position
+		elif distance < attack_range and distance > current_distance:
+			# Getting closer but not too close
+			score = 500.0 - abs(attack_range - distance) * 10.0
+		# 3. Low priority: any cell that improves our position
+		elif distance < current_distance:
+			score = 100.0 - distance * 10.0
+		# 4. Avoid getting farther away
+		else:
+			score = -abs(distance - attack_range) * 20.0
+
+		if score > best_score:
+			best_score = score
+			best_cell = cell
+
+	return best_cell
+
+
 ## Evaluates threat level around a unit (future feature).
 func _evaluate_threat_level(actor: Unit, game_state: GameState) -> float:
 	var threat := 0.0
@@ -202,6 +391,8 @@ func _should_retreat(actor: Unit, game_state: GameState) -> bool:
 func decide_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 	if not actor or not actor.is_alive():
 		return null
+
+	print("[AI_Intent] %s deciding intent (attack_type=%s)" % [actor.unit_name, EnemyUnit.AttackType.keys()[actor.attack_type]])
 
 	match actor.attack_type:
 		EnemyUnit.AttackType.MELEE:
@@ -240,16 +431,46 @@ func _decide_melee_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 
 ## Creates ranged direct intent targeting nearest player.
 func _decide_ranged_direct_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
+	print("[AI_RangedDirect] %s at %s deciding ranged direct attack..." % [actor.unit_name, actor.cell])
+
+	# Log all player units for debugging
+	print("  All player units:")
+	for player in game_state.player_units:
+		var dist = game_state.get_distance(actor.cell, player.cell)
+		print("    - %s at %s (distance: %d)" % [player.unit_name, player.cell, dist])
+
 	# Find nearest player
 	var nearest_target = game_state.find_nearest_unit(actor.cell, game_state.player_units)
 	if not nearest_target:
+		print("  ❌ No player targets found")
 		return null
 
-	# Check if in range
+	print("  → Selected nearest target: %s at %s" % [nearest_target.unit_name, nearest_target.cell])
+
+	# Check if in range (accounting for diagonal reduction)
 	var distance = game_state.get_distance(actor.cell, nearest_target.cell)
-	if distance > actor.attack_range:
+	var effective_range = actor.attack_range
+
+	# For diagonal attacks, reduce range by 33%
+	var dx = abs(nearest_target.cell.x - actor.cell.x)
+	var dy = abs(nearest_target.cell.y - actor.cell.y)
+	var is_diagonal = (dx == dy and dx > 0)
+
+	if is_diagonal:
+		effective_range = int(actor.attack_range * 0.67)
+		print("  Diagonal attack detected (dx=%d, dy=%d)" % [dx, dy])
+		print("  Range: %d → %d (33%% reduction)" % [actor.attack_range, effective_range])
+	else:
+		print("  Straight attack (dx=%d, dy=%d)" % [dx, dy])
+		print("  Range: %d" % effective_range)
+
+	print("  Distance to target: %d" % distance)
+
+	if distance > effective_range:
+		print("  ❌ Out of range (distance %d > effective range %d)" % [distance, effective_range])
 		return null
 
+	print("  ✅ In range! Creating intent targeting %s" % nearest_target.cell)
 	# Create intent targeting the player's cell
 	return RangedDirectIntent.new(actor, nearest_target.cell, actor.attack_damage)
 
@@ -261,8 +482,8 @@ func _decide_ranged_projectile_intent(actor: EnemyUnit, game_state: GameState) -
 	if not nearest_target:
 		return null
 
-	# Check if in range (straight line distance, not Manhattan)
-	var distance = game_state.get_distance(actor.cell, nearest_target.cell)
+	# Check if in range using diagonal-aware distance (matches validation in RangedProjectileIntent)
+	var distance = game_state.get_diagonal_distance(actor.cell, nearest_target.cell)
 	if distance > actor.attack_range:
 		return null
 

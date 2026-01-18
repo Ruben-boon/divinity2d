@@ -23,3 +23,47 @@ enum AttackType {
 @export var attack_type: AttackType = AttackType.MELEE
 ## Damage dealt by intent attacks (base damage before calculations).
 @export var attack_damage: int = 2
+
+@export_group("Special Abilities")
+## Optional special abilities for this enemy (cooldown-based).
+## Enemies will use these when available, otherwise fall back to basic attack.
+@export var abilities: Array[Ability] = []
+## Max ability slots for organization (doesn't limit array).
+@export var max_ability_slots: int = 2
+
+## Tracks ability cooldowns (ability index -> remaining turns).
+var ability_cooldowns: Dictionary = {}
+
+
+## Initialize ability cooldowns.
+func _ready() -> void:
+	super._ready()
+	_initialize_ability_cooldowns()
+
+
+## Set up cooldown tracking for all abilities.
+func _initialize_ability_cooldowns() -> void:
+	ability_cooldowns.clear()
+	for i in range(abilities.size()):
+		ability_cooldowns[i] = 0
+
+
+## Reduce all ability cooldowns by 1 (call at start of turn).
+func tick_ability_cooldowns() -> void:
+	for ability_index in ability_cooldowns.keys():
+		if ability_cooldowns[ability_index] > 0:
+			ability_cooldowns[ability_index] -= 1
+
+
+## Check if an ability is ready to use.
+func is_ability_ready(ability_index: int) -> bool:
+	if ability_index < 0 or ability_index >= abilities.size():
+		return false
+	return ability_cooldowns.get(ability_index, 0) == 0
+
+
+## Set ability on cooldown after use.
+func set_ability_cooldown(ability_index: int) -> void:
+	if ability_index >= 0 and ability_index < abilities.size():
+		var ability = abilities[ability_index]
+		ability_cooldowns[ability_index] = ability.cooldown_turns

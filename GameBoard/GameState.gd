@@ -52,6 +52,21 @@ func get_distance(from: Vector2, to: Vector2) -> int:
 	return int(abs(to.x - from.x) + abs(to.y - from.y))
 
 
+## Returns distance accounting for diagonal movement.
+## Uses Chebyshev distance for pure diagonals, Manhattan for others.
+## This matches how RangedProjectileIntent validates range.
+func get_diagonal_distance(from: Vector2, to: Vector2) -> int:
+	var dx = abs(to.x - from.x)
+	var dy = abs(to.y - from.y)
+
+	# Pure diagonal - use Chebyshev distance (max of dx, dy)
+	if dx == dy and dx > 0:
+		return int(dx)  # or dy, they're equal
+	else:
+		# Straight or mixed - use Manhattan distance
+		return int(dx + dy)
+
+
 ## Returns all units of a specific team.
 func get_units_by_team(team: Unit.Team) -> Array[Unit]:
 	if team == Unit.Team.PLAYER:

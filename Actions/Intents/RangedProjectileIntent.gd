@@ -23,8 +23,8 @@ var cached_game_state: GameState = null
 ## Constructor for ranged projectile intent.
 func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
 	super(p_caster, p_target_cell, p_damage)
-	# Ranged projectile intents use purple color by default
-	indicator_color = Color(0.6, 0.0, 1.0, 0.6)  # Semi-transparent purple
+	# Ranged projectile intents use pink color by default
+	indicator_color = Color(1.0, 0.4, 0.8, 0.8)  # Semi-transparent pink
 
 	# Lock the target direction - snap to nearest of 8 valid directions
 	var raw_direction = (p_target_cell - p_caster.cell).normalized()
@@ -45,7 +45,19 @@ func is_valid() -> bool:
 		return false
 
 	# Check if target is within attack range
-	var distance = abs(target_cell.x - caster.cell.x) + abs(target_cell.y - caster.cell.y)
+	var dx = abs(target_cell.x - caster.cell.x)
+	var dy = abs(target_cell.y - caster.cell.y)
+	var distance: int
+
+	# For diagonal shots, use Chebyshev distance (max of dx, dy)
+	# Pure diagonal = just count diagonal steps, not Manhattan distance
+	if dx == dy and dx > 0:
+		# Pure diagonal line - distance is the number of diagonal steps
+		distance = dx  # or dy, they're equal
+	else:
+		# Straight line or mixed - use Manhattan distance
+		distance = dx + dy
+
 	return distance > 0 and distance <= caster.attack_range
 
 
@@ -138,11 +150,13 @@ func visualize() -> void:
 	# Get the IntentVisualizer
 	var visualizer = _get_intent_visualizer()
 	if visualizer:
-		# Need to calculate initial path for visualization
-		# We'll do this when game state is available
-		# For now, just show target cell
-		projectile_path = []
-		actual_hit_cell = target_cell
+		# Calculate initial path if we have cached game state
+		if cached_game_state:
+			projectile_path = calculate_projectile_path(cached_game_state)
+		else:
+			# Fallback: show target cell without path (will update when game state is set)
+			projectile_path = []
+			actual_hit_cell = target_cell
 
 		visual_indicator = visualizer.create_projectile_indicator(
 			caster.cell,

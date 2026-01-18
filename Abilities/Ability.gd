@@ -80,6 +80,9 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# Set cooldown
 	current_cooldown = cooldown_turns
 
+	# Play attack animation (face target and animate)
+	await actor.play_attack(target_cell)
+
 	# Get all affected cells
 	var affected_cells = get_affected_cells(target_cell, actor.cell, game_state)
 

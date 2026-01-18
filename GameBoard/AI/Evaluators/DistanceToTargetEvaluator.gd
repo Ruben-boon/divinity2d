@@ -1,5 +1,6 @@
 ## Evaluates MOVE actions based on distance to nearest enemy.
-## Prefers moving closer to enemies (aggressive positioning).
+## For melee units: prefers moving closer.
+## For ranged units: prefers maintaining optimal attack range.
 class_name DistanceToTargetEvaluator
 extends AIEvaluator
 
@@ -27,6 +28,24 @@ func evaluate(action: Dictionary, actor: Unit, context: AIContext) -> float:
 	var move_cell = action.target_cell
 	var distance = context.game_state.get_distance(move_cell, nearest_enemy.cell)
 
-	# Closer = better score
+	# Check if this is a ranged unit
+	var attack_range = actor.get("attack_range")
 	var max_distance = context.game_state.grid.size.x + context.game_state.grid.size.y
-	return inverse_normalize(distance, 0, max_distance)
+
+	if attack_range and attack_range > 1:
+		# Ranged unit: prefer cells at optimal attack range
+		# Score is highest when distance equals attack_range
+		var distance_from_optimal = abs(distance - attack_range)
+
+		# Perfect range gets score of 1.0
+		if distance == attack_range:
+			return 1.0
+		# Close to optimal range gets high score
+		elif distance_from_optimal <= 2:
+			return 0.8 - (distance_from_optimal * 0.2)
+		# Getting closer to optimal range
+		else:
+			return inverse_normalize(distance_from_optimal, 0, max_distance) * 0.5
+	else:
+		# Melee unit: closer = better score
+		return inverse_normalize(distance, 0, max_distance)

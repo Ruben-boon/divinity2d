@@ -329,9 +329,36 @@ func _animate_movement(unit: Unit, from_cell: Vector2, to_cell: Vector2, movemen
 			await unit.walk_finished
 
 		"teleport":
-			# Instant movement with fade effect (future: add particles)
-			unit.position = grid.calculate_map_position(to_cell)
-			# Future: Add teleport VFX
+			# Fade out, instant move, fade in
+			var tween = create_tween()
+			tween.set_parallel(false)
+
+			# Fade out (0.15 seconds)
+			tween.tween_property(unit, "modulate:a", 0.0, 0.15)
+
+			# Wait a tiny bit
+			tween.tween_callback(func():
+				# Instant position change while invisible
+				unit.position = grid.calculate_map_position(to_cell)
+				# Face toward nearby enemies (for Teleport Strike)
+				var adjacent_cells = [
+					to_cell + Vector2.RIGHT,
+					to_cell + Vector2.LEFT,
+					to_cell + Vector2.UP,
+					to_cell + Vector2.DOWN
+				]
+				for adj_cell in adjacent_cells:
+					if _units.has(adj_cell):
+						var target_unit = _units[adj_cell]
+						if target_unit and target_unit.team != unit.team:
+							unit.face_towards(target_unit.cell)
+							break
+			)
+
+			# Fade in (0.15 seconds)
+			tween.tween_property(unit, "modulate:a", 1.0, 0.15)
+
+			await tween.finished
 
 		"charge":
 			# Fast linear movement
@@ -482,8 +509,13 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# All attacks happen via intents - no manual attacks allowed
 	var allow_attack = false
 
-	# Get AI decision (pass combat_system only if attacks allowed)
-	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system if allow_attack else null)
+	# Get AI decision (always pass combat_system for movement decisions, even if attacks are disabled)
+	# The combat_system is needed to check which positions enable attacks
+	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system)
+
+	print("[AI_Action] %s decided action: %s" % [enemy.unit_name, AIController.ActionType.keys()[action.type]])
+	if action.type == AIController.ActionType.MOVE:
+		print("  Move from %s to %s" % [enemy.cell, action.target_cell])
 
 	# Execute action
 	match action.type:
@@ -505,12 +537,22 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 			await get_tree().create_timer(0.3).timeout
 
 	# 4. CREATE NEW INTENT (based on new position)
-	# Build fresh game state after movement
-	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
-	var new_intent = ai_controller.decide_intent(enemy, game_state)
-	if new_intent:
-		print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
-		intent_manager.register_intent(enemy, new_intent)
+	# Only create intent if unit can act next turn (not stunned/frozen)
+	if enemy.can_act():
+		# Build fresh game state after movement
+		game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+		print("[AI] %s at %s - deciding new intent after movement..." % [enemy.unit_name, enemy.cell])
+		var new_intent = ai_controller.decide_intent(enemy, game_state)
+		if new_intent:
+			print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
+			intent_manager.register_intent(enemy, new_intent)
+		else:
+			print("[AI] ", enemy.unit_name, " has no valid intent (no targets in range)")
+	else:
+		# Unit is stunned/frozen - clear any existing intent
+		if intent_manager.has_intent(enemy):
+			intent_manager.cancel_intent(enemy)
+			print("[AI] ", enemy.unit_name, " is stunned - intent cleared")
 
 	# Advance to next turn
 	turn_manager.advance_turn()
@@ -803,8 +845,9 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
 		return
 
-	# Play attack animation facing the target (await to let it complete)
-	await caster.play_attack(target_cell)
+	# NOTE: Attack animation is now handled by DamageEffect, not here
+	# This allows abilities like Teleport Strike to play animation after teleporting
+	# await caster.play_attack(target_cell)
 
 	# Execute ability
 	ability.execute(caster, target_cell, self)

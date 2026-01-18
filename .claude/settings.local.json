@@ -6,7 +6,8 @@
       "Bash(godot:*)",
       "Bash(sips:*)",
       "Bash(identify:*)",
-      "Bash(/Applications/Godot.app/Contents/MacOS/Godot:*)"
+      "Bash(/Applications/Godot.app/Contents/MacOS/Godot:*)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": []

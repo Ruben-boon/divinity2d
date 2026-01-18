@@ -91,7 +91,13 @@ func can_attack(attacker: Unit, defender: Unit, game_state: GameState) -> bool:
 		return false
 
 	# Range check (using EnemyUnit's attack_range)
-	var distance = game_state.get_distance(attacker.cell, defender.cell)
+	# For projectile attacks, use diagonal-aware distance (matches intent validation)
+	var distance: int
+	if attacker.attack_type == EnemyUnit.AttackType.RANGED_PROJECTILE:
+		distance = game_state.get_diagonal_distance(attacker.cell, defender.cell)
+	else:
+		distance = game_state.get_distance(attacker.cell, defender.cell)
+
 	if distance > attacker.attack_range:
 		return false
 
@@ -127,6 +133,14 @@ func has_line_of_sight(attacker: Unit, target: Unit, game_state: GameState) -> b
 				return false  # Line of sight blocked
 
 	return true  # Clear line of sight
+
+
+## Checks if the line between two cells is a diagonal line (45° angle).
+func _is_diagonal_line(from: Vector2, to: Vector2) -> bool:
+	var dx = abs(to.x - from.x)
+	var dy = abs(to.y - from.y)
+	# Diagonal line has equal dx and dy (45° angle)
+	return dx == dy and dx > 0
 
 
 ## Checks if the line between two cells is straight (horizontal/vertical) or diagonal.
