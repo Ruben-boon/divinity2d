@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_bbvre"]
-[ext_resource type="Script" uid="uid://c587u5yqtcsd4" path="res://Abilities/TargetingPatterns/ArcPattern.gd" id="2"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/SwipePattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_esgf8"]
@@ -13,7 +13,7 @@ amount = 3
 can_crit = false
 scales_with_stat = "attack"
 
-[sub_resource type="Resource" id="arc_pattern"]
+[sub_resource type="Resource" id="swipe_pattern"]
 script = ExtResource("2")
 
 [resource]
@@ -22,6 +22,6 @@ ability_name = "Bear Swipe"
 description = "Swipe in front of you, hitting all units in a 3-tile arc. Deals 3 damage."
 action_point_cost = 0
 cooldown_turns = 3
-targeting_pattern = SubResource("arc_pattern")
+targeting_pattern = SubResource("swipe_pattern")
 effects = Array[ExtResource("4")]([SubResource("swipe_damage")])
 ai_priority = 70

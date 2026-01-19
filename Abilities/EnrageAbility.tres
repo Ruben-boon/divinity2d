@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/SelfTargetPattern.gd" id="2"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
+[ext_resource type="Resource" path="res://StatusEffects/EnrageEffect.tres" id="4"]
+
+[sub_resource type="Resource" id="SelfTargetPattern_1"]
+script = ExtResource("2")
+
+[sub_resource type="Resource" id="ApplyStatusEffect_1"]
+script = ExtResource("3")
+status_effect = ExtResource("4")
+duration_override = 3
+
+[resource]
+script = ExtResource("1")
+ability_name = "Enrage"
+description = "Fly into a rage, increasing attack power by 2 for 3 turns."
+action_point_cost = 1
+cooldown_turns = 4
+range = 0
+requires_line_of_sight = false
+targeting_pattern = SubResource("SelfTargetPattern_1")
+effects = Array[Resource]([SubResource("ApplyStatusEffect_1")])
+conditions = Array[Resource]([])
+modifiers = Array[Resource]([])
+ai_priority = 40

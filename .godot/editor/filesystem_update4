@@ -17,3 +17,7 @@ res://Units/spriteframes/bear_spriteframes.tres
 res://GameBoard/terrain_tileset.tres
 res://Units/spriteframes/gnoll_spriteframes.tres
 res://Units/spriteframes/harppon_fish.tres
+res://GameBoard/AIController.gd
+res://Abilities/TargetingPatterns/SwipePattern.gd
+res://GameBoard/GameBoard.gd
+res://Actions/Intents/AbilityIntent.gd

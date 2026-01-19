@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StatusEffect" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://StatusEffects/StatusEffect.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+effect_name = "Enraged"
+description = "Attack increased by 2. Increases damage dealt."
+duration = 3
+is_buff = true
+attack_modifier = 2
+speed_modifier = 0
+movement_modifier = 0
+prevents_action = false
+prevents_movement = false
+damage_per_turn = 0
+heal_per_turn = 0
