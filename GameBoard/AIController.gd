@@ -26,10 +26,19 @@ var unit_memory: Dictionary = {}
 ## Main decision-making function (NEW MODULAR SYSTEM).
 ## Returns an action dictionary for the given enemy unit.
 ## PRIORITY ORDER:
-## 1. Check abilities (sorted by ai_priority)
-## 2. If no abilities available, use normal behavior (attack/move)
+## 1. Check if should move into position for high-priority movement-based ability
+## 2. Check abilities that can be used from current position
+## 3. Fall back to normal behavior (attack/move)
 func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
-	# FIRST: Try to use an ability (if actor is EnemyUnit with abilities)
+	# FIRST: Check if we should move into position for a high-priority ability
+	if actor is EnemyUnit and actor.abilities.size() > 0:
+		var positioning_move = _try_position_for_ability(actor, game_state, walkable_cells, combat_system)
+		if not positioning_move.is_empty():
+			# Move into position for ability usage next turn
+			print("[AI_Positioning] %s moving into position for %s next turn" % [actor.unit_name, positioning_move.ability_name])
+			return positioning_move
+
+	# SECOND: Try to use an ability from current position
 	if actor is EnemyUnit and actor.abilities.size() > 0:
 		var ability_action = _try_use_ability(actor, game_state, combat_system)
 		if not ability_action.is_empty():
@@ -37,7 +46,7 @@ func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, co
 			print("[AI_Priority] %s using ability (priority: %d)" % [actor.unit_name, ability_action.ability.ai_priority])
 			return ability_action
 
-	# SECOND: No abilities available - fall back to normal behavior
+	# THIRD: No abilities available - fall back to normal behavior
 	# Check if unit has ai_behavior property (new modular system)
 	if actor.get("ai_behavior") != null and actor.ai_behavior != null:
 		# Use new modular AI system
@@ -522,6 +531,61 @@ func _decide_ranged_projectile_intent(actor: EnemyUnit, game_state: GameState) -
 # ENEMY ABILITY SYSTEM
 # ==============================================================================
 
+## Checks if the AI should move into position for a high-priority ability next turn.
+## Returns a MOVE action dict if positioning is beneficial, otherwise empty dict.
+## This implements the 2-turn setup: Turn 1 = Move into position, Turn 2 = Use ability
+func _try_position_for_ability(enemy: EnemyUnit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem) -> Dictionary:
+	# Sort abilities by priority
+	var sorted_abilities = []
+	for i in range(enemy.abilities.size()):
+		sorted_abilities.append({"index": i, "ability": enemy.abilities[i]})
+	sorted_abilities.sort_custom(func(a, b): return a.ability.ai_priority > b.ability.ai_priority)
+
+	# Check the highest priority ability that requires movement
+	for entry in sorted_abilities:
+		var i = entry.index
+		var ability = entry.ability
+
+		# Skip if on cooldown
+		if not enemy.is_ability_ready(i):
+			continue
+
+		# Skip if ability can't be used
+		if not ability.can_use(enemy, game_state):
+			continue
+
+		# Get valid targets (positions to move to for movement-based abilities)
+		var valid_targets = ability.targeting_pattern.get_valid_targets(
+			enemy.cell, enemy, game_state, ability.range
+		)
+
+		if valid_targets.is_empty():
+			continue
+
+		# Find best target
+		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
+		var target_cell = result.target_cell
+		var needs_movement = (target_cell != enemy.cell)
+
+		# If this high-priority ability needs movement, move into position NOW
+		if needs_movement:
+			print("[AI_Positioning] Found high-priority ability requiring movement:")
+			print("  Ability: %s (priority: %d)" % [ability.ability_name, ability.ai_priority])
+			print("  Current position: %s" % enemy.cell)
+			print("  Target position: %s" % target_cell)
+
+			# Return a MOVE action to the target position
+			return {
+				"type": ActionType.MOVE,
+				"target_cell": target_cell,
+				"target_unit": null,
+				"ability_name": ability.ability_name  # For logging
+			}
+
+	# No high-priority positioning needed
+	return {}
+
+
 ## Evaluates all available abilities and returns best ability action, or empty dict.
 ## Abilities are prioritized by ai_priority, cooldown status, and target availability.
 func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: CombatSystem) -> Dictionary:
@@ -575,12 +639,20 @@ func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: Co
 		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
 		print("    Best target: %s (score: %.1f)" % [result.target_cell, result.score])
 
-		# FIRST VALID ABILITY WINS (priority-based, not score-based)
-		# Ability.execute() will handle movement automatically if needed
+		# Check if this ability requires movement
 		var target_cell = result.target_cell
 		var needs_movement = (target_cell != enemy.cell)
 
-		print("    ✅ USING THIS ABILITY (first valid by priority)")
+		# DESIGN RULE: Movement-based abilities should always be telegraphed as intents
+		# This gives players time to react (Into the Breach style)
+		# Only self-buffs and abilities from current position execute immediately
+		if needs_movement:
+			print("    ⏭️ SKIPPING immediate execution - ability requires movement (will telegraph as intent)")
+			print("       This gives players a turn to react (Into the Breach style)")
+			continue  # Try next ability in priority order
+
+		# FIRST VALID NON-MOVEMENT ABILITY WINS (priority-based, not score-based)
+		print("    ✅ USING THIS ABILITY immediately (no movement required)")
 		print("[AI_Ability] %s uses %s on %s (score: %.1f, needs_movement: %s)" % [
 			enemy.unit_name, ability.ability_name, target_cell, result.score, needs_movement
 		])
@@ -680,6 +752,7 @@ func _score_ability_target(ability: Ability, enemy: EnemyUnit, target_cell: Vect
 ## Tries to create an ability intent for next turn.
 ## Returns AbilityIntent if an ability will be ready, otherwise null.
 func _try_create_ability_intent(enemy: EnemyUnit, game_state: GameState, game_board, combat_system: CombatSystem) -> Intent:
+	print("[_try_create_ability_intent] Evaluating abilities for %s intent" % enemy.unit_name)
 	var best_ability = null
 	var best_ability_index = -1
 	var best_target = null
@@ -688,14 +761,17 @@ func _try_create_ability_intent(enemy: EnemyUnit, game_state: GameState, game_bo
 	# Evaluate each ability
 	for i in range(enemy.abilities.size()):
 		var ability = enemy.abilities[i]
+		print("  [%d] %s (cooldown_next_turn: %d)" % [i, ability.ability_name, enemy.ability_cooldowns.get(i, 0) - 1])
 
 		# Check if ability will be ready NEXT turn
 		var cooldown_next_turn = enemy.ability_cooldowns.get(i, 0) - 1
 		if cooldown_next_turn > 0:
+			print("    ❌ Still on cooldown next turn")
 			continue  # Still on cooldown next turn
 
 		# Check if ability can be used
 		if not ability.can_use(enemy, game_state):
+			print("    ❌ Cannot use (conditions not met)")
 			continue
 
 		# Get valid targets for this ability
@@ -703,7 +779,9 @@ func _try_create_ability_intent(enemy: EnemyUnit, game_state: GameState, game_bo
 			enemy.cell, enemy, game_state, ability.range
 		)
 
+		print("    Valid targets: %d" % valid_targets.size())
 		if valid_targets.is_empty():
+			print("    ❌ No valid targets")
 			continue
 
 		# Check if this ability requires movement to execute

@@ -199,11 +199,22 @@ func visualize() -> void:
 		target_cell, caster.cell, temp_game_state
 	)
 
+	# For movement-based abilities (Into the Breach style):
+	# Also show the position the enemy will move to
+	var cells_to_visualize = affected_cells.duplicate()
+	var is_movement_ability = (target_cell != caster.cell)
+
+	if is_movement_ability and target_cell not in cells_to_visualize:
+		# Add the movement destination as a cell to visualize
+		cells_to_visualize.append(target_cell)
+		if OS.is_debug_build():
+			print("[AbilityIntent] Adding movement position %s to visualization" % target_cell)
+
 	# Get appropriate danger texture based on ability type
 	var danger_texture = _get_ability_texture()
 
-	# Create indicator for each affected cell
-	for cell in affected_cells:
+	# Create indicator for each cell (affected cells + movement position)
+	for cell in cells_to_visualize:
 		var indicator = Sprite2D.new()
 
 		# Use danger texture
@@ -228,7 +239,8 @@ func visualize() -> void:
 		indicator_sprites.append(indicator)
 
 	if OS.is_debug_build():
-		print("[AbilityIntent] Visualized ", ability.ability_name, " intent - ", affected_cells.size(), " cells affected")
+		var movement_str = " (includes movement position)" if is_movement_ability else ""
+		print("[AbilityIntent] Visualized ", ability.ability_name, " intent - ", cells_to_visualize.size(), " cells total", movement_str)
 
 
 ## Visualizes a self-buff ability as an icon on the unit.
