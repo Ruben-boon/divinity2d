@@ -189,6 +189,29 @@ func play_attack(target_cell: Vector2 = Vector2.INF) -> void:
 		play_idle()
 
 
+## Plays a flash animation for self-buff abilities.
+## Flashes the sprite with a color to indicate buff activation.
+func play_buff_flash(flash_color: Color = Color(0.2, 0.8, 0.2, 0.8)) -> void:
+	if not _sprite:
+		return
+
+	var original_modulate = _sprite.modulate
+	var flash_duration = 0.15  # Duration of each flash
+	var num_flashes = 3
+
+	for i in range(num_flashes):
+		# Flash to buff color
+		_sprite.modulate = flash_color
+		await get_tree().create_timer(flash_duration).timeout
+
+		# Flash back to original
+		_sprite.modulate = original_modulate
+		await get_tree().create_timer(flash_duration).timeout
+
+	# Ensure we end on original color
+	_sprite.modulate = original_modulate
+
+
 ## Faces the unit towards a target cell.
 ## Flips sprite horizontally if target is to the left.
 func face_towards(target_cell: Vector2) -> void:

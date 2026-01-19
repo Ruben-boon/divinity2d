@@ -92,7 +92,10 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# EnemyUnit cooldowns are set in GameBoard._execute_ai_turn()
 
 	# Play attack animation (face target and animate)
-	await actor.play_attack(target_cell)
+	# Skip attack animation for self-buffs - they use flash animation in AbilityIntent.execute()
+	var is_self_buff = (range == 0 and not _has_damage_effect())
+	if not is_self_buff:
+		await actor.play_attack(target_cell)
 
 	# Get all affected cells
 	var affected_cells = get_affected_cells(target_cell, actor.cell, game_state)
@@ -120,6 +123,14 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 func tick_cooldown() -> void:
 	if current_cooldown > 0:
 		current_cooldown -= 1
+
+
+## Helper to check if ability has any damage effects.
+func _has_damage_effect() -> bool:
+	for effect in effects:
+		if effect is DamageEffect:
+			return true
+	return false
 
 
 ## Returns preview information for UI/tooltips.

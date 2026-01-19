@@ -12,8 +12,9 @@ var ability_index: int
 ## Reference to the game board for ability execution.
 var game_board: Node
 
-## Indicator sprites for visualization (multiple for AoE).
-var indicator_sprites: Array[Sprite2D] = []
+## Indicator sprites/nodes for visualization (multiple for AoE).
+## Changed from Array[Sprite2D] to Array[Node2D] to support self-buff icon containers.
+var indicator_sprites: Array[Node2D] = []
 
 
 ## Constructor.
@@ -112,6 +113,11 @@ func execute(game_state: GameState):
 	if OS.is_debug_build():
 		print("[AbilityIntent] ", caster.unit_name, " executes ability: ", ability.ability_name)
 
+	# For self-buffs, play flash animation instead of attack animation
+	if _is_self_buff():
+		if caster.has_method("play_buff_flash"):
+			await caster.play_buff_flash()
+
 	# Execute the ability through the ability system
 	await ability.execute(caster, target_cell, game_board)
 
@@ -150,11 +156,30 @@ func is_valid() -> bool:
 	return ability.can_use(caster, temp_game_state)
 
 
+## Checks if this is a self-buff ability (range 0, no damage).
+func _is_self_buff() -> bool:
+	if ability.range != 0:
+		return false
+
+	# Check if it has any damage effects
+	for effect in ability.effects:
+		if effect is DamageEffect:
+			return false
+
+	return true
+
+
 ## Visualizes the ability intent on the game board.
 ## Shows ALL affected cells for AoE abilities.
+## For self-buffs, shows an icon on the unit instead of a tile indicator.
 func visualize() -> void:
 	if not indicator_sprites.is_empty():
 		hide()  # Clean up old sprites
+
+	# Check if this is a self-buff ability
+	if _is_self_buff():
+		_visualize_self_buff()
+		return
 
 	# Get all cells that will be affected
 	var temp_game_state = GameState.new(
@@ -199,12 +224,147 @@ func visualize() -> void:
 		print("[AbilityIntent] Visualized ", ability.ability_name, " intent - ", affected_cells.size(), " cells affected")
 
 
+## Visualizes a self-buff ability as an icon on the unit.
+func _visualize_self_buff() -> void:
+	# Create container for the icon and hover detection
+	var container = Node2D.new()
+	container.name = "SelfBuffIndicator_" + ability.ability_name
+
+	# Position at caster's location
+	var map_position = game_board.grid.calculate_map_position(caster.cell)
+	container.position = map_position
+
+	# Add metadata for tooltip
+	container.set_meta("intent", self)
+	container.set_meta("target_cell", caster.cell)
+	container.set_meta("ability_name", ability.ability_name)  # For debugging
+
+	# Create icon sprite
+	var icon = Sprite2D.new()
+	icon.texture = load("res://UI Elements/Icons/Icon_08.png")
+	icon.centered = true
+	icon.z_index = 15  # Above units
+
+	# Rotate 90 degrees to point upward (icon points left by default)
+	icon.rotation_degrees = 90
+
+	# Position above the unit (offset upward)
+	icon.position = Vector2(0, -game_board.grid.cell_size.y * 0.4)
+
+	# Scale to appropriate size
+	if icon.texture:
+		var texture_size = icon.texture.get_size()
+		var desired_size = game_board.grid.cell_size.x * 0.5  # 50% of cell size
+		var scale_factor = desired_size / max(texture_size.x, texture_size.y)
+		icon.scale = Vector2(scale_factor, scale_factor)
+
+	container.add_child(icon)
+
+	# Add Area2D for mouse detection - cover the WHOLE TILE
+	var area = Area2D.new()
+	area.input_pickable = true
+	area.monitorable = false
+	area.monitoring = false
+
+	var collision = CollisionShape2D.new()
+	var shape = RectangleShape2D.new()
+	# Make hitbox cover the entire tile
+	shape.size = game_board.grid.cell_size
+	collision.shape = shape
+	# No position offset - centered on the container (which is at the tile position)
+
+	area.add_child(collision)
+	container.add_child(area)
+
+	# Connect mouse signals for tooltip
+	area.mouse_entered.connect(_on_self_buff_icon_mouse_entered.bind(container))
+	area.mouse_exited.connect(_on_self_buff_icon_mouse_exited)
+
+	# Add to game board
+	game_board.add_child(container)
+
+	# Add to tracking array
+	indicator_sprites.append(container)
+
+	if OS.is_debug_build():
+		print("[AbilityIntent] Visualized self-buff ", ability.ability_name, " as icon on unit")
+
+
+## Called when mouse enters a self-buff icon.
+func _on_self_buff_icon_mouse_entered(container: Node2D) -> void:
+	if not is_instance_valid(container):
+		if OS.is_debug_build():
+			print("[AbilityIntent] ⚠️ Mouse entered INVALID container (already deleted)")
+		return
+
+	if not container.has_meta("intent"):
+		if OS.is_debug_build():
+			print("[AbilityIntent] ⚠️ Container missing intent metadata")
+		return
+
+	var ability_name = container.get_meta("ability_name") if container.has_meta("ability_name") else "Unknown"
+	var intent_obj = container.get_meta("intent")
+
+	# Find the IntentTooltip
+	var tooltip = game_board.get_node_or_null("/root/Main/IntentTooltip")
+	if tooltip and tooltip.has_method("show_intent"):
+		tooltip.show_intent(intent_obj)
+
+	if OS.is_debug_build():
+		print("[AbilityIntent] Mouse entered self-buff icon for: ", ability_name)
+
+
+## Called when mouse exits a self-buff icon.
+func _on_self_buff_icon_mouse_exited() -> void:
+	# Find the IntentTooltip
+	var tooltip = game_board.get_node_or_null("/root/Main/IntentTooltip")
+	if tooltip and tooltip.has_method("hide_tooltip"):
+		tooltip.hide_tooltip()
+
+	if OS.is_debug_build():
+		print("[AbilityIntent] Mouse exited self-buff icon")
+
+
 ## Hides the visual indicators.
 func hide() -> void:
+	if OS.is_debug_build():
+		print("[AbilityIntent] Hiding ", indicator_sprites.size(), " indicators")
+
+	# Hide tooltip if it's currently showing for this intent
+	if game_board:
+		var tooltip = game_board.get_node_or_null("/root/Main/IntentTooltip")
+		if tooltip and tooltip.has_method("hide_tooltip"):
+			tooltip.hide_tooltip()
+
+	# Clean up all visual indicators
 	for indicator in indicator_sprites:
-		if indicator:
+		if indicator and is_instance_valid(indicator):
+			# Disconnect all signal connections before deletion
+			for child in indicator.get_children():
+				if child is Area2D:
+					# Disconnect mouse signals
+					if child.mouse_entered.is_connected(_on_self_buff_icon_mouse_entered):
+						child.mouse_entered.disconnect(_on_self_buff_icon_mouse_entered)
+					if child.mouse_exited.is_connected(_on_self_buff_icon_mouse_exited):
+						child.mouse_exited.disconnect(_on_self_buff_icon_mouse_exited)
+
+					# Disable Area2D to prevent mouse events before deletion
+					child.input_pickable = false
+					child.monitoring = false
+					child.monitorable = false
+
+			# Make invisible immediately
+			indicator.visible = false
+
+			# Remove from scene immediately
+			if indicator.get_parent():
+				indicator.get_parent().remove_child(indicator)
 			indicator.queue_free()
+
 	indicator_sprites.clear()
+
+	if OS.is_debug_build():
+		print("[AbilityIntent] ✅ All indicators hidden and cleaned up")
 
 
 ## Returns preview info including ability details.

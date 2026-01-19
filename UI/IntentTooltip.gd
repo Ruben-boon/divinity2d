@@ -35,21 +35,40 @@ func show_intent(intent: Intent) -> void:
 
 	var info = intent.get_preview_info()
 
-	# Set attack type
-	if info.has("type"):
-		attack_type_label.text = info["type"] + " Attack"
-	else:
-		attack_type_label.text = "Attack"
+	# Check if this is an ability intent
+	if info.has("is_ability") and info["is_ability"]:
+		# Show ability-specific information
+		attack_type_label.text = info.get("ability_name", "Ability")
 
-	# Set damage
-	damage_label.text = "Damage: " + str(info["damage"])
+		# For self-buffs with no damage, show description instead
+		if info.get("damage", 0) == 0:
+			damage_label.text = info.get("description", "Self-buff ability")
+		else:
+			damage_label.text = "Damage: " + str(info["damage"])
 
-	# Check for effects (for future use)
-	if info.has("effects") and not info["effects"].is_empty():
-		effects_label.text = "Effects: " + ", ".join(info["effects"])
-		effects_label.visible = true
+		# Check for effects
+		if info.has("effects") and not info["effects"].is_empty():
+			effects_label.text = "Effects: " + ", ".join(info["effects"])
+			effects_label.visible = true
+		else:
+			effects_label.visible = false
 	else:
-		effects_label.visible = false
+		# Standard attack display
+		# Set attack type
+		if info.has("type"):
+			attack_type_label.text = info["type"] + " Attack"
+		else:
+			attack_type_label.text = "Attack"
+
+		# Set damage
+		damage_label.text = "Damage: " + str(info["damage"])
+
+		# Check for effects (for future use)
+		if info.has("effects") and not info["effects"].is_empty():
+			effects_label.text = "Effects: " + ", ".join(info["effects"])
+			effects_label.visible = true
+		else:
+			effects_label.visible = false
 
 	visible = true
 

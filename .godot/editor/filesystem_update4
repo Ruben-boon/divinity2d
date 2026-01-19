@@ -22,3 +22,5 @@ res://GameBoard/GameBoard.gd
 res://GameBoard/AIController.gd
 res://Actions/Intents/AbilityIntent.gd
 res://GameBoard/IntentManager.gd
+res://UI/IntentTooltip.gd
+res://Units/Unit.gd
