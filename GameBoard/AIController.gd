@@ -24,8 +24,10 @@ var unit_memory: Dictionary = {}
 
 
 ## Main decision-making function (NEW MODULAR SYSTEM).
-## Returns an action dictionary for the given enemy unit.
+## Returns a MOVEMENT action dictionary for the given enemy unit.
+## NOTE: Abilities are handled separately in GameBoard after movement.
 func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
+	# Decide movement only - abilities are checked separately after moving
 	# Check if unit has ai_behavior property (new modular system)
 	if actor.get("ai_behavior") != null and actor.ai_behavior != null:
 		# Use new modular AI system
@@ -388,12 +390,20 @@ func _should_retreat(actor: Unit, game_state: GameState) -> bool:
 ## Decides what intent to show for this enemy unit.
 ## Called AFTER the enemy moves, shows intent for their NEXT turn.
 ## Returns an Intent object or null if no valid intent.
-func decide_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
+func decide_intent(actor: EnemyUnit, game_state: GameState, game_board = null, combat_system: CombatSystem = null) -> Intent:
 	if not actor or not actor.is_alive():
 		return null
 
 	print("[AI_Intent] %s deciding intent (attack_type=%s)" % [actor.unit_name, EnemyUnit.AttackType.keys()[actor.attack_type]])
 
+	# FIRST: Check if enemy has a special ability ready to use next turn
+	if actor.abilities.size() > 0 and game_board:
+		var ability_intent = _try_create_ability_intent(actor, game_state, game_board, combat_system)
+		if ability_intent:
+			print("[AI_Intent] Creating ability intent: %s" % ability_intent.ability.ability_name)
+			return ability_intent
+
+	# SECOND: Fall back to basic attack intent
 	match actor.attack_type:
 		EnemyUnit.AttackType.MELEE:
 			return _decide_melee_intent(actor, game_state)
@@ -496,3 +506,189 @@ func _decide_ranged_projectile_intent(actor: EnemyUnit, game_state: GameState) -
 	intent.projectile_path = intent.calculate_projectile_path(game_state)
 
 	return intent
+
+
+# ==============================================================================
+# ENEMY ABILITY SYSTEM
+# ==============================================================================
+
+## Evaluates all available abilities and returns best ability action, or empty dict.
+## Abilities are prioritized by ai_priority, cooldown status, and target availability.
+func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: CombatSystem) -> Dictionary:
+	var best_ability = null
+	var best_ability_index = -1
+	var best_target = null
+	var best_score = -999999.0
+
+	# Evaluate each ability
+	for i in range(enemy.abilities.size()):
+		var ability = enemy.abilities[i]
+
+		# Skip if on cooldown
+		if not enemy.is_ability_ready(i):
+			continue
+
+		# Skip if ability can't be used
+		if not ability.can_use(enemy, game_state):
+			continue
+
+		# Get valid targets for this ability
+		var valid_targets = ability.targeting_pattern.get_valid_targets(
+			enemy.cell, enemy, game_state, ability.range
+		)
+
+		if valid_targets.is_empty():
+			continue
+
+		# Evaluate this ability + find best target
+		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
+
+		if result.score > best_score:
+			best_score = result.score
+			best_ability = ability
+			best_ability_index = i
+			best_target = result.target_cell
+
+	# If found a good ability to use, return ability action
+	if best_ability and best_target != null:
+		print("[AI_Ability] %s uses %s on %s (score: %.1f)" % [
+			enemy.unit_name, best_ability.ability_name, best_target, best_score
+		])
+
+		return {
+			"type": "ABILITY",
+			"ability": best_ability,
+			"ability_index": best_ability_index,
+			"target_cell": best_target
+		}
+
+	# No usable abilities - return empty dictionary
+	return {}
+
+
+## Evaluates an ability and finds the best target cell.
+## Returns {score: float, target_cell: Vector2}
+func _evaluate_ability(ability: Ability, enemy: EnemyUnit, valid_targets: Array[Vector2], game_state: GameState, combat_system: CombatSystem) -> Dictionary:
+	var best_target = null
+	var best_score = -999999.0
+
+	# Try each valid target
+	for target_cell in valid_targets:
+		var score = _score_ability_target(ability, enemy, target_cell, game_state, combat_system)
+
+		if score > best_score:
+			best_score = score
+			best_target = target_cell
+
+	return {
+		"score": best_score,
+		"target_cell": best_target
+	}
+
+
+## Scores a specific ability + target combination.
+## Higher score = better choice for AI.
+func _score_ability_target(ability: Ability, enemy: EnemyUnit, target_cell: Vector2, game_state: GameState, combat_system: CombatSystem) -> float:
+	var score = 0.0
+
+	# Base score from ability's ai_priority (0-100)
+	score += ability.ai_priority
+
+	# Get all affected cells
+	var affected_cells = ability.targeting_pattern.get_affected_cells(
+		target_cell, enemy.cell, game_state
+	)
+
+	# Count affected units
+	var player_units_hit = 0
+	var ally_units_hit = 0
+	var total_damage_potential = 0
+
+	for cell in affected_cells:
+		var unit_at_cell = game_state.get_unit_at(cell)
+		if unit_at_cell and unit_at_cell.is_alive():
+			if unit_at_cell.team == Unit.Team.PLAYER:
+				player_units_hit += 1
+				# Estimate damage from effects
+				for effect in ability.effects:
+					if effect is DamageEffect:
+						total_damage_potential += effect.amount
+			elif unit_at_cell.team == Unit.Team.ENEMY:
+				ally_units_hit += 1
+
+	# Reward hitting multiple players
+	score += player_units_hit * 15.0
+
+	# Reward high damage potential
+	score += total_damage_potential * 5.0
+
+	# Penalize hitting allies (unless it's a healing/buff ability)
+	var is_beneficial = false
+	for effect in ability.effects:
+		if effect is HealEffect or effect is ApplyStatusEffect:
+			var status_effect = effect.status_effect if effect is ApplyStatusEffect else null
+			if status_effect and status_effect.is_buff:
+				is_beneficial = true
+				break
+
+	if not is_beneficial:
+		score -= ally_units_hit * 20.0
+	else:
+		# For beneficial abilities, prefer hitting low HP allies
+		score += ally_units_hit * 25.0
+
+	# Prefer closer targets (slight bonus)
+	var distance = abs(target_cell.x - enemy.cell.x) + abs(target_cell.y - enemy.cell.y)
+	score -= distance * 2.0
+
+	return score
+
+
+## Tries to create an ability intent for next turn.
+## Returns AbilityIntent if an ability will be ready, otherwise null.
+func _try_create_ability_intent(enemy: EnemyUnit, game_state: GameState, game_board, combat_system: CombatSystem) -> Intent:
+	var best_ability = null
+	var best_ability_index = -1
+	var best_target = null
+	var best_score = -999999.0
+
+	# Evaluate each ability
+	for i in range(enemy.abilities.size()):
+		var ability = enemy.abilities[i]
+
+		# Check if ability will be ready NEXT turn
+		var cooldown_next_turn = enemy.ability_cooldowns.get(i, 0) - 1
+		if cooldown_next_turn > 0:
+			continue  # Still on cooldown next turn
+
+		# Check if ability can be used
+		if not ability.can_use(enemy, game_state):
+			continue
+
+		# Get valid targets for this ability
+		var valid_targets = ability.targeting_pattern.get_valid_targets(
+			enemy.cell, enemy, game_state, ability.range
+		)
+
+		if valid_targets.is_empty():
+			continue
+
+		# Evaluate this ability + find best target
+		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
+
+		if result.score > best_score:
+			best_score = result.score
+			best_ability = ability
+			best_ability_index = i
+			best_target = result.target_cell
+
+	# If found a good ability to use next turn, create intent
+	if best_ability and best_target != null:
+		print("[AI_AbilityIntent] %s will use %s next turn on %s (score: %.1f)" % [
+			enemy.unit_name, best_ability.ability_name, best_target, best_score
+		])
+
+		return AbilityIntent.new(enemy, best_ability, best_ability_index, best_target, game_board)
+
+	# No usable abilities next turn
+	return null

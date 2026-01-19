@@ -1,4 +1,4 @@
-[gd_scene load_steps=36 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=39 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
@@ -29,9 +29,11 @@
 [ext_resource type="Resource" uid="uid://lqmf4cylb7" path="res://Abilities/Examples/Fireball.tres" id="24_gb15f"]
 [ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
 [ext_resource type="Resource" uid="uid://cgcuheiejhi5m" path="res://Abilities/Cat/DashStrike.tres" id="25_sph85"]
-[ext_resource type="Texture2D" uid="uid://csiyqenff3djq" path="res://UI Elements/Human Avatars/Avatars_15.png" id="29_gb15f"]
+[ext_resource type="Resource" uid="uid://b8h5k2nar4t7e" path="res://Abilities/Enemies/Bear/EnragedStance.tres" id="29_ny7u2"]
 [ext_resource type="Texture2D" uid="uid://brmqv2ji4fufa" path="res://Units/Enemy Avatars/Enemy Avatars_14.png" id="29_o7g6l"]
 [ext_resource type="Texture2D" uid="uid://dxy2pd0sk247v" path="res://UI Elements/Background/sword_yellow_bg.png" id="30_sph85"]
+[ext_resource type="Resource" uid="uid://b3g8n7x4p2q1c" path="res://Abilities/Enemies/Bear/BearSwipe.tres" id="30_x3yn0"]
+[ext_resource type="Resource" uid="uid://c5iam2k8r7t3d" path="res://Abilities/Enemies/Bear/StunningRoar.tres" id="31_1w2xm"]
 [ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="31_vi5kq"]
 [ext_resource type="Script" uid="uid://c3wxr6ajakeey" path="res://Main.gd" id="main_script"]
 [ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
@@ -103,15 +105,17 @@ portrait = ExtResource("25_5mvff")
 info_background = ExtResource("21_gb15f")
 sprite_frames = ExtResource("18_hhcpw")
 
-[node name="E_Melee" parent="GameBoard" instance=ExtResource("10_unit")]
+[node name="E_Bear" parent="GameBoard" instance=ExtResource("10_unit")]
 position = Vector2(625, 2032)
 script = ExtResource("12_enemyunit")
 ai_behavior = null
 attack_range = 1
 attack_type = 0
 attack_damage = 2
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("29_ny7u2"), ExtResource("30_x3yn0"), ExtResource("31_1w2xm")])
+max_ability_slots = 2
 team = 1
-unit_name = "E_melee"
+unit_name = "Bear"
 speed = 4
 max_health = 15
 attack = 2
@@ -119,40 +123,6 @@ move_range = 4
 portrait = ExtResource("29_o7g6l")
 info_background = ExtResource("30_sph85")
 sprite_frames = ExtResource("31_vi5kq")
-
-[node name="E_R_projectile" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(914, 1937)
-script = ExtResource("12_enemyunit")
-ai_behavior = null
-attack_range = 6
-attack_type = 2
-attack_damage = 2
-team = 1
-unit_name = "E_projectile"
-speed = 6
-max_health = 15
-attack = 6
-move_range = 2
-portrait = ExtResource("29_gb15f")
-info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("18_hhcpw")
-
-[node name="E_R_direct" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(694, 1931)
-script = ExtResource("12_enemyunit")
-ai_behavior = null
-attack_range = 6
-attack_type = 1
-attack_damage = 2
-team = 1
-unit_name = "E_R_Direct"
-speed = 8
-max_health = 15
-attack = 2
-move_range = 3
-portrait = ExtResource("29_gb15f")
-info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("18_hhcpw")
 
 [node name="TurnOrderUI" parent="." instance=ExtResource("2_turnui")]
 

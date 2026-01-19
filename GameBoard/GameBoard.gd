@@ -446,6 +446,10 @@ func _on_turn_started(unit: Unit) -> void:
 
 	# Note: Action points are restored by TurnManager (for PlayerUnit only)
 
+	# Tick enemy ability cooldowns
+	if unit is EnemyUnit:
+		unit.tick_ability_cooldowns()
+
 	# Update UI to highlight current unit
 	var turn_order_ui = get_node_or_null("../TurnOrderUI")
 	if turn_order_ui:
@@ -499,50 +503,38 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# 2. CLEAR OLD INTENT (already done by execute_intent, but ensures cleanup)
 	# (IntentManager handles this automatically)
 
-	# 3. EXECUTE ACTION (move/wait only - intents replace attacks)
+	# 3. MOVEMENT PHASE - Enemy moves to better position
 	# Build fresh game state (units may have died from intent execution)
 	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# All attacks happen via intents - no manual attacks allowed
-	var allow_attack = false
-
-	# Get AI decision (always pass combat_system for movement decisions, even if attacks are disabled)
-	# The combat_system is needed to check which positions enable attacks
+	# Get movement decision
 	var action = ai_controller.decide_action(enemy, game_state, walkable_cells, combat_system)
 
-	print("[AI_Action] %s decided action: %s" % [enemy.unit_name, AIController.ActionType.keys()[action.type]])
-	if action.type == AIController.ActionType.MOVE:
+	# Print action type (handle both string "ABILITY" and enum values)
+	var action_type_str = action.type if action.type is String else AIController.ActionType.keys()[action.type]
+	print("[AI_Action] %s decided action: %s" % [enemy.unit_name, action_type_str])
+	if (action.type is int and action.type == AIController.ActionType.MOVE) or (action.type is String and action.type == "MOVE"):
 		print("  Move from %s to %s" % [enemy.cell, action.target_cell])
 
-	# Execute action
-	match action.type:
-		AIController.ActionType.ATTACK:
-			# This should only happen for melee units without intent system
-			if allow_attack and action.target_unit:
-				print("[AI] ", enemy.unit_name, " attacks ", action.target_unit.unit_name)
-				var attack_action = AttackAction.new()
-				attack_action.combat_system = combat_system
-				attack_action.execute(enemy, action.target_unit, self)
-				await get_tree().create_timer(0.5).timeout
+	# Execute movement
+	if action.type == AIController.ActionType.MOVE or (action.type is int and action.type == AIController.ActionType.MOVE):
+		if action.target_cell != enemy.cell:
+			await _execute_move(enemy, action.target_cell, walkable_cells)
+	elif action.type == AIController.ActionType.WAIT or (action.type is int and action.type == AIController.ActionType.WAIT):
+		print("[AI] ", enemy.unit_name, " waits (no movement)")
+		await get_tree().create_timer(0.3).timeout
 
-		AIController.ActionType.MOVE:
-			if action.target_cell != enemy.cell:
-				await _execute_move(enemy, action.target_cell, walkable_cells)
-
-		AIController.ActionType.WAIT:
-			print("[AI] ", enemy.unit_name, " waits")
-			await get_tree().create_timer(0.3).timeout
-
-	# 4. CREATE NEW INTENT (based on new position)
+	# 3b. CREATE NEW INTENT (based on new position after movement)
+	# Abilities are now part of the intent system - they telegraph and execute next turn
 	# Only create intent if unit can act next turn (not stunned/frozen)
 	if enemy.can_act():
 		# Build fresh game state after movement
 		game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 		print("[AI] %s at %s - deciding new intent after movement..." % [enemy.unit_name, enemy.cell])
-		var new_intent = ai_controller.decide_intent(enemy, game_state)
+		var new_intent = ai_controller.decide_intent(enemy, game_state, self, combat_system)
 		if new_intent:
 			print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
 			intent_manager.register_intent(enemy, new_intent)

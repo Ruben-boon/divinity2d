@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://b8h5k2nar4t7e"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_iyatq"]
+[ext_resource type="Script" uid="uid://vine3swsk7u4" path="res://Abilities/TargetingPatterns/SelfTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://cakt5pwlw0kyi" path="res://StatusEffects/DefenseBuffEffect.gd" id="5"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_6gkch"]
+
+[sub_resource type="Resource" id="enraged_buff"]
+script = ExtResource("5")
+effect_name = "Enraged"
+description = "Increased attack power from defensive stance"
+attack_modifier = 2
+
+[sub_resource type="Resource" id="apply_buff_effect"]
+script = ExtResource("3")
+status_effect = SubResource("enraged_buff")
+
+[sub_resource type="Resource" id="self_pattern"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+ability_name = "Enraged Stance"
+description = "Enter an enraged defensive stance, increasing attack by 2 for 3 turns."
+action_point_cost = 0
+cooldown_turns = 5
+range = 0
+targeting_pattern = SubResource("self_pattern")
+effects = Array[ExtResource("4")]([SubResource("apply_buff_effect")])

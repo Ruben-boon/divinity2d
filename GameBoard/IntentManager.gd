@@ -212,13 +212,33 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 	for caster in active_intents.keys():
 		var intent: Intent = active_intents[caster]
 
-		# Only melee intents trigger opportunity attacks
-		if not intent is MeleeIntent:
+		# Check if this is a melee-type intent
+		var is_melee = false
+		if intent is MeleeIntent:
+			is_melee = true
+		elif intent is AbilityIntent:
+			# Melee abilities (range 0-1) also trigger opportunity attacks
+			is_melee = intent.is_melee_ability()
+
+		if not is_melee:
 			continue
 
-		# Check if this intent targets the cell being left
-		if intent.target_cell != from_cell:
-			continue
+		# For regular melee intents, check the single target cell
+		if intent is MeleeIntent:
+			# Check if this intent targets the cell being left
+			if intent.target_cell != from_cell:
+				continue
+		# For melee ability intents, check ALL affected cells (e.g., 3-tile arc)
+		elif intent is AbilityIntent:
+			# Get all cells this ability will affect
+			var game_state = _build_game_state()
+			var affected_cells = intent.ability.targeting_pattern.get_affected_cells(
+				intent.target_cell, caster.cell, game_state
+			)
+
+			# Check if ANY of the affected cells match the cell being left
+			if not affected_cells.has(from_cell):
+				continue
 
 		# Check if intent is still valid and not already executed
 		if not intent.is_valid() or intent.has_been_executed:

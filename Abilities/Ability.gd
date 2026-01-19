@@ -30,13 +30,20 @@ var current_cooldown: int = 0
 
 ## Checks if this ability can be used by the actor in the current game state.
 func can_use(actor: Unit, game_state: GameState) -> bool:
-	# Check if on cooldown
-	if current_cooldown > 0:
-		return false
+	# Check if on cooldown (PlayerUnit uses current_cooldown, EnemyUnit has its own tracking)
+	# For PlayerUnit: check current_cooldown on the ability resource
+	# For EnemyUnit: cooldowns are tracked in EnemyUnit.ability_cooldowns dictionary
+	# So we only check current_cooldown for PlayerUnit here
+	if actor.has_method("can_afford"):  # PlayerUnit
+		if current_cooldown > 0:
+			return false
+	# EnemyUnit cooldowns are checked in AIController before calling can_use()
 
-	# Check if actor has enough action points
-	if not actor.can_afford(action_point_cost):
-		return false
+	# Check if actor has enough action points (only for PlayerUnit)
+	if actor.has_method("can_afford"):
+		if not actor.can_afford(action_point_cost):
+			return false
+	# EnemyUnit doesn't use action points
 
 	# Check custom conditions
 	for condition in conditions:
@@ -74,11 +81,15 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
 		return
 
-	# Pay action point cost
-	actor.spend_action_points(action_point_cost)
+	# Pay action point cost (only for PlayerUnit)
+	if actor.has_method("spend_action_points"):
+		actor.spend_action_points(action_point_cost)
+	# EnemyUnit doesn't use action points
 
-	# Set cooldown
-	current_cooldown = cooldown_turns
+	# Set cooldown (only for PlayerUnit - EnemyUnit cooldowns handled by GameBoard)
+	if actor.has_method("spend_action_points"):  # PlayerUnit
+		current_cooldown = cooldown_turns
+	# EnemyUnit cooldowns are set in GameBoard._execute_ai_turn()
 
 	# Play attack animation (face target and animate)
 	await actor.play_attack(target_cell)

@@ -27,7 +27,7 @@ enum AttackType {
 @export_group("Special Abilities")
 ## Optional special abilities for this enemy (cooldown-based).
 ## Enemies will use these when available, otherwise fall back to basic attack.
-@export var abilities: Array[Ability] = []
+@export var abilities: Array[Ability]
 ## Max ability slots for organization (doesn't limit array).
 @export var max_ability_slots: int = 2
 
@@ -35,9 +35,19 @@ enum AttackType {
 var ability_cooldowns: Dictionary = {}
 
 
+## Initialize properties.
+func _init() -> void:
+	# Initialize abilities array if null
+	if abilities == null:
+		abilities = []
+
+
 ## Initialize ability cooldowns.
 func _ready() -> void:
 	super._ready()
+	# Ensure abilities array exists
+	if abilities == null:
+		abilities = []
 	_initialize_ability_cooldowns()
 
 
