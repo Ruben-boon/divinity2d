@@ -72,6 +72,8 @@ func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: 
 
 
 ## Executes the ability from actor targeting the specified cell.
+## For movement-based abilities (like Swipe), target_cell is where the actor should move to first.
+## For normal abilities, target_cell is just the target to affect.
 func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# Build game state snapshot
 	var game_state = GameState.new(game_board.get_all_units(), game_board.grid, game_board.turn_manager.round_number)
@@ -80,6 +82,45 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	if not can_use(actor, game_state):
 		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
 		return
+
+	# MOVEMENT PHASE: Check if this ability requires movement first
+	# For position-based abilities (SwipePattern), target_cell is where to stand, not what to hit
+	var needs_movement = (target_cell != actor.cell)
+
+	if needs_movement and targeting_pattern:
+		# Check if this targeting pattern returns positions (movement-based)
+		# We detect this by checking if target_cell is in valid_targets (positions to move to)
+		var valid_targets = targeting_pattern.get_valid_targets(actor.cell, actor, game_state, range)
+		var is_movement_based = (target_cell in valid_targets and target_cell != actor.cell)
+
+		if is_movement_based:
+			if OS.is_debug_build():
+				print("[Ability] %s moving from %s to %s before executing %s" % [actor.unit_name, actor.cell, target_cell, ability_name])
+
+			# Get walkable cells
+			var walkable_cells: Array = game_board.get_walkable_cells(actor)
+
+			# Verify target is walkable
+			if target_cell not in walkable_cells:
+				if OS.is_debug_build():
+					print("[Ability] ERROR: Target cell %s not walkable!" % target_cell)
+				EventBus.ability_failed.emit(actor, self, "Target position not reachable")
+				return
+
+			# Execute movement (this updates actor.cell)
+			var move_succeeded = await game_board._execute_move(actor, target_cell, walkable_cells)
+
+			if not move_succeeded:
+				if OS.is_debug_build():
+					print("[Ability] ERROR: Movement failed!")
+				EventBus.ability_failed.emit(actor, self, "Movement blocked")
+				return
+
+			# Rebuild game state after movement
+			game_state = GameState.new(game_board.get_all_units(), game_board.grid, game_board.turn_manager.round_number)
+
+			# Brief pause after movement
+			await game_board.get_tree().create_timer(0.3).timeout
 
 	# Pay action point cost (only for PlayerUnit)
 	if actor.has_method("spend_action_points"):
@@ -95,10 +136,11 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# Skip attack animation for self-buffs - they use flash animation in AbilityIntent.execute()
 	var is_self_buff = (range == 0 and not _has_damage_effect())
 	if not is_self_buff:
-		await actor.play_attack(target_cell)
+		# For movement-based abilities, we've already moved, so attack from current position
+		await actor.play_attack(actor.cell if needs_movement else target_cell)
 
-	# Get all affected cells
-	var affected_cells = get_affected_cells(target_cell, actor.cell, game_state)
+	# Get all affected cells (now using actor's CURRENT position after movement)
+	var affected_cells = get_affected_cells(actor.cell, actor.cell, game_state)
 
 	# Execute all effects on all affected targets
 	var hit_units: Array[Unit] = []

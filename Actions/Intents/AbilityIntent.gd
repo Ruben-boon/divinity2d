@@ -113,29 +113,15 @@ func execute(game_state: GameState):
 	if OS.is_debug_build():
 		print("[AbilityIntent] ", caster.unit_name, " executes ability: ", ability.ability_name)
 
-	# Check if this ability requires movement first
-	var needs_movement = (target_cell != caster.cell)
-	if needs_movement:
-		if OS.is_debug_build():
-			print("[AbilityIntent] Moving %s from %s to %s before executing ability" % [caster.unit_name, caster.cell, target_cell])
-
-		# Get walkable cells for the caster
-		var walkable_cells = game_board.get_walkable_cells(caster)
-
-		# Execute movement through the game board
-		await game_board._execute_move(caster, target_cell, walkable_cells)
-
-		# Brief pause after movement
-		await game_board.get_tree().create_timer(0.3).timeout
-
 	# For self-buffs, play flash animation instead of attack animation
 	if _is_self_buff():
 		if caster.has_method("play_buff_flash"):
 			await caster.play_buff_flash()
 
 	# Execute the ability through the ability system
-	# After movement, caster.cell is updated, so use caster.cell as execution position
-	await ability.execute(caster, caster.cell, game_board)
+	# Ability.execute() now handles movement for movement-based abilities
+	# Pass target_cell as-is (for movement-based abilities, it's the position to move to)
+	await ability.execute(caster, target_cell, game_board)
 
 	# Set cooldown (handled by ability.execute for PlayerUnit, but we need it for EnemyUnit)
 	if caster is EnemyUnit:

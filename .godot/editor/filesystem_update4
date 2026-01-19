@@ -21,3 +21,4 @@ res://GameBoard/AIController.gd
 res://Abilities/TargetingPatterns/SwipePattern.gd
 res://GameBoard/GameBoard.gd
 res://Actions/Intents/AbilityIntent.gd
+res://Abilities/Ability.gd

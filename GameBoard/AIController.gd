@@ -575,19 +575,12 @@ func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: Co
 		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
 		print("    Best target: %s (score: %.1f)" % [result.target_cell, result.score])
 
-		# IMPORTANT: Skip movement-based abilities from immediate execution
-		# Abilities that require movement should be telegraphed as intent first,
-		# then executed next turn. Only self-buff/no-movement abilities execute immediately.
+		# FIRST VALID ABILITY WINS (priority-based, not score-based)
+		# Ability.execute() will handle movement automatically if needed
 		var target_cell = result.target_cell
 		var needs_movement = (target_cell != enemy.cell)
 
-		if needs_movement:
-			print("    ⏭️ SKIPPING immediate execution - ability requires movement (will be used as intent)")
-			continue  # Try next ability in priority order
-
-		# FIRST VALID NON-MOVEMENT ABILITY WINS (priority-based, not score-based)
-		# Return immediately with this ability
-		print("    ✅ USING THIS ABILITY immediately (first valid by priority, no movement)")
+		print("    ✅ USING THIS ABILITY (first valid by priority)")
 		print("[AI_Ability] %s uses %s on %s (score: %.1f, needs_movement: %s)" % [
 			enemy.unit_name, ability.ability_name, target_cell, result.score, needs_movement
 		])

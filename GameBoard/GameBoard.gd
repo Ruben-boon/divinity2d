@@ -522,19 +522,11 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# Execute action based on type
 	# Check for ABILITY action (string type)
 	if action.type is String and action.type == "ABILITY":
-		# ABILITY ACTION: May require movement first, then execute ability
-		# Check if action includes movement (e.g., Swipe moves to position first)
-		if action.has("move_to_cell") and action.move_to_cell != enemy.cell:
-			print("[AI_Ability] %s moving to %s before using %s" % [enemy.unit_name, action.move_to_cell, action.ability.ability_name])
-			await _execute_move(enemy, action.move_to_cell, walkable_cells)
-			# Rebuild game state after movement
-			game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+		# ABILITY ACTION: Ability.execute() now handles movement automatically
+		print("[AI_Ability] %s using %s (target: %s)" % [enemy.unit_name, action.ability.ability_name, action.target_cell])
 
-		# Execute ability from current position
-		# For movement-based abilities (like Swipe), the target_cell is the position to stand at
-		# After movement, enemy.cell is updated, so always use enemy.cell as the ability's execution position
-		print("[AI_Ability] %s using %s from position %s!" % [enemy.unit_name, action.ability.ability_name, enemy.cell])
-		await action.ability.execute(enemy, enemy.cell, self)
+		# Execute ability (will move if needed, then execute from final position)
+		await action.ability.execute(enemy, action.target_cell, self)
 
 		# Set ability on cooldown
 		enemy.set_ability_cooldown(action.ability_index)
