@@ -1,4 +1,4 @@
-[gd_scene load_steps=39 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=42 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
@@ -35,6 +35,10 @@
 [ext_resource type="Resource" uid="uid://b3g8n7x4p2q1c" path="res://Abilities/Enemies/Bear/BearSwipe.tres" id="30_x3yn0"]
 [ext_resource type="Resource" uid="uid://c5iam2k8r7t3d" path="res://Abilities/Enemies/Bear/StunningRoar.tres" id="31_1w2xm"]
 [ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="31_vi5kq"]
+[ext_resource type="Texture2D" uid="uid://dv3g7o28opg84" path="res://Units/Enemy Avatars/Enemy Avatars_10.png" id="35_ny7u2"]
+[ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="36_x3yn0"]
+[ext_resource type="Texture2D" uid="uid://b1cxqix3c6ep8" path="res://Units/Enemy Avatars/Enemy Avatars_03.png" id="37_1w2xm"]
+[ext_resource type="SpriteFrames" uid="uid://c2pg7eojv3gev" path="res://Units/spriteframes/harppon_fish.tres" id="38_gngx1"]
 [ext_resource type="Script" uid="uid://c3wxr6ajakeey" path="res://Main.gd" id="main_script"]
 [ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
 
@@ -49,7 +53,7 @@ texture = ExtResource("1_xrxkg")
 centered = false
 
 [node name="GameCamera" type="Camera2D" parent="."]
-position = Vector2(960, 1440)
+position = Vector2(867, 2536)
 script = ExtResource("1_camera")
 
 [node name="GameBoard" type="Node2D" parent="."]
@@ -58,7 +62,7 @@ grid = ExtResource("4")
 terrain_layer_path = NodePath("TerrainLayer")
 
 [node name="TerrainLayer" parent="GameBoard" instance=ExtResource("terrain_layer")]
-tile_map_data = PackedByteArray("AAAFAAkAAAABAAAAAAAGAAkAAAABAAAAAAAHAAkAAAABAAAAAAAHAAoAAAABAAAAAAAFAAoAAAABAAAAAAAGAAoAAAABAAAAAAAFAAsAAAABAAAAAAAGAAsAAAABAAAAAAAHAAsAAAABAAAAAAAJAAkAAAABAAAAAAADAA4AAAABAAAAAAAEAA4AAAABAAAAAAAFAA4AAAABAAAAAAAFAA8AAAABAAAAAAAEAA8AAAABAAAAAAADAA8AAAABAAAAAAALAA8AAAABAAAAAAALAA4AAAABAAAAAAAMAA4AAAABAAAAAAAMAA8AAAABAAAAAAAPAAwAAAABAAAAAAAPAAsAAAABAAAAAAAQAAwAAAABAAAAAAAQAAsAAAABAAAAAAAKAAUAAAABAAAAAAAJAAUAAAABAAAAAAAIAAUAAAABAAAAAAAIAAQAAAABAAAAAAAJAAQAAAABAAAAAAAKAAQAAAABAAAAAAAMAAUAAAABAAAAAAANAAQAAAABAAAAAAAOAAQAAAABAAAAAAAOAAUAAAABAAAAAAAOAAYAAAABAAAAAAAOAAcAAAABAAAAAAANAAYAAAABAAAAAAAMAAYAAAABAAAAAAANAAUAAAABAAAAAAAAAAgAAAABAAAAAAABAAkAAAABAAAAAAABAAoAAAABAAAAAAAAAAoAAAABAAAAAAAAAAkAAAABAAAAAAAIACYAAAABAAAAAAA=")
+tile_map_data = PackedByteArray("AAAJABwAAAABAAAAAAAKABsAAAABAAAAAAALABsAAAABAAAAAAAJAB0AAAABAAAAAAAJAB4AAAABAAAAAAAKAB8AAAABAAAAAAALACAAAAABAAAAAAALAB8AAAABAAAAAAALAB4AAAABAAAAAAALAB0AAAABAAAAAAALABwAAAABAAAAAAAKABwAAAABAAAAAAAKAB0AAAABAAAAAAAKAB4AAAABAAAAAAAMAB8AAAABAAAAAAANAB8AAAABAAAAAAAOAB8AAAABAAAAAAAPAB8AAAABAAAAAAAQAB8AAAABAAAAAAARAB8AAAABAAAAAAASAB8AAAABAAAAAAATAB8AAAABAAAAAAAUAB8AAAABAAAAAAAUAB4AAAABAAAAAAATAB4AAAABAAAAAAATAB0AAAABAAAAAAAUAB0AAAABAAAAAAASAB0AAAABAAAAAAARAB0AAAABAAAAAAAQAB0AAAABAAAAAAAPAB0AAAABAAAAAAAOAB0AAAABAAAAAAANAB0AAAABAAAAAAAMAB0AAAABAAAAAAAMAB4AAAABAAAAAAANAB4AAAABAAAAAAAOAB4AAAABAAAAAAAPAB4AAAABAAAAAAAQAB4AAAABAAAAAAARAB4AAAABAAAAAAASAB4AAAABAAAAAAAMABwAAAABAAAAAAAMABsAAAABAAAAAAANABwAAAABAAAAAAAOABwAAAABAAAAAAAPABwAAAABAAAAAAAQABwAAAABAAAAAAARABwAAAABAAAAAAASABwAAAABAAAAAAATABwAAAABAAAAAAAUABwAAAABAAAAAAAVABwAAAABAAAAAAAWABwAAAABAAAAAAAWABsAAAABAAAAAAAXABwAAAABAAAAAAAXABsAAAABAAAAAAAXABoAAAABAAAAAAAXABkAAAABAAAAAAAXABgAAAABAAAAAAAWABgAAAABAAAAAAAWABkAAAABAAAAAAAWABoAAAABAAAAAAAVABoAAAABAAAAAAAVABsAAAABAAAAAAAEAB0AAAABAAAAAAAFAB0AAAABAAAAAAAFAB4AAAABAAAAAAAEAB4AAAABAAAAAAADAB4AAAABAAAAAAADAB0AAAABAAAAAAADABwAAAABAAAAAAAEABwAAAABAAAAAAAFABwAAAABAAAAAAAHABYAAAABAAAAAAAHABUAAAABAAAAAAAIABUAAAABAAAAAAAIABYAAAABAAAAAAAKABYAAAABAAAAAAAKABcAAAABAAAAAAALABcAAAABAAAAAAALABYAAAABAAAAAAATACAAAAABAAAAAAATACEAAAABAAAAAAAUACEAAAABAAAAAAAUACAAAAABAAAAAAALABUAAAABAAAAAAAKABUAAAABAAAAAAAMABYAAAABAAAAAAAJABsAAAABAAAAAAA=")
 
 [node name="UnitOverlay" type="TileMapLayer" parent="GameBoard"]
 modulate = Color(1, 1, 1, 0.2901961)
@@ -105,7 +109,7 @@ portrait = ExtResource("25_5mvff")
 info_background = ExtResource("21_gb15f")
 sprite_frames = ExtResource("18_hhcpw")
 
-[node name="E_Bear" parent="GameBoard" instance=ExtResource("10_unit")]
+[node name="E_Melee" parent="GameBoard" instance=ExtResource("10_unit")]
 position = Vector2(625, 2032)
 script = ExtResource("12_enemyunit")
 ai_behavior = null
@@ -123,6 +127,44 @@ move_range = 4
 portrait = ExtResource("29_o7g6l")
 info_background = ExtResource("30_sph85")
 sprite_frames = ExtResource("31_vi5kq")
+
+[node name="E_R_Projectile" parent="GameBoard" instance=ExtResource("10_unit")]
+position = Vector2(528, 2172)
+script = ExtResource("12_enemyunit")
+ai_behavior = null
+attack_range = 4
+attack_type = 2
+attack_damage = 3
+abilities = Array[ExtResource("12_sqvbp")]([])
+max_ability_slots = 2
+team = 1
+unit_name = "Gnoll"
+speed = 4
+max_health = 15
+attack = 2
+move_range = 3
+portrait = ExtResource("35_ny7u2")
+info_background = ExtResource("30_sph85")
+sprite_frames = ExtResource("36_x3yn0")
+
+[node name="E_R_Direct" parent="GameBoard" instance=ExtResource("10_unit")]
+position = Vector2(688, 2103)
+script = ExtResource("12_enemyunit")
+ai_behavior = null
+attack_range = 5
+attack_type = 1
+attack_damage = 2
+abilities = Array[ExtResource("12_sqvbp")]([])
+max_ability_slots = 2
+team = 1
+unit_name = "Shark"
+speed = 9
+max_health = 15
+attack = 2
+move_range = 2
+portrait = ExtResource("37_1w2xm")
+info_background = ExtResource("30_sph85")
+sprite_frames = ExtResource("38_gngx1")
 
 [node name="TurnOrderUI" parent="." instance=ExtResource("2_turnui")]
 

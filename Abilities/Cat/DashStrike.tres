@@ -14,4 +14,3 @@ script = ExtResource("1")
 range = 8
 targeting_pattern = SubResource("targeting_pattern")
 ai_priority = 75
-

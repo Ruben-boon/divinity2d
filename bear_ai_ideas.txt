@@ -1,20 +1,7 @@
-
-The enemies will still have types like we have now, melee, ranged direct and ranged projectile.
-In addition to the type we also have a behvaiour.
-Lastly we have Abilities. 
-These 3 things combined will determine a list of if statements in an order of priority.
-Most of these statements will "return;" ending the turn but some might only do one thing and then continue trough the list.
-Each behavour, ability, or attack to a type should have a priority from 1-100. 1 being going first and 100 last in thelist.
-By selecting a combination of a type, behavour and ability we will get a list of things the unit can do.
-As an example here we have a melee attacker with the behavoiur: Safe Attack, and the abilities Swipe and Enrage selected.
-These should all be sepperate files so we can mix and match if for each enemy ai.
-
-if statement list:
-
-Safety ( Behaviour: Safe attacks )
-Prio 10 ( )
-Am i in danger/ do i need to move out of fire / poison / other dangerous effect?
-if yes, is there a way i can move out and still do an action?
+i belive the "Ai behavour" property has no function for now thats fine lets keep it in for now. 
+The enemy ai still works like it does know but the abilities all have a prioritiy and their conditions will be checked before doing a normal attack. 
+all the logic of the abilities is contained within the abilities so it can be set to different units. 
+Here is what a contained ability logic should look like for these 2 abilities:
 
 Swipe (Ability)
 Prio : 30
@@ -31,15 +18,6 @@ Is off cooldown?
 Check condition can you be buffed?
 If both yes use enrage ( swipe has lower prio so we first check if able to use swipe if not we check if we can use this)
 
-Direct basic attack (Attack type: Melee)
-Priority: 90 
-Make a path from player units up to max movement range of unit casting this.
-Is these cells reachable from the position of the unit casting it?
-If both yes it can attack an enemy target.
-If they can move to a location to setup the attack do it.
+If both not executed go back to the normal attack behaviour. 
 
-Only move 
-Priority:100 ( Attack type: melee)
-Lowest prio if it cannot attack make a path from theplayer unit first to max movement range.
-Keep increasing range by 1 and check if any of the cells match the position of the unit casting this.
-When found plan the movement towards the player unit.
+So for each enemy we select the type ( either melee ranged direct or ranged projectile) and the abilities. this will determine its behaviour since in its ai turn we will first check if it meets conditions to play an ability else go back to the melee/range/rangedirect behaviour wich is also preset.

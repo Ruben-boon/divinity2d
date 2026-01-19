@@ -1,6 +1,7 @@
-[gd_resource type="SpriteFrames" load_steps=22 format=3 uid="uid://cfp8oiaepx3xh"]
+[gd_resource type="SpriteFrames" load_steps=29 format=3 uid="uid://cfp8oiaepx3xh"]
 
 [ext_resource type="Texture2D" uid="uid://c0yu65fm3qkaw" path="res://Units/Warrior/Warrior_Attack1.png" id="1_hlgq2"]
+[ext_resource type="Texture2D" uid="uid://b4oi7flktbe18" path="res://Units/Warrior/Warrior_Guard.png" id="2_5cyp8"]
 [ext_resource type="Texture2D" uid="uid://ds4ikg4o3hw3s" path="res://Units/Warrior/Warrior_Idle.png" id="2_gvn77"]
 [ext_resource type="Texture2D" uid="uid://dftqtbpcrprts" path="res://Units/Warrior/Warrior_Run.png" id="3_5cyp8"]
 
@@ -19,6 +20,30 @@ region = Rect2(384, 0, 192, 192)
 [sub_resource type="AtlasTexture" id="AtlasTexture_40ckg"]
 atlas = ExtResource("1_hlgq2")
 region = Rect2(576, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_8ld4f"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(0, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ubra3"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(192, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4aehh"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(384, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_f38a4"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(576, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4rts1"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(768, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rieca"]
+atlas = ExtResource("2_5cyp8")
+region = Rect2(960, 0, 192, 192)
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6fitd"]
 atlas = ExtResource("2_gvn77")
@@ -93,6 +118,29 @@ animations = [{
 }],
 "loop": false,
 "name": &"attack",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_8ld4f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ubra3")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4aehh")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_f38a4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4rts1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rieca")
+}],
+"loop": false,
+"name": &"defend",
 "speed": 10.0
 }, {
 "frames": [{
