@@ -53,7 +53,8 @@
       "Bash(REFACTORING_LOG.md )",
       "Bash(REFACTORING_SUMMARY.md )",
       "Bash(SPRITE_ANIMATION_SETUP.md )",
-      "Bash(UNIT_REFACTOR_COMPLETE.md)"
+      "Bash(UNIT_REFACTOR_COMPLETE.md)",
+      "Bash(tree:*)"
     ],
     "deny": [],
     "ask": []
