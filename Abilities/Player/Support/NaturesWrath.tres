@@ -24,6 +24,7 @@ script = ExtResource("1")
 ability_name = "Nature's Wrath"
 description = "Channel nature's power to strike any enemy within range, dealing 3 nature damage."
 icon = ExtResource("4_xsvf4")
+tags = Array[String](["ranged", "magical", "nature"])
 action_point_cost = 3
 cooldown_turns = 3
 range = 5

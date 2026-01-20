@@ -445,7 +445,9 @@ func _decide_melee_intent(actor: EnemyUnit, game_state: GameState) -> Intent:
 		var unit_at_cell = game_state.get_unit_at(cell)
 		if unit_at_cell and unit_at_cell.team == Unit.Team.PLAYER:
 			# Found a player adjacent - create melee intent targeting that cell
-			return MeleeIntent.new(actor, cell, actor.attack_damage)
+			# Use effective attack (includes status effects like buffs/debuffs)
+			var damage = actor.get_effective_attack()
+			return MeleeIntent.new(actor, cell, damage)
 
 	# No adjacent targets
 	return null
@@ -494,7 +496,9 @@ func _decide_ranged_direct_intent(actor: EnemyUnit, game_state: GameState) -> In
 
 	print("  ✅ In range! Creating intent targeting %s" % nearest_target.cell)
 	# Create intent targeting the player's cell
-	return RangedDirectIntent.new(actor, nearest_target.cell, actor.attack_damage)
+	# Use effective attack (includes status effects like buffs/debuffs)
+	var damage = actor.get_effective_attack()
+	return RangedDirectIntent.new(actor, nearest_target.cell, damage)
 
 
 ## Creates ranged projectile intent with path calculation.
@@ -511,7 +515,9 @@ func _decide_ranged_projectile_intent(actor: EnemyUnit, game_state: GameState) -
 
 	# Create projectile intent targeting the player's cell
 	# The intent will calculate the actual path and find blocking units
-	var intent = RangedProjectileIntent.new(actor, nearest_target.cell, actor.attack_damage)
+	# Use effective attack (includes status effects like buffs/debuffs)
+	var damage = actor.get_effective_attack()
+	var intent = RangedProjectileIntent.new(actor, nearest_target.cell, damage)
 
 	# Give it the game state for initial path calculation
 	intent.cached_game_state = game_state

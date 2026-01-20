@@ -21,8 +21,8 @@ enum AttackType {
 @export var attack_range: int = 1
 ## Attack type determines intent visualization.
 @export var attack_type: AttackType = AttackType.MELEE
-## Damage dealt by intent attacks (base damage before calculations).
-@export var attack_damage: int = 2
+## NOTE: Damage is now calculated from the base 'attack' stat (inherited from Unit)
+## Intent damage = get_effective_attack() (which includes status effect modifiers)
 
 @export_group("Special Abilities")
 ## Optional special abilities for this enemy (cooldown-based).

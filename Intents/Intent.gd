@@ -69,8 +69,21 @@ func execute(game_state: GameState):
 	else:
 		# Intent hit one or more targets
 		for unit in hit_units:
-			unit.take_damage(damage)
-			EventBus.unit_damaged.emit(unit, damage, caster, "physical")
+			# Roll for critical hit
+			var is_crit = false
+			var final_damage = damage
+
+			if caster.crit_chance > 0:
+				var crit_roll = randi() % 100
+				if crit_roll < caster.crit_chance:
+					is_crit = true
+					# Apply 1.5x crit multiplier
+					final_damage = int(damage * 1.5)
+					if OS.is_debug_build():
+						print("[Intent] CRITICAL HIT! ", damage, " → ", final_damage, " damage")
+
+			unit.take_damage(final_damage, caster, is_crit)
+			EventBus.unit_damaged.emit(unit, final_damage, caster, "physical")
 
 		if OS.is_debug_build():
 			print("[Intent] ", caster.unit_name, " intent hits ", hit_units.size(), " target(s) at ", target_cell)

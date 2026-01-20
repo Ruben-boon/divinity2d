@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://haf3h4xdjh07"]
+[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://b20syro4tgvol"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_8dph6"]
@@ -27,6 +27,7 @@ script = ExtResource("1")
 ability_name = "Push Back"
 description = "Strike an enemy for 2 damage and push them 1 cell away"
 icon = ExtResource("5_fvgnx")
+tags = Array[String](["melee", "physical"])
 cooldown_turns = 1
 targeting_pattern = SubResource("targeting_pattern")
 effects = Array[ExtResource("5")]([SubResource("damage_effect"), SubResource("push_effect")])

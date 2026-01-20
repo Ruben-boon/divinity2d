@@ -22,6 +22,7 @@ script = ExtResource("1")
 ability_name = "Healing Touch"
 description = "Heal an ally for 3 HP."
 icon = ExtResource("4_d3gnq")
+tags = Array[String](["support", "healing"])
 action_point_cost = 3
 cooldown_turns = 2
 range = 5

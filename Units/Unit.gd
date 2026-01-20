@@ -258,8 +258,20 @@ func get_effective_move_range() -> int:
 ## Returns attack including status effect modifiers.
 func get_effective_attack() -> int:
 	var total_attack = attack
+
+	if OS.is_debug_build() and not status_effects.is_empty():
+		print("[Unit] ", unit_name, " calculating effective attack:")
+		print("  Base attack: ", attack)
+
 	for effect in status_effects:
-		total_attack += effect.attack_modifier
+		if effect.attack_modifier != 0:
+			total_attack += effect.attack_modifier
+			if OS.is_debug_build():
+				print("  + ", effect.effect_name, ": ", effect.attack_modifier, " (total: ", total_attack, ")")
+
+	if OS.is_debug_build() and not status_effects.is_empty():
+		print("  → Final effective attack: ", total_attack)
+
 	return max(0, total_attack)
 
 
@@ -318,6 +330,12 @@ func add_status_effect(effect: StatusEffect) -> void:
 	var effect_instance = effect.duplicate()
 	status_effects.append(effect_instance)
 	effect_instance.on_applied(self)
+
+	if OS.is_debug_build():
+		print("[Unit] ", unit_name, " gained status effect: ", effect_instance.effect_name)
+		print("  Duration: ", effect_instance.duration)
+		print("  Attack modifier: ", effect_instance.attack_modifier)
+		print("  Total status effects: ", status_effects.size())
 
 
 ## Removes a status effect by name.

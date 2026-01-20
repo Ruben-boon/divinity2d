@@ -26,6 +26,7 @@ affects_caster = true
 script = ExtResource("1")
 ability_name = "Regeneration Aura"
 description = "Grant Regeneration to all allies in 2-tile radius (heals 1 HP per turn for 3 turns)."
+tags = Array[String](["support", "healing", "aoe"])
 action_point_cost = 6
 cooldown_turns = 5
 range = 0

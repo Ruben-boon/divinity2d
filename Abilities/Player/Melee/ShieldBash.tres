@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=14 format=3 uid="uid://cvw2hq2is30a2"]
+[gd_resource type="Resource" script_class="Ability" load_steps=14 format=3 uid="uid://m44tgvnwv4pw"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_mcfhy"]
@@ -36,6 +36,7 @@ script = ExtResource("1")
 ability_name = "Shield Bash"
 description = "Bash an adjacent enemy with your shield, dealing damage and stunning them for 1 turn."
 icon = ExtResource("6_k2tjg")
+tags = Array[String](["melee", "physical", "control"])
 action_point_cost = 3
 cooldown_turns = 3
 targeting_pattern = SubResource("targeting_pattern")

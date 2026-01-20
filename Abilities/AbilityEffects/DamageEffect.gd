@@ -35,7 +35,8 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 
 	# Apply stat scaling
 	if scales_with_stat == "attack":
-		base_damage += caster.attack
+		# Use effective attack (includes status effects like buffs/debuffs)
+		base_damage += caster.get_effective_attack()
 
 	# Query damage modifiers (relics can modify this!)
 	var modified_damage = ModifierSystem.query_value(
@@ -114,7 +115,8 @@ func get_preview(caster: Unit, target: Unit, game_state: GameState) -> Dictionar
 
 	# Show scaled damage if applicable
 	if scales_with_stat == "attack" and caster:
-		preview["damage"] = amount + caster.attack
+		# Use effective attack (includes status effects)
+		preview["damage"] = amount + caster.get_effective_attack()
 
 	return preview
 

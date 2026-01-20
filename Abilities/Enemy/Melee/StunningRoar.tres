@@ -27,6 +27,7 @@ aoe_radius = 2
 script = ExtResource("1")
 ability_name = "Stunning Roar"
 description = "Let out a deafening roar, stunning all nearby units in a 2-tile radius for 1 turn."
+tags = Array[String](["aoe", "control"])
 action_point_cost = 0
 cooldown_turns = 4
 range = 0

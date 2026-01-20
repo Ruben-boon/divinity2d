@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=9 format=3 uid="uid://d05a6q476l4rw"]
+[gd_resource type="Resource" script_class="Ability" load_steps=9 format=3 uid="uid://nnkcek86foae"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_1ea5g"]
@@ -18,6 +18,7 @@ script = ExtResource("2")
 script = ExtResource("1")
 ability_name = "Piercing Arrow"
 description = "Fire an arrow that pierces through all enemies in a line for 2 damage each."
+tags = Array[String](["ranged", "physical"])
 action_point_cost = 4
 cooldown_turns = 3
 range = 6

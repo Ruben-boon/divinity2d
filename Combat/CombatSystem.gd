@@ -1,76 +1,13 @@
-## Combat system for attack resolution and damage calculation.
-## Handles hit/miss, critical hits, damage formulas, and combat events.
+## Combat system utility functions for range/LOS checking.
+## Actual damage is dealt through Intents (enemies) and Abilities (players).
 class_name CombatSystem
 extends Node
 
-## Result of a combat action.
-class CombatResult:
-	var attacker: Unit
-	var defender: Unit
-	var hit: bool = false
-	var critical: bool = false
-	var damage: int = 0
-	var defender_died: bool = false
-	var was_evaded: bool = false
 
-
-## Executes an attack from attacker to defender.
-## Returns CombatResult with full combat information.
-func execute_attack(attacker: Unit, defender: Unit) -> CombatResult:
-	var result = CombatResult.new()
-	result.attacker = attacker
-	result.defender = defender
-
-	# Emit attack started event
-	EventBus.emit_signal("attack_started", attacker, defender)
-
-	# Play attack animation facing the defender
-	attacker.play_attack(defender.cell)
-
-	# All attacks always hit (no accuracy/evasion system)
-	result.hit = true
-	result.critical = false  # No crit system
-
-	# Calculate damage
-	result.damage = calculate_damage(attacker, defender, result.critical)
-
-	# Apply damage
-	defender.take_damage(result.damage, attacker, result.critical)
-
-	# Check if defender died
-	result.defender_died = not defender.is_alive()
-
-	# Emit events
-	EventBus.emit_signal("attack_hit", attacker, defender, result.damage, result.critical)
-
-	# Print combat log
-	var death_text = " - " + defender.unit_name + " was defeated!" if result.defender_died else ""
-	print("[Combat] ", attacker.unit_name, " attacks ", defender.unit_name,
-		  " for ", result.damage, " damage", death_text)
-
-	return result
-
-
-## Calculates damage dealt.
-## Simplified formula: attacker.attack * 2
-## (No defense, no crits)
-func calculate_damage(attacker: Unit, defender: Unit, is_critical: bool = false) -> int:
-	# Get effective attack (includes status effects)
-	var atk = attacker.get_effective_attack()
-
-	# Simple damage formula
-	var damage = atk * 2
-
-	# Ensure minimum damage
-	damage = max(1, damage)
-
-	return damage
-
-
-## Calculates predicted damage (for UI preview).
-## Simplified - no crits or hit chance.
+## Calculates predicted damage (for AI decision-making).
+## Returns intent damage (attack stat), not ability damage.
 func predict_damage(attacker: Unit, defender: Unit) -> Dictionary:
-	var damage = calculate_damage(attacker, defender, false)
+	var damage = attacker.get_effective_attack()
 
 	return {
 		"damage": damage,

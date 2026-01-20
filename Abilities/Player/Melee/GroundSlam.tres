@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://dkbbebsqu1rfn"]
+[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://f0uhovsmue0e"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_xbltk"]
@@ -25,6 +25,7 @@ script = ExtResource("1")
 ability_name = "Ground Slam"
 description = "Slam the ground, damaging all units in 1 tile radius around you."
 icon = SubResource("Resource_bsyhk")
+tags = Array[String](["melee", "physical", "aoe"])
 action_point_cost = 4
 cooldown_turns = 2
 range = 0

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://b8h5k2nar4t7e"]
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://dojnqpqk23jd5"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_iyatq"]
@@ -25,6 +25,7 @@ script = ExtResource("2")
 script = ExtResource("1")
 ability_name = "Enraged Stance"
 description = "Enter an enraged defensive stance, increasing attack by 2 for 3 turns."
+tags = Array[String](["buff", "self"])
 action_point_cost = 0
 cooldown_turns = 5
 range = 0

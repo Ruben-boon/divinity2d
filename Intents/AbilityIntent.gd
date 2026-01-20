@@ -79,7 +79,11 @@ func _get_ability_texture() -> Texture:
 func _estimate_damage() -> int:
 	for effect in ability.effects:
 		if effect is DamageEffect:
-			return effect.amount
+			var damage = effect.amount
+			# Add stat scaling if applicable
+			if effect.scales_with_stat == "attack" and caster:
+				damage += caster.get_effective_attack()
+			return damage
 	return 0  # No damage (buff/heal/etc)
 
 
@@ -400,36 +404,57 @@ func is_melee_ability() -> bool:
 	return ability and ability.range <= 1
 
 
-## Melee ability intents move with the caster (Into the Breach style).
-## When the caster moves, all intent targets update to maintain relative positions.
+## Intent updates when units are moved (Into the Breach style).
+## - If CASTER moves: Shift target_cell by movement delta (maintains relative position)
+## - If TARGET moves: Shift target_cell by movement delta (intent follows the target)
+## Intent only becomes invalid if target is stunned/incapacitated, not from position changes.
 func on_unit_moved(moved_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> void:
-	# Only melee abilities move with caster
-	if not is_melee_ability():
-		return
+	var movement_delta = to_cell - from_cell
 
-	# Check if the moved unit is the caster
-	if moved_unit != caster:
-		return
+	# Case 1: Caster moved
+	if moved_unit == caster:
+		# For any ability type: shift the target_cell by the movement delta
+		# This maintains the relative positioning between caster and intent
+		var offset = target_cell - from_cell
+		var new_target = to_cell + offset
 
-	# Calculate relative offset from old caster position to target
-	var offset = target_cell - from_cell
-
-	# Update target to maintain same relative position
-	var new_target = to_cell + offset
-
-	if OS.is_debug_build():
-		print("[AbilityIntent] ", caster.unit_name, " moved from ", from_cell, " to ", to_cell)
-		print("[AbilityIntent] Ability intent target updated: ", target_cell, " → ", new_target)
-
-	# Update target cell
-	target_cell = new_target
-
-	# Re-visualize at new position
-	hide()  # Hide old indicators
-	visualize()  # Show new indicators
-
-	# Check if visualization resulted in 0 cells (intent is now invalid)
-	if indicator_sprites.is_empty():
 		if OS.is_debug_build():
-			print("[AbilityIntent] ⚠️ Intent became invalid after movement - no cells to visualize!")
-			print("[AbilityIntent] This can happen when pushed out of attack range")
+			print("[AbilityIntent] ", caster.unit_name, " moved from ", from_cell, " to ", to_cell)
+			print("[AbilityIntent] Intent target shifted: ", target_cell, " → ", new_target)
+
+		target_cell = new_target
+
+		# Re-visualize at new position
+		hide()
+		visualize()
+		return
+
+	# Case 2: Target moved (any ability)
+	# Check if the moved unit was at one of the affected cells BEFORE movement
+	var temp_game_state = GameState.new(
+		game_board.get_all_units(),
+		game_board.grid,
+		game_board.turn_manager.round_number
+	)
+
+	# Get affected cells at the CURRENT target position
+	var affected_cells = ability.targeting_pattern.get_affected_cells(
+		target_cell, caster.cell, temp_game_state
+	)
+
+	# Check if moved_unit was at 'from_cell' and 'from_cell' is in affected_cells
+	if from_cell in affected_cells:
+		# The moved unit was one of the targets!
+		# Move the intent target by the same delta
+		var new_target = target_cell + movement_delta
+
+		if OS.is_debug_build():
+			print("[AbilityIntent] Target ", moved_unit.unit_name, " moved from ", from_cell, " to ", to_cell)
+			print("[AbilityIntent] Intent target updated: ", target_cell, " → ", new_target)
+
+		target_cell = new_target
+
+		# Re-visualize at new position
+		hide()
+		visualize()
+		return
