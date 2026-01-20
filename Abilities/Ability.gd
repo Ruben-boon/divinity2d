@@ -226,6 +226,7 @@ func get_ai_priority(actor: Unit, game_state: GameState) -> int:
 ## Returns effective range after applying modifiers from relics.
 func _get_effective_range(actor: Unit) -> int:
 	var context = {
+		"owner": actor,
 		"ability": self,
 		"ability_tags": tags
 	}
@@ -233,7 +234,6 @@ func _get_effective_range(actor: Unit) -> int:
 	var effective_range = ModifierSystem.query_value(
 		ModifierQuery.Type.ABILITY_RANGE,
 		float(range),
-		actor,
 		context
 	)
 

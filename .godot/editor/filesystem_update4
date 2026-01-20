@@ -1,6 +1,5 @@
-res://Actions/Intents/AbilityIntent.gd
-res://Actions/Intents/Intent.gd
-res://Actions/Intents/MeleeIntent.gd
-res://Actions/Intents/RangedDirectIntent.gd
-res://Actions/Intents/RangedProjectileIntent.gd
-res://GameBoard/IntentManager.gd
+res://autoload/ModifierSystem.gd
+res://relics/Relic.gd
+res://Abilities/Ability.gd
+res://Abilities/AbilityEffects/DamageEffect.gd
+res://GameBoard/GameBoard.gd

@@ -8,7 +8,13 @@
       "Bash(identify:*)",
       "Bash(/Applications/Godot.app/Contents/MacOS/Godot:*)",
       "Bash(find:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(cat:*)",
+      "Bash(GameBoard/GameBoard.gd)",
+      "Bash(awk:*)",
+      "Bash(cut:*)"
     ],
     "deny": [],
     "ask": []

@@ -22,6 +22,7 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 
 	# Build context for modifier queries
 	var context = {
+		"owner": caster,
 		"caster": caster,
 		"target": target,
 		"ability_tags": ability_tags,
@@ -40,7 +41,6 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	var modified_damage = ModifierSystem.query_value(
 		ModifierQuery.Type.DAMAGE,
 		base_damage,
-		caster,
 		context
 	)
 
@@ -51,7 +51,6 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 		var crit_chance = ModifierSystem.query_value(
 			ModifierQuery.Type.CRIT_CHANCE,
 			float(caster.crit_chance),
-			caster,
 			context
 		)
 
@@ -62,7 +61,6 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 			var crit_mult = ModifierSystem.query_value(
 				ModifierQuery.Type.CRIT_MULTIPLIER,
 				1.5,
-				caster,
 				context
 			)
 			modified_damage *= crit_mult

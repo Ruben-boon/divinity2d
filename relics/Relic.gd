@@ -142,10 +142,7 @@ func add_multiply_modifier(query: ModifierQuery.Type, value: float, condition: C
 
 ## Helper: Connects to an EventBus signal with automatic cleanup tracking.
 func connect_event(event_signal: Signal, callable: Callable, priority: int = 0) -> void:
-	if not event_signal.is_valid():
-		push_error("Invalid signal for relic: %s" % relic_name)
-		return
-
+	# Signals in Godot don't have is_valid(), just connect directly
 	event_signal.connect(callable, priority)
 	event_connections.append({
 		"signal": event_signal,
