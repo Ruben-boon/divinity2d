@@ -4,7 +4,41 @@
 extends Node
 
 # ============================================================================
-# COMBAT EVENTS
+# NEW TYPED EVENT SIGNALS (Phase 1 - Ground-up rebuild)
+# ============================================================================
+
+## Emitted BEFORE damage is calculated (modifiers can intercept).
+signal before_damage_calculated(event: DamageEvent)
+
+## Emitted BEFORE damage is applied (can be cancelled).
+signal before_damage_applied(event: DamageEvent)
+
+## Emitted AFTER damage is applied to target.
+signal after_damage_applied(event: DamageEvent)
+
+## Emitted BEFORE an ability is used (can be cancelled).
+signal before_ability_used(event: AbilityEvent)
+
+## Emitted AFTER an ability completes execution.
+signal after_ability_used(event: AbilityEvent)
+
+## Emitted BEFORE ability cost is spent (modifiers can intercept).
+signal before_ability_cost_calculated(event: AbilityEvent)
+
+## Emitted BEFORE a unit moves (can be cancelled).
+signal before_movement(event: MovementEvent)
+
+## Emitted AFTER a unit completes movement.
+signal after_movement(event: MovementEvent)
+
+## Emitted when a unit enters a tile (for tile effects).
+signal tile_entered(event: MovementEvent)
+
+## Emitted when a unit exits a tile (for tile effects).
+signal tile_exited(event: MovementEvent)
+
+# ============================================================================
+# LEGACY COMBAT EVENTS (Keep for backwards compatibility during migration)
 # ============================================================================
 
 ## Emitted when a unit takes damage from any source.
