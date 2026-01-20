@@ -10,6 +10,7 @@ func test_new_systems():
 	test_modifier_system()
 	test_event_system()
 	test_realistic_scenario()
+	test_relic_integration()
 
 	print("\n" + "="*60)
 	print("✅ ALL TESTS PASSED!")
@@ -280,4 +281,145 @@ func test_realistic_scenario():
 
 	print("\n✅ Realistic Scenario: ALL TESTS PASSED")
 	print("    This demonstrates how relics will work in the real game!")
+	print("\n")
+
+
+func test_relic_integration():
+	print("💎 TEST 4: Relic System Integration")
+	print("-" * 40)
+
+	var archer = Node.new()
+	archer.name = "TestArcher"
+
+	# Create a real relic
+	print("\n  Creating 'Archer's Focus' relic...")
+	var archers_focus = Relic.new()
+	archers_focus.relic_name = "Archer's Focus"
+	archers_focus.description = "+1 range to all abilities"
+	archers_focus.rarity = Relic.Rarity.UNCOMMON
+	archers_focus.tags = ["ranged", "utility"]
+
+	print("    Name: %s" % archers_focus.relic_name)
+	print("    Rarity: %s" % Relic.Rarity.keys()[archers_focus.rarity])
+	print("    Tags: %s" % str(archers_focus.tags))
+
+	# Equip relic
+	print("\n  Equipping relic to archer...")
+	RelicManager.equip_relic(archer, archers_focus)
+	assert(archers_focus.is_active, "Relic should be active")
+	assert(archers_focus.owner == archer, "Owner should be archer")
+	print("    ✅ Relic equipped")
+
+	# Add modifier through relic's helper method
+	print("\n  Relic adds +1 range modifier...")
+	archers_focus.add_flat_modifier(ModifierQuery.Type.ABILITY_RANGE, 1.0)
+	print("    ✅ Modifier added")
+
+	# Query range with relic active
+	var base_range = 6.0
+	var effective_range = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_RANGE,
+		base_range,
+		archer,
+		{}
+	)
+	print("\n  Testing range calculation:")
+	print("    Base range: %d" % base_range)
+	print("    With 'Archer's Focus': %d" % effective_range)
+	assert(effective_range == 7.0, "Range should be 7")
+	print("    ✅ PASS - Relic modifier works!")
+
+	# Test relic queries
+	print("\n  Testing RelicManager queries:")
+	assert(RelicManager.get_relic_count(archer) == 1, "Should have 1 relic")
+	assert(RelicManager.has_relic(archer, archers_focus), "Should have relic")
+	assert(RelicManager.has_relic_with_tag(archer, "ranged"), "Should have ranged tag")
+	print("    ✅ Query functions work")
+
+	# Add second relic with event listener
+	print("\n  Creating 'Fire Mastery' relic with event listener...")
+	var fire_mastery = Relic.new()
+	fire_mastery.relic_name = "Fire Mastery"
+	fire_mastery.description = "+5 fire damage, burns on fire hits"
+	fire_mastery.rarity = Relic.Rarity.RARE
+	fire_mastery.tags = ["fire", "damage"]
+
+	RelicManager.equip_relic(archer, fire_mastery)
+
+	# Add conditional modifier
+	var fire_damage_mod = Modifier.new()
+	fire_damage_mod.query_type = ModifierQuery.Type.DAMAGE
+	fire_damage_mod.modifier_type = Modifier.ModifierType.FLAT_ADD
+	fire_damage_mod.value = 5.0
+	fire_damage_mod.condition = func(ctx):
+		return "fire" in ctx.get("ability_tags", [])
+	fire_mastery.add_modifier(fire_damage_mod)
+
+	# Add event listener
+	var burn_applied = false
+	fire_mastery.connect_event(EventBus.after_damage_applied, func(event):
+		if "fire" in event.context.get("ability_tags", []):
+			burn_applied = true
+			print("    🔥 Burn applied by relic event listener!")
+	)
+
+	print("    ✅ Fire Mastery equipped with modifier + event")
+
+	# Test fire damage
+	print("\n  Testing fire ability with both relics:")
+	var fire_dmg = ModifierSystem.query_value(
+		ModifierQuery.Type.DAMAGE,
+		20.0,
+		archer,
+		{"ability_tags": ["ranged", "fire"]}
+	)
+	print("    Base damage: 20")
+	print("    With Fire Mastery: %d" % fire_dmg)
+	assert(fire_dmg == 25.0, "Should have +5 fire damage")
+
+	# Test range still works with multiple relics
+	var range_with_both = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_RANGE,
+		6.0,
+		archer,
+		{"ability_tags": ["fire"]}
+	)
+	print("    Range: %d (still +1 from Archer's Focus)" % range_with_both)
+	assert(range_with_both == 7.0, "Range should still be 7")
+
+	# Trigger event to test listener
+	print("\n  Triggering damage event to test burn listener...")
+	var dmg_event = DamageEvent.new(archer, null, 25, 0)
+	dmg_event.context["ability_tags"] = ["fire"]
+	EventBus.after_damage_applied.emit(dmg_event)
+	assert(burn_applied, "Burn should have been applied")
+	print("    ✅ Event listener triggered")
+
+	# Test unequip cleanup
+	print("\n  Testing unequip cleanup...")
+	RelicManager.unequip_relic(archer, fire_mastery)
+
+	var dmg_after_unequip = ModifierSystem.query_value(
+		ModifierQuery.Type.DAMAGE,
+		20.0,
+		archer,
+		{"ability_tags": ["fire"]}
+	)
+	print("    Damage after unequip: %d (should be 20)" % dmg_after_unequip)
+	assert(dmg_after_unequip == 20.0, "Fire modifier should be removed")
+	assert(not fire_mastery.is_active, "Relic should be inactive")
+	print("    ✅ Modifiers cleaned up")
+
+	# Cleanup
+	RelicManager.clear_all()
+	archer.queue_free()
+
+	print("\n✅ Relic Integration: ALL TESTS PASSED")
+	print("    Relics work end-to-end!")
+	print("    - Equip/unequip lifecycle ✓")
+	print("    - Modifiers ✓")
+	print("    - Event listeners ✓")
+	print("    - Tag queries ✓")
+	print("    - Multiple relics ✓")
+	print("    - Automatic cleanup ✓")
 	print("\n")
