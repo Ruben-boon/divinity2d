@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArchersFocus" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/ArchersFocus.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Archer's Focus"
+description = "+1 range to ranged abilities"
+rarity = 1
+tags = Array[String](["ranged", "utility"])

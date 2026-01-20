@@ -13,31 +13,99 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	if not target or not target.is_alive():
 		return
 
-	# Calculate damage
-	var final_damage = amount
+	# Get ability context from caster if available
+	var ability_tags: Array[String] = []
+	if caster.has_method("get_current_ability"):
+		var current_ability = caster.get_current_ability()
+		if current_ability:
+			ability_tags = current_ability.tags
+
+	# Build context for modifier queries
+	var context = {
+		"caster": caster,
+		"target": target,
+		"ability_tags": ability_tags,
+		"damage_type": damage_type,
+		"element": damage_type
+	}
+
+	# Calculate base damage
+	var base_damage = float(amount)
 
 	# Apply stat scaling
 	if scales_with_stat == "attack":
-		final_damage += caster.attack
+		base_damage += caster.attack
+
+	# Query damage modifiers (relics can modify this!)
+	var modified_damage = ModifierSystem.query_value(
+		ModifierQuery.Type.DAMAGE,
+		base_damage,
+		caster,
+		context
+	)
 
 	# Apply critical hit (if enabled and caster can crit)
 	var is_crit = false
 	if can_crit:
+		# Query crit chance (relics can modify this!)
+		var crit_chance = ModifierSystem.query_value(
+			ModifierQuery.Type.CRIT_CHANCE,
+			float(caster.crit_chance),
+			caster,
+			context
+		)
+
 		var crit_roll = randi() % 100
-		if crit_roll < caster.crit_chance:
+		if crit_roll < crit_chance:
 			is_crit = true
-			final_damage = int(final_damage * 1.5)  # 1.5x damage on crit
+			# Query crit multiplier (relics can modify this!)
+			var crit_mult = ModifierSystem.query_value(
+				ModifierQuery.Type.CRIT_MULTIPLIER,
+				1.5,
+				caster,
+				context
+			)
+			modified_damage *= crit_mult
 
-	# Deal damage
-	target.take_damage(final_damage)
+	var final_damage = int(modified_damage)
 
-	# Emit events
-	EventBus.unit_damaged.emit(target, final_damage, caster, damage_type)
+	# Create typed damage event
+	var damage_event = DamageEvent.new(caster, target, final_damage, 0)  # damage_type enum TBD
+	damage_event.is_crit = is_crit
+	damage_event.context = context
+
+	# Emit BEFORE event (relics can intercept and modify!)
+	EventBus.before_damage_applied.emit(damage_event)
+
+	# Check if cancelled
+	if damage_event.is_cancelled():
+		if OS.is_debug_build():
+			print("[DamageEffect] Damage cancelled by event listener")
+		return
+
+	# Deal damage (use final_damage from event in case it was modified)
+	target.take_damage(damage_event.final_damage)
+
+	# Emit AFTER event (relics can react to damage dealt!)
+	EventBus.after_damage_applied.emit(damage_event)
+
+	# Emit legacy event for backwards compatibility
+	EventBus.unit_damaged.emit(target, damage_event.final_damage, caster, damage_type)
 
 	# Debug
 	if OS.is_debug_build():
 		var crit_text = " (CRIT!)" if is_crit else ""
-		print("[DamageEffect] ", caster.unit_name, " deals ", final_damage, " ", damage_type, " damage to ", target.unit_name, crit_text)
+		var mod_text = ""
+		if abs(modified_damage - base_damage) > 0.1:
+			mod_text = " (base: %.0f)" % base_damage
+		print("[DamageEffect] %s deals %d %s damage to %s%s%s" % [
+			caster.unit_name,
+			damage_event.final_damage,
+			damage_type,
+			target.unit_name,
+			crit_text,
+			mod_text
+		])
 
 
 func get_preview(caster: Unit, target: Unit, game_state: GameState) -> Dictionary:

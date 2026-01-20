@@ -11,6 +11,7 @@ func test_new_systems():
 	test_event_system()
 	test_realistic_scenario()
 	test_relic_integration()
+	test_ability_with_relic()
 
 	print("\n" + "="*60)
 	print("✅ ALL TESTS PASSED!")
@@ -422,4 +423,74 @@ func test_relic_integration():
 	print("    - Tag queries ✓")
 	print("    - Multiple relics ✓")
 	print("    - Automatic cleanup ✓")
+	print("\n")
+
+
+func test_ability_with_relic():
+	print("🎯 TEST 5: Real Ability Integration")
+	print("-" * 40)
+
+	var archer = Node.new()
+	archer.name = "TestArcher"
+
+	# Create QuickShot ability
+	print("\n  Creating QuickShot ability...")
+	var quick_shot = Ability.new()
+	quick_shot.ability_name = "Quick Shot"
+	quick_shot.description = "Fire a quick arrow for 2 damage"
+	quick_shot.range = 6
+	quick_shot.tags = ["ranged", "physical"]
+	print("    Name: %s" % quick_shot.ability_name)
+	print("    Base range: %d" % quick_shot.range)
+	print("    Tags: %s" % str(quick_shot.tags))
+
+	# Test base range
+	print("\n  Testing base range (no relic)...")
+	var base_range = quick_shot._get_effective_range(archer)
+	print("    Effective range: %d" % base_range)
+	assert(base_range == 6, "Base range should be 6")
+	print("    ✅ PASS")
+
+	# Equip Archer's Focus relic
+	print("\n  Equipping Archer's Focus relic...")
+	var archers_focus = ArchersFocus.new()
+	archers_focus.relic_name = "Archer's Focus"
+	archers_focus.description = "+1 range to ranged abilities"
+	archers_focus.rarity = Relic.Rarity.UNCOMMON
+	archers_focus.tags = ["ranged", "utility"]
+
+	RelicManager.equip_relic(archer, archers_focus)
+	print("    Relic equipped: %s" % archers_focus.relic_name)
+
+	# Test modified range
+	print("\n  Testing modified range (with relic)...")
+	var modified_range = quick_shot._get_effective_range(archer)
+	print("    Base range: %d" % quick_shot.range)
+	print("    Effective range: %d" % modified_range)
+	assert(modified_range == 7, "Range should be 7 with relic")
+	print("    ✅ PASS - Relic added +1 range!")
+
+	# Test that non-ranged abilities are not affected
+	print("\n  Testing conditional modifier (melee unaffected)...")
+	var melee_strike = Ability.new()
+	melee_strike.ability_name = "Melee Strike"
+	melee_strike.range = 1
+	melee_strike.tags = ["melee", "physical"]
+
+	var melee_range = melee_strike._get_effective_range(archer)
+	print("    Melee Strike base: %d" % melee_strike.range)
+	print("    Melee Strike effective: %d" % melee_range)
+	assert(melee_range == 1, "Melee abilities should not get range bonus")
+	print("    ✅ PASS - Conditional modifier works!")
+
+	# Cleanup
+	RelicManager.clear_all()
+	archer.free()
+
+	print("\n✅ Ability Integration: ALL TESTS PASSED")
+	print("    This is the real integration!")
+	print("    - Ability tags ✓")
+	print("    - Range modification ✓")
+	print("    - Conditional logic (ranged only) ✓")
+	print("    - QuickShot: 6 → 7 range with relic!")
 	print("\n")

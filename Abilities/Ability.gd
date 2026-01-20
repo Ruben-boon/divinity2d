@@ -9,6 +9,10 @@ extends Resource
 @export_multiline var description: String = ""
 @export var icon: Texture = null
 
+## Tags for filtering/categorization (e.g., "fire", "ranged", "melee", "aoe")
+## Used by relics for conditional effects: "+1 range to fire abilities"
+@export var tags: Array[String] = []
+
 ## ===== RESOURCE COSTS =====
 @export var action_point_cost: int = 2
 @export var cooldown_turns: int = 0
@@ -60,7 +64,10 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 	if not targeting_pattern:
 		return []
 
-	return targeting_pattern.get_valid_targets(actor.cell, actor, game_state, range)
+	# Query effective range (relics can modify this!)
+	var effective_range = _get_effective_range(actor)
+
+	return targeting_pattern.get_valid_targets(actor.cell, actor, game_state, effective_range)
 
 
 ## Returns all cells that will be affected when targeting the specified cell.
@@ -214,3 +221,20 @@ func get_ai_priority(actor: Unit, game_state: GameState) -> int:
 			return 0
 
 	return priority
+
+
+## Returns effective range after applying modifiers from relics.
+func _get_effective_range(actor: Unit) -> int:
+	var context = {
+		"ability": self,
+		"ability_tags": tags
+	}
+
+	var effective_range = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_RANGE,
+		float(range),
+		actor,
+		context
+	)
+
+	return int(effective_range)
