@@ -1,6 +1,6 @@
 ## Central modifier system that handles dynamic value calculation.
 ## All values (damage, range, stats) should be queried through this system.
-class_name ModifierSystem
+## Accessible globally as ModifierSystem singleton (no class_name needed for autoloads)
 extends Node
 
 ## Maps entities to their active modifiers
