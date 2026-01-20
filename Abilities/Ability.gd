@@ -54,9 +54,9 @@ func can_use(actor: Unit, game_state: GameState) -> bool:
 		if not condition.is_met(actor, null, game_state):
 			return false
 
-	# Check if there are valid targets
-	var valid_targets = get_valid_targets(actor, game_state)
-	return not valid_targets.is_empty()
+	# Let the user attempt to use the ability even if no valid targets
+	# The execute() method will handle the failure gracefully
+	return true
 
 
 ## Returns all valid target cells for this ability from the actor's position.

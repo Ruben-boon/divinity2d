@@ -1,8 +1,11 @@
-[gd_resource type="Resource" script_class="GrapplingHookAbility" load_steps=5 format=3 uid="uid://cvp62ebdc2inl"]
+[gd_resource type="Resource" script_class="GrapplingHookAbility" load_steps=8 format=3 uid="uid://cvp62ebdc2inl"]
 
 [ext_resource type="Script" uid="uid://dp73o13f0pp44" path="res://Abilities/GrapplingHookAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_tdw5i"]
 [ext_resource type="Script" uid="uid://batfykkdnoy43" path="res://Abilities/TargetingPatterns/LineProjectilePattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_soref"]
 [ext_resource type="Texture2D" uid="uid://c748hgagm6wbg" path="res://UI Elements/Ability icons/Gemini_Generated_Image_nl1iftnl1iftnl1i-removebg-preview.png" id="3_5pwjw"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_6umvh"]
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")

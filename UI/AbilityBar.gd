@@ -12,6 +12,13 @@ var current_unit: Unit = null
 ## Container for ability buttons
 @onready var ability_container: HBoxContainer = $Panel/MarginContainer/VBoxContainer/AbilityContainer
 
+## AP indicator elements
+@onready var ap_indicator: TextureButton = $APIndicator
+@onready var ap_label: Label = $APIndicator/APLabel
+
+## End turn button
+@onready var end_turn_button: TextureButton = $EndTurnButton
+
 ## Preload ability button scene
 const AbilityButtonScene = preload("res://UI/AbilityButton.tscn")
 
@@ -25,6 +32,12 @@ func _ready() -> void:
 	EventBus.turn_started.connect(_on_turn_started)
 	EventBus.turn_ended.connect(_on_turn_ended)
 	EventBus.action_points_changed.connect(_on_action_points_changed)
+
+	# Connect end turn button
+	end_turn_button.pressed.connect(_on_end_turn_pressed)
+
+	# Hide AP indicator initially (only shown for player units)
+	ap_indicator.visible = false
 
 
 ## Shows the ability bar for the specified unit
@@ -48,6 +61,9 @@ func show_abilities(unit: Unit) -> void:
 		# Setup button - call_deferred ensures the node is ready
 		button.call_deferred("setup", ability, unit)
 		button.ability_clicked.connect(_on_ability_clicked)
+
+	# Update AP indicator for player units
+	update_ap_indicator()
 
 	visible = true
 
@@ -99,3 +115,28 @@ func _on_turn_ended(unit: Unit) -> void:
 func _on_action_points_changed(unit: Unit, current_ap: int, max_ap: int) -> void:
 	if unit == current_unit:
 		refresh_buttons()
+		update_ap_indicator()
+
+
+## Updates the AP indicator display
+func update_ap_indicator() -> void:
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		ap_indicator.visible = false
+		return
+
+	ap_indicator.visible = true
+	ap_label.text = "%d/%d" % [current_unit.current_action_points, current_unit.max_action_points]
+
+
+## Called when the End Turn button is pressed
+func _on_end_turn_pressed() -> void:
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		return
+
+	# Get GameBoard reference (it's in the scene tree)
+	var game_board = get_tree().get_first_node_in_group("gameboard")
+	if game_board and game_board.has_method("get"):
+		var turn_manager = game_board.turn_manager
+		if turn_manager:
+			print("[AbilityBar] End Turn button pressed - ending turn...")
+			turn_manager.advance_turn()

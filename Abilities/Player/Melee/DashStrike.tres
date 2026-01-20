@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="DashStrikeAbility" load_steps=7 format=3 uid="uid://cgcuheiejhi5m"]
+[gd_resource type="Resource" script_class="Ability" load_steps=7 format=3 uid="uid://cgcuheiejhi5m"]
 
 [ext_resource type="Script" uid="uid://d1a0msjs8c8vu" path="res://Abilities/DashStrikeAbility.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_lki17"]

@@ -54,6 +54,9 @@ func _ready() -> void:
 	# _test_new_systems()  # Disabled to allow game to run
 	# ==========================================
 
+	# Add to group for easy access from UI
+	add_to_group("gameboard")
+
 	# Resolve terrain_layer from NodePath
 	if terrain_layer_path:
 		terrain_layer = get_node(terrain_layer_path) as TerrainLayer

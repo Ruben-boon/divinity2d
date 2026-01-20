@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=4 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=38 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="PackedScene" uid="uid://bv1ul1qynrdwd" path="res://GameBoard/Cursor/Cursor.tscn" id="1"]
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
@@ -23,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://nnkcek86foae" path="res://Abilities/Player/Ranged/PiercingArrow.tres" id="18_3ccbu"]
 [ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
 [ext_resource type="Resource" uid="uid://drphsxebsolmk" path="res://Abilities/Player/Movement/ChargeStrike.tres" id="19_ny7u2"]
+[ext_resource type="Resource" uid="uid://cvp62ebdc2inl" path="res://Abilities/Player/Movement/GrapplingHook.tres" id="20_5mkgo"]
 [ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
 [ext_resource type="Texture2D" uid="uid://d4e8dne5bma42" path="res://UI Elements/Background/sword_red_bg.png" id="21_gb15f"]
 [ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
@@ -78,7 +79,7 @@ grid = ExtResource("4")
 position = Vector2(662, 2503)
 script = ExtResource("11_playerunit")
 max_action_points = 7
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_gb15f"), ExtResource("16_vi5kq"), ExtResource("17_5mkgo"), ExtResource("18_3ccbu"), ExtResource("19_ny7u2")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_gb15f"), ExtResource("16_vi5kq"), ExtResource("17_5mkgo"), ExtResource("18_3ccbu"), ExtResource("19_ny7u2"), ExtResource("20_5mkgo")])
 max_ability_slots = 4
 unit_name = "Knight"
 speed = 7
