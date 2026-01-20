@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://cf64gktwlnje5"]
+[gd_resource type="Resource" script_class="TeleportStrikeAbility" load_steps=10 format=3 uid="uid://cf64gktwlnje5"]
 
 [ext_resource type="Script" uid="uid://bsd3o2dvbqxbk" path="res://Abilities/TeleportStrikeAbility.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_4ieyc"]

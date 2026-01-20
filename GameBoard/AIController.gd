@@ -23,12 +23,135 @@ enum AIBehavior {
 var unit_memory: Dictionary = {}
 
 
-## Main decision-making function (NEW MODULAR SYSTEM).
-## Returns an action dictionary for the given enemy unit.
+## Main decision-making function (SIMPLIFIED SYSTEM).
+## Returns an array of action dictionaries for the given enemy unit.
+## Each action costs 1 point: movement, ability, or attack intent.
 ## PRIORITY ORDER:
-## 1. Check if should move into position for high-priority movement-based ability
-## 2. Fall back to normal behavior (attack/move)
+## 1. Use high-priority instant abilities if available (costs 1 action each)
+## 2. Use movement-replacement abilities (dig) OR normal movement (costs 1 action)
+## 3. Use remaining actions for more abilities or wait for intent
 ## NOTE: All abilities are telegraphed as intents (Into the Breach style), never executed immediately
+func decide_actions(actor: EnemyUnit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Array[Dictionary]:
+	var actions: Array[Dictionary] = []
+	var remaining_budget = actor.action_budget
+	var has_moved = false
+
+	print("\n=== [AI_Plan] %s planning turn ===" % actor.unit_name)
+	print("[AI_Plan] Position: %s" % actor.cell)
+	print("[AI_Plan] Action budget: %d" % remaining_budget)
+	print("[AI_Plan] Abilities count: %d" % actor.abilities.size())
+
+	# Build priority list of all possible actions
+	var possible_actions = []
+
+	# 1. Evaluate all abilities
+	if actor.abilities.size() > 0:
+		print("[AI_Plan] Evaluating abilities...")
+		for i in range(actor.abilities.size()):
+			var ability = actor.abilities[i]
+			print("  [%d] %s (priority: %d, execution_type: %s)" % [
+				i,
+				ability.ability_name,
+				ability.ai_priority,
+				["INSTANT", "MOVEMENT_REPLACEMENT", "FULL_TURN"][ability.execution_type]
+			])
+
+			# Skip if on cooldown
+			if not actor.is_ability_ready(i):
+				print("    ❌ On cooldown (%d turns remaining)" % actor.ability_cooldowns.get(i, 0))
+				continue
+
+			print("    ✅ Off cooldown")
+
+			# Skip if can't use
+			if not ability.can_use(actor, game_state):
+				print("    ❌ Cannot use (conditions not met)")
+				continue
+
+			print("    ✅ Can use")
+
+			# Get valid targets
+			var valid_targets = ability.get_valid_targets(actor, game_state)
+			print("    Valid targets: %d cells" % valid_targets.size())
+			if valid_targets.is_empty():
+				print("    ❌ No valid targets")
+				continue
+
+			print("    ✅ Has valid targets: %s" % str(valid_targets))
+
+			# Find best target
+			var result = _evaluate_ability(ability, actor, valid_targets, game_state, combat_system)
+			print("    Best target: %s (score: %.1f)" % [result.target_cell, result.score])
+
+			# Create action entry with priority
+			var action = {
+				"type": "ABILITY",
+				"ability": ability,
+				"ability_index": i,
+				"target_cell": result.target_cell,
+				"execution_type": ability.execution_type,
+				"priority": result.score + ability.ai_priority,
+				"is_movement": ability.execution_type == Ability.ExecutionType.MOVEMENT_REPLACEMENT
+			}
+
+			possible_actions.append(action)
+			print("    ✅ Added to possible actions (total priority: %.1f)" % action.priority)
+
+	# 2. Evaluate normal movement
+	print("[AI_Plan] Evaluating normal movement...")
+	var move_action = _decide_move_action(actor, game_state, walkable_cells, combat_system)
+	if move_action.type == ActionType.MOVE and move_action.target_cell != actor.cell:
+		move_action["priority"] = 50.0  # Base movement priority
+		move_action["is_movement"] = true
+		possible_actions.append(move_action)
+		print("  ✅ Added MOVE to %s (priority: 50.0)" % move_action.target_cell)
+	else:
+		print("  ℹ️ No movement needed (already at destination or no valid moves)")
+
+	# Sort by priority (highest first)
+	print("\n[AI_Plan] Sorting %d possible actions by priority..." % possible_actions.size())
+	possible_actions.sort_custom(func(a, b): return a.priority > b.priority)
+
+	print("[AI_Plan] Sorted actions:")
+	for i in range(possible_actions.size()):
+		var action = possible_actions[i]
+		var desc = action.ability.ability_name if action.has("ability") else "MOVE"
+		var is_move_type = " (movement)" if action.is_movement else ""
+		print("  [%d] %s - priority: %.1f %s" % [i, desc, action.priority, is_move_type])
+
+	# 3. Select actions up to budget
+	print("\n[AI_Plan] Selecting top %d actions..." % remaining_budget)
+	for action in possible_actions:
+		if remaining_budget <= 0:
+			print("  ⚠️ Budget exhausted, stopping selection")
+			break
+
+		# Only allow one movement action (normal move OR movement-replacement ability)
+		if action.is_movement:
+			if has_moved:
+				print("  ⏭️ Skipping %s - already moved" % (action.ability.ability_name if action.has("ability") else "MOVE"))
+				continue  # Skip if already moved
+			has_moved = true
+
+		# Add action and consume budget
+		actions.append(action)
+		remaining_budget -= 1
+
+		var action_desc = action.ability.ability_name if action.has("ability") else "MOVE"
+		print("  ✅ Selected: %s (priority: %.1f, %d actions remaining)" % [action_desc, action.priority, remaining_budget])
+
+	print("\n[AI_Plan] === %s finalized %d actions ===" % [actor.unit_name, actions.size()])
+	for i in range(actions.size()):
+		var action = actions[i]
+		var desc = action.ability.ability_name if action.has("ability") else "MOVE"
+		var target = action.target_cell
+		print("  Action %d: %s → %s" % [i + 1, desc, target])
+
+	return actions
+
+
+## Legacy single-action function (backwards compatibility).
+## Returns a single action dictionary for the given enemy unit.
 func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
 	# FIRST: Check if we should move into position for a high-priority ability
 	if actor is EnemyUnit and actor.abilities.size() > 0:
@@ -754,6 +877,62 @@ func _score_ability_target(ability: Ability, enemy: EnemyUnit, target_cell: Vect
 	score -= distance * 2.0
 
 	return score
+
+
+## Tries to find a movement-replacement ability (dig, teleport).
+## Returns action dict if found, empty dict otherwise.
+func _try_movement_replacement_ability(enemy: EnemyUnit, game_state: GameState, combat_system: CombatSystem) -> Dictionary:
+	# Sort abilities by priority
+	var sorted_abilities = []
+	for i in range(enemy.abilities.size()):
+		sorted_abilities.append({"index": i, "ability": enemy.abilities[i]})
+	sorted_abilities.sort_custom(func(a, b): return a.ability.ai_priority > b.ability.ai_priority)
+
+	# Check for movement-replacement abilities
+	for entry in sorted_abilities:
+		var i = entry.index
+		var ability = entry.ability
+
+		# Skip if not movement-replacement
+		if ability.execution_type != Ability.ExecutionType.MOVEMENT_REPLACEMENT:
+			continue
+
+		# Skip if on cooldown
+		if not enemy.is_ability_ready(i):
+			continue
+
+		# Skip if can't use
+		if not ability.can_use(enemy, game_state):
+			continue
+
+		# Get valid targets
+		var valid_targets = ability.get_valid_targets(enemy, game_state)
+		if valid_targets.is_empty():
+			continue
+
+		# Find best target
+		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
+
+		return {
+			"type": "ABILITY",
+			"ability": ability,
+			"ability_index": i,
+			"target_cell": result.target_cell,
+			"execution_type": Ability.ExecutionType.MOVEMENT_REPLACEMENT
+		}
+
+	return {}
+
+
+## Decides movement action (extracted from decide_action for reuse).
+func _decide_move_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem) -> Dictionary:
+	# Check if unit has ai_behavior property (new modular system)
+	if actor.get("ai_behavior") != null and actor.ai_behavior != null:
+		# Use new modular AI system
+		return _decide_action_modular(actor, game_state, walkable_cells, combat_system)
+	else:
+		# Fallback to old enum-based system
+		return _decide_action_legacy(actor, game_state, walkable_cells, combat_system)
 
 
 ## Tries to create an ability intent for next turn.

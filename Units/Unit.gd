@@ -277,17 +277,29 @@ func get_effective_attack() -> int:
 
 ## Applies damage to the unit.
 func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) -> void:
-	current_health = max(0, current_health - amount)
+	# Apply damage reduction from DefensiveStanceEffect status effects
+	var final_damage = amount
+	for effect in status_effects:
+		if effect is DefensiveStanceEffect:
+			var reduction = effect.calculate_damage_reduction(final_damage)
+			final_damage -= reduction
+			if OS.is_debug_build():
+				print("[Unit] ", unit_name, "'s Defensive Stance blocked ", reduction, " damage (", amount, " → ", final_damage, ")")
+
+	# Ensure damage is at least 0
+	final_damage = max(0, final_damage)
+
+	current_health = max(0, current_health - final_damage)
 
 	# Spawn damage number
-	_spawn_damage_number(amount, is_critical, false)
+	_spawn_damage_number(final_damage, is_critical, false)
 
 	# Shake and flash white effect
 	_shake_sprite()
 	_flash_white()
 
 	# Emit event to EventBus
-	EventBus.emit_signal("unit_damaged", self, amount, attacker, "physical")
+	EventBus.emit_signal("unit_damaged", self, final_damage, attacker, "physical")
 
 	if current_health == 0:
 		die(attacker)
@@ -365,18 +377,26 @@ func can_act() -> bool:
 
 ## Processes status effects at turn start.
 func process_status_effects_start_turn() -> void:
+	print("[Unit] %s processing %d status effects at turn start" % [unit_name, status_effects.size()])
 	for effect in status_effects:
 		effect.on_turn_start(self)
 
 
 ## Processes status effects at turn end.
 func process_status_effects_end_turn() -> void:
+	print("[Unit] %s processing %d status effects at turn end" % [unit_name, status_effects.size()])
+
 	# Process effects
 	for effect in status_effects:
 		effect.on_turn_end(self)
 
 	# Remove expired effects
+	var expired_count = status_effects.filter(func(e): return e.is_expired()).size()
 	status_effects = status_effects.filter(func(e): return not e.is_expired())
+
+	if expired_count > 0:
+		print("[Unit] %s removed %d expired status effects" % [unit_name, expired_count])
+	print("[Unit] %s has %d active status effects remaining" % [unit_name, status_effects.size()])
 
 
 ## Spawns a floating damage number at the unit's center.

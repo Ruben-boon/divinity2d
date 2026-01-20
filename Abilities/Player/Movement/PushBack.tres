@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://b20syro4tgvol"]
+[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://b20syro4tgvol"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_8dph6"]
@@ -6,8 +6,9 @@
 [ext_resource type="Script" uid="uid://cini5vhydqfaj" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="5"]
+[ext_resource type="Texture2D" uid="uid://b2jgmd1jh83ga" path="res://Abilities/ActionBarIcons/8 (13).png" id="5_eduwn"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_entxv"]
-[ext_resource type="Texture2D" uid="uid://cpevitcqevy78" path="res://UI Elements/Ability icons/Gemini_Generated_Image_gzezykgzezykgzez.png" id="5_fvgnx"]
+[ext_resource type="SpriteFrames" uid="uid://civmoit3ysrse" path="res://Abilities/Spriteframes/impact_slash.tres" id="6_eduwn"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")
@@ -26,9 +27,11 @@ require_unit = true
 script = ExtResource("1")
 ability_name = "Push Back"
 description = "Strike an enemy for 2 damage and push them 1 cell away"
-icon = ExtResource("5_fvgnx")
+icon = ExtResource("5_eduwn")
 tags = Array[String](["melee", "physical"])
-cooldown_turns = 1
+cooldown_turns = 3
 targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("6_eduwn")
+impact_size = Vector2(320, 320)
 effects = Array[ExtResource("5")]([SubResource("damage_effect"), SubResource("push_effect")])
 ai_priority = 60

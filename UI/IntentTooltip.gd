@@ -9,6 +9,7 @@ const CURSOR_OFFSET = Vector2(20, 20)
 @onready var panel: PanelContainer = $Panel
 @onready var attack_type_label: Label = $Panel/MarginContainer/VBoxContainer/AttackTypeLabel
 @onready var damage_label: Label = $Panel/MarginContainer/VBoxContainer/DamageLabel
+@onready var warning_label: Label = $Panel/MarginContainer/VBoxContainer/WarningLabel
 @onready var effects_label: Label = $Panel/MarginContainer/VBoxContainer/EffectsLabel
 
 
@@ -63,6 +64,13 @@ func show_intent(intent: Intent) -> void:
 		# Set damage
 		damage_label.text = "Damage: " + str(info["damage"])
 
+		# Check for opportunity strike warning (melee attacks)
+		if info.has("is_opportunity_strike") and info["is_opportunity_strike"]:
+			warning_label.text = "⚠ Opportunity Strike!"
+			warning_label.visible = true
+		else:
+			warning_label.visible = false
+
 		# Check for effects (for future use)
 		if info.has("effects") and not info["effects"].is_empty():
 			effects_label.text = "Effects: " + ", ".join(info["effects"])
@@ -92,6 +100,7 @@ func show_intents(intents: Array) -> void:
 	# For multiple intents, build a summary
 	var total_damage = 0
 	var attack_types = []
+	var has_opportunity_strike = false
 
 	for intent in valid_intents:
 		var info = intent.get_preview_info()
@@ -103,10 +112,21 @@ func show_intents(intents: Array) -> void:
 				type_str += " (" + intent.caster.unit_name + ")"
 			attack_types.append(type_str)
 
+		# Check if any intent is an opportunity strike
+		if info.has("is_opportunity_strike") and info["is_opportunity_strike"]:
+			has_opportunity_strike = true
+
 	# Set labels for multiple attacks
 	attack_type_label.text = "Multiple Attacks!"
 
 	damage_label.text = "Total Damage: " + str(total_damage)
+
+	# Show opportunity strike warning if any melee attack
+	if has_opportunity_strike:
+		warning_label.text = "⚠ Opportunity Strike!"
+		warning_label.visible = true
+	else:
+		warning_label.visible = false
 
 	# Show attack breakdown in effects label
 	if not attack_types.is_empty():

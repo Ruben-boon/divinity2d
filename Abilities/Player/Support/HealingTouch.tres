@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://dpyre75dsbcuy"]
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://dpyre75dsbcuy"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_d7ift"]
@@ -6,7 +6,8 @@
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_g6dty"]
 [ext_resource type="Script" uid="uid://371dy6gqsowm" path="res://Abilities/AbilityEffects/HealEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_g6dty"]
-[ext_resource type="Texture2D" uid="uid://6uhe2aw28ug4" path="res://UI Elements/Ability icons/Gemini_Generated_Image_a7xnxya7xnxya7xn-removebg-preview.png" id="4_d3gnq"]
+[ext_resource type="Texture2D" uid="uid://crl87wswwovjq" path="res://Abilities/ActionBarIcons/4 (9).png" id="4_v2swf"]
+[ext_resource type="SpriteFrames" uid="uid://cqpoebxkjnwdq" path="res://Abilities/Spriteframes/healing_pulse.tres" id="5_v2swf"]
 
 [sub_resource type="Resource" id="heal_effect"]
 script = ExtResource("3")
@@ -21,12 +22,13 @@ only_allies = true
 script = ExtResource("1")
 ability_name = "Healing Touch"
 description = "Heal an ally for 3 HP."
-icon = ExtResource("4_d3gnq")
+icon = ExtResource("4_v2swf")
 tags = Array[String](["support", "healing"])
 action_point_cost = 3
 cooldown_turns = 2
 range = 5
 requires_line_of_sight = true
 targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("5_v2swf")
 effects = Array[ExtResource("2_g6dty")]([SubResource("heal_effect")])
 ai_priority = 55

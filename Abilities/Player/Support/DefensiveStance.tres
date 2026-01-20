@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://d1ppbsqav3apb"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
+[ext_resource type="Script" uid="uid://vine3swsk7u4" path="res://Abilities/TargetingPatterns/SelfTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://b54odom5pv5jm" path="res://StatusEffects/DefensiveStanceEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5"]
+[ext_resource type="Texture2D" uid="uid://cglg40ix1sf2b" path="res://Abilities/ActionBarIcons/8 (26).png" id="5_bwjbs"]
+
+[sub_resource type="Resource" id="defensive_stance_buff"]
+script = ExtResource("3")
+effect_name = "Defensive Stance"
+description = "Taking 50% less damage"
+
+[sub_resource type="Resource" id="apply_buff_effect"]
+script = ExtResource("4")
+status_effect = SubResource("defensive_stance_buff")
+
+[sub_resource type="Resource" id="self_pattern"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+ability_name = "Defensive Stance"
+description = "Enter a defensive stance, reducing incoming damage by 50% for 3 turns."
+icon = ExtResource("5_bwjbs")
+tags = Array[String](["buff", "self", "defense"])
+action_point_cost = 3
+cooldown_turns = 4
+range = 0
+targeting_pattern = SubResource("self_pattern")
+effects = Array[ExtResource("2_effect")]([SubResource("apply_buff_effect")])
+ai_priority = 70

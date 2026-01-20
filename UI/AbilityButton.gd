@@ -89,6 +89,11 @@ func refresh() -> void:
 	var game_state = _get_current_game_state()
 	var can_use = ability.can_use(owner_unit, game_state) if game_state else false
 
+	# Check if player has enough AP (only for PlayerUnit)
+	var has_enough_ap = true
+	if owner_unit.has_method("can_afford"):
+		has_enough_ap = owner_unit.can_afford(ability.action_point_cost)
+
 	# Update button state
 	if icon_button:
 		icon_button.disabled = not can_use

@@ -52,6 +52,8 @@ func on_applied(unit: Unit) -> void:
 
 ## Called at the start of unit's turn.
 func on_turn_start(unit: Unit) -> void:
+	print("[StatusEffect] on_turn_start: %s on %s (duration: %d)" % [effect_name, unit.unit_name, duration])
+
 	# Apply damage over time
 	if damage_per_turn > 0:
 		unit.take_damage(damage_per_turn)
@@ -67,14 +69,19 @@ func on_turn_start(unit: Unit) -> void:
 
 ## Called at the end of unit's turn.
 func on_turn_end(unit: Unit) -> void:
+	print("[StatusEffect] on_turn_end: %s on %s (duration before tick: %d)" % [effect_name, unit.unit_name, duration])
+
 	# Decrease duration
 	if duration > 0:
 		duration -= 1
+		print("[StatusEffect]   Duration decreased to: %d" % duration)
 
 	# Check if expired
 	if is_expired():
-		print("[StatusEffect] ", effect_name, " expired on ", unit.unit_name)
+		print("[StatusEffect] ⏱️ %s expired on %s" % [effect_name, unit.unit_name])
 		EventBus.emit_signal("status_effect_expired", unit, effect_name)
+	else:
+		print("[StatusEffect] ✅ %s still active on %s (%d turns remaining)" % [effect_name, unit.unit_name, duration])
 
 
 ## Returns true if effect should be removed.

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://dh2a7e7ul752c"]
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://dh2a7e7ul752c"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_miw7b"]
@@ -6,7 +6,8 @@
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_kx2y8"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_kx2y8"]
-[ext_resource type="Texture2D" uid="uid://d4e6sl2brdgl7" path="res://UI Elements/Ability icons/Gemini_Generated_Image_jwviz6jwviz6jwvi-removebg-preview.png" id="4_xsvf4"]
+[ext_resource type="Texture2D" uid="uid://bhqk7ye7wd5jo" path="res://Abilities/ActionBarIcons/3 (2).png" id="4_wgtto"]
+[ext_resource type="SpriteFrames" uid="uid://bmegny1282ye2" path="res://Abilities/Spriteframes/moonbeam.tres" id="5_wgtto"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
@@ -21,14 +22,13 @@ only_enemies = true
 
 [resource]
 script = ExtResource("1")
-ability_name = "Nature's Wrath"
-description = "Channel nature's power to strike any enemy within range, dealing 3 nature damage."
-icon = ExtResource("4_xsvf4")
-tags = Array[String](["ranged", "magical", "nature"])
+ability_name = "Lightning strike"
+description = "Channel nature's power to strike any enemy within range from above, dealing 3 nature damage. Artillery-style attack that ignores units in the way."
+icon = ExtResource("4_wgtto")
+tags = Array[String](["ranged", "magical", "nature", "artillery"])
 action_point_cost = 3
-cooldown_turns = 3
 range = 5
-requires_line_of_sight = true
 targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("5_wgtto")
 effects = Array[ExtResource("2_kx2y8")]([SubResource("damage_effect")])
 ai_priority = 45

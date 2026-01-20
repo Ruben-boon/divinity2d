@@ -31,8 +31,19 @@ enum AttackType {
 ## Max ability slots for organization (doesn't limit array).
 @export var max_ability_slots: int = 2
 
+@export_group("Action Budget")
+## How many actions this enemy can take per turn.
+## Each action costs 1 point: movement, instant ability, or attack intent.
+## 1 = Weakest (only move OR ability OR attack)
+## 2 = Weak (can do 2 things: move+attack, ability+attack, move+ability)
+## 3 = Standard (can do 3 things: move+ability+attack, or dig+ability+attack)
+## 4 = Strong (can do 4 things: very dangerous, multiple combos)
+@export var action_budget: int = 2
+
 ## Tracks ability cooldowns (ability index -> remaining turns).
 var ability_cooldowns: Dictionary = {}
+## Tracks remaining actions this turn
+var remaining_actions: int = 0
 
 
 ## Initialize properties.
@@ -77,3 +88,23 @@ func set_ability_cooldown(ability_index: int) -> void:
 	if ability_index >= 0 and ability_index < abilities.size():
 		var ability = abilities[ability_index]
 		ability_cooldowns[ability_index] = ability.cooldown_turns
+
+
+## Reset action budget at start of turn.
+func reset_action_budget() -> void:
+	remaining_actions = action_budget
+
+
+## Consume 1 action (simplified system - everything costs 1).
+## Returns true if action was consumed, false if not enough actions remaining.
+func consume_action(cost: int = 1) -> bool:
+	if cost > remaining_actions:
+		return false  # Not enough actions
+
+	remaining_actions -= cost
+	return true
+
+
+## Check if enemy can still take actions.
+func has_actions_remaining() -> bool:
+	return remaining_actions > 0

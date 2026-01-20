@@ -12,6 +12,9 @@ var intent_tooltip: Node = null
 ## Preloaded danger cursor texture for red (melee) indicators.
 const DANGER_RED_TEXTURE = preload("res://UI Elements/Cursors/danger_red.png")
 
+## Preloaded corner cursor texture for melee opportunity attacks (rotated 45 degrees).
+const CORNER_CURSOR_TEXTURE = preload("res://UI Elements/Cursors/Cursor_04.png")
+
 ## Preloaded danger cursor texture for purple/pink (ranged projectile) indicators.
 const DANGER_PINK_TEXTURE = preload("res://UI Elements/Cursors/danger_pink.png")
 
@@ -30,9 +33,92 @@ func _ready() -> void:
 ## Creates a melee intent indicator at the specified grid cell.
 ## Returns the created indicator node.
 func create_melee_indicator(cell: Vector2, color: Color, texture: Texture = null) -> Node2D:
-	var indicator = _create_indicator_base(cell, color, texture)
+	var indicator = Node2D.new()
+	indicator.position = grid.calculate_map_position(cell)
 	indicator.name = "MeleeIndicator_" + str(cell)
 	indicator.set_meta("target_cell", cell)  # Store cell for tooltip lookup
+	add_child(indicator)
+
+	# Check if this is a red indicator (melee opportunity attack)
+	var is_red = _is_color_red(color)
+
+	if is_red:
+		# Use rotated corner cursor for melee opportunity attacks
+		var cursor_sprite = Sprite2D.new()
+		cursor_sprite.texture = CORNER_CURSOR_TEXTURE
+		cursor_sprite.centered = true
+		cursor_sprite.rotation_degrees = 45  # Rotate 45 degrees
+		cursor_sprite.modulate = Color(1.0, 0.0, 0.0, 0.85)  # Red tint with opacity
+
+		# Scale sprite to fit cell size
+		if CORNER_CURSOR_TEXTURE:
+			var texture_size = CORNER_CURSOR_TEXTURE.get_size()
+			var scale_factor = (grid.cell_size / texture_size) * 1.3  # 30% larger
+			cursor_sprite.scale = scale_factor
+
+		indicator.add_child(cursor_sprite)
+
+		# Add pulsing animation
+		var animation_player = AnimationPlayer.new()
+		animation_player.name = "AnimationPlayer"
+		indicator.add_child(animation_player)
+
+		# Create pulsing animation (opacity + scale)
+		var animation = Animation.new()
+		animation.length = 1.0  # 1.0 second cycle (faster)
+		animation.loop_mode = Animation.LOOP_LINEAR
+
+		# Track 1: Animate alpha channel (opacity pulse)
+		var alpha_track = animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(alpha_track, ".:modulate:a")
+		animation.track_insert_key(alpha_track, 0.0, 0.6)   # Start at 60% opacity
+		animation.track_insert_key(alpha_track, 0.5, 1.0)   # Peak at 100% opacity
+		animation.track_insert_key(alpha_track, 1.0, 0.6)   # Return to 60% opacity
+
+		# Track 2: Animate scale (grow and shrink)
+		var scale_track = animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(scale_track, ".:scale")
+		var base_scale = cursor_sprite.scale
+		var small_scale = base_scale * 0.9   # 90% of base size
+		var large_scale = base_scale * 1.1   # 110% of base size
+		animation.track_insert_key(scale_track, 0.0, small_scale)   # Start small
+		animation.track_insert_key(scale_track, 0.5, large_scale)   # Grow to large
+		animation.track_insert_key(scale_track, 1.0, small_scale)   # Shrink back
+
+		# Add animation to library and play
+		var library = AnimationLibrary.new()
+		library.add_animation("pulse", animation)
+		animation_player.add_animation_library("", library)
+		animation_player.play("pulse")
+	else:
+		# For non-red colors, use the old behavior
+		var colored_rect = ColorRect.new()
+		colored_rect.size = grid.cell_size
+		colored_rect.position = -grid.cell_size / 2  # Center on cell
+		colored_rect.color = color
+		colored_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block clicks
+		indicator.add_child(colored_rect)
+
+		# Add texture if provided
+		if texture:
+			var sprite = Sprite2D.new()
+			sprite.texture = texture
+			sprite.centered = true
+			indicator.add_child(sprite)
+
+	# Add mouse detection for tooltip
+	var area = Area2D.new()
+	var collision = CollisionShape2D.new()
+	var shape = RectangleShape2D.new()
+	shape.size = grid.cell_size
+	collision.shape = shape
+	area.add_child(collision)
+	indicator.add_child(area)
+
+	# Connect mouse signals
+	area.mouse_entered.connect(_on_indicator_mouse_entered.bind(indicator))
+	area.mouse_exited.connect(_on_indicator_mouse_exited)
+
 	return indicator
 
 
@@ -366,17 +452,27 @@ func _generate_curved_path(from_cell: Vector2, to_cell: Vector2) -> Array[Vector
 	var start_pos = grid.calculate_map_position(from_cell)
 	var end_pos = grid.calculate_map_position(to_cell)
 
-	# Calculate control point for quadratic Bezier curve
-	# Offset perpendicular to the line between start and end for a nice arc
-	var mid_point = (start_pos + end_pos) / 2.0
-	var direction = (end_pos - start_pos).normalized()
-	var perpendicular = Vector2(-direction.y, direction.x)  # Rotate 90 degrees
-
 	# Arc height is proportional to distance (creates a nice curve)
 	var distance = start_pos.distance_to(end_pos)
 	var arc_height = distance * 0.3  # 30% of distance for subtle curve
 
-	var control_point = mid_point + perpendicular * arc_height
+	# Determine if shot is primarily vertical (straight up/down)
+	var dx = abs(end_pos.x - start_pos.x)
+	var dy = abs(end_pos.y - start_pos.y)
+	var is_vertical = dx < dy * 0.2  # Less than 20% horizontal movement
+
+	# Calculate control point for quadratic Bezier curve
+	var mid_point = (start_pos + end_pos) / 2.0
+	var control_point: Vector2
+
+	if is_vertical:
+		# For vertical shots, arc horizontally (to the side)
+		# Always arc to the right for consistency
+		control_point = mid_point + Vector2(arc_height, 0)
+	else:
+		# For horizontal/diagonal shots, arc upward (always negative Y)
+		# This matches the projectile arc behavior
+		control_point = mid_point + Vector2(0, -arc_height)
 
 	# Sample points along the Bezier curve
 	var num_samples = max(int(distance / (grid.cell_size.x * 0.5)), 3)  # At least 3 samples, more for longer distances

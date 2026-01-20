@@ -32,6 +32,10 @@ func _ready() -> void:
 	EventBus.unit_died.connect(_on_unit_died)
 	EventBus.action_points_changed.connect(_on_action_points_changed)
 
+	# Connect to status effect events
+	EventBus.status_effect_applied.connect(_on_status_effect_changed)
+	EventBus.status_effect_expired.connect(_on_status_effect_changed)
+
 
 ## Updates the display with unit information.
 func _update_display() -> void:
@@ -59,6 +63,9 @@ func _update_display() -> void:
 	# Set name and health
 	_name_label.text = unit.unit_name
 	_update_health_display()
+
+	# Update status effect icons
+	_update_status_effects()
 
 	_update_style()
 
@@ -136,17 +143,36 @@ func _on_action_points_changed(changed_unit: Unit, _current_ap: int, _max_ap: in
 		pass
 
 
-## Adds a status effect icon to the display.
-func add_status_effect_icon(icon: Texture) -> void:
+## Adds a status effect icon to the display with optional duration overlay.
+func add_status_effect_icon(icon: Texture, duration: int = -1, tooltip: String = "") -> void:
 	if not _status_effects_container:
 		return
+
+	# Create container for icon + duration label
+	var icon_container = Control.new()
+	icon_container.custom_minimum_size = Vector2(16, 16)
+	icon_container.tooltip_text = tooltip
 
 	var icon_rect = TextureRect.new()
 	icon_rect.texture = icon
 	icon_rect.custom_minimum_size = Vector2(16, 16)
 	icon_rect.expand_mode = TextureRect.EXPAND_FIT_WIDTH_PROPORTIONAL
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_status_effects_container.add_child(icon_rect)
+	icon_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	icon_container.add_child(icon_rect)
+
+	# Add duration label if duration > 0
+	if duration > 0:
+		var duration_label = Label.new()
+		duration_label.text = str(duration)
+		duration_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		duration_label.add_theme_font_size_override("font_size", 14)
+		duration_label.add_theme_color_override("font_color", Color.WHITE)
+		duration_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		duration_label.add_theme_constant_override("outline_size", 3)
+		icon_container.add_child(duration_label)
+
+	_status_effects_container.add_child(icon_container)
 
 
 ## Clears all status effect icons.
@@ -156,3 +182,63 @@ func clear_status_effect_icons() -> void:
 
 	for child in _status_effects_container.get_children():
 		child.queue_free()
+
+
+## Updates status effect icons based on unit's current status effects.
+func _update_status_effects() -> void:
+	if not unit or not _status_effects_container:
+		return
+
+	# Clear existing icons
+	clear_status_effect_icons()
+
+	# Add icon for each status effect
+	for effect in unit.status_effects:
+		if effect.icon:
+			add_status_effect_icon(effect.icon, effect.duration, effect.get_tooltip())
+		else:
+			# Use a default icon if status effect doesn't have one
+			_add_default_status_icon(effect)
+
+
+## Called when any unit's status effects change.
+func _on_status_effect_changed(affected_unit: Unit, _effect_name: String = "", _duration: int = 0) -> void:
+	if affected_unit == unit:
+		_update_status_effects()
+
+
+## Adds a default colored icon for status effects without custom icons.
+func _add_default_status_icon(effect: StatusEffect) -> void:
+	if not _status_effects_container:
+		return
+
+	# Create container for colored square + duration
+	var icon_container = Control.new()
+	icon_container.custom_minimum_size = Vector2(16, 16)
+	icon_container.tooltip_text = effect.get_tooltip()
+
+	# Create a simple colored square as placeholder
+	var color_rect = ColorRect.new()
+	color_rect.custom_minimum_size = Vector2(16, 16)
+	color_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	# Color based on buff/debuff
+	if effect.is_buff:
+		color_rect.color = Color(0.2, 0.8, 0.2, 0.8)  # Green for buffs
+	else:
+		color_rect.color = Color(0.8, 0.2, 0.2, 0.8)  # Red for debuffs
+
+	icon_container.add_child(color_rect)
+
+	# Add duration label if duration > 0
+	if effect.duration > 0:
+		var duration_label = Label.new()
+		duration_label.text = str(effect.duration)
+		duration_label.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		duration_label.add_theme_font_size_override("font_size", 14)
+		duration_label.add_theme_color_override("font_color", Color.WHITE)
+		duration_label.add_theme_color_override("font_outline_color", Color.BLACK)
+		duration_label.add_theme_constant_override("outline_size", 3)
+		icon_container.add_child(duration_label)
+
+	_status_effects_container.add_child(icon_container)

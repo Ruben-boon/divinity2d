@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3 uid="uid://bvjyx2m3qhk7n"]
+
+[ext_resource type="Script" path="res://VFX/Projectile.gd" id="1_t5k3m"]
+
+[node name="Projectile" type="Node2D"]
+z_index = 20
+script = ExtResource("1_t5k3m")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]

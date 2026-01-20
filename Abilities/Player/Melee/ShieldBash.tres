@@ -8,7 +8,7 @@
 [ext_resource type="Script" uid="uid://bkjfy63v2na6d" path="res://StatusEffects/StunEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="5"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_f4p08"]
-[ext_resource type="Texture2D" uid="uid://du8boqamqip3d" path="res://UI Elements/Ability icons/Gemini_Generated_Image_x7y1q7x7y1q7x7y1-removebg-preview.png" id="6_k2tjg"]
+[ext_resource type="Texture2D" uid="uid://d18germke4730" path="res://Abilities/ActionBarIcons/8 (15).png" id="6_lf04x"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
@@ -35,7 +35,7 @@ only_enemies = true
 script = ExtResource("1")
 ability_name = "Shield Bash"
 description = "Bash an adjacent enemy with your shield, dealing damage and stunning them for 1 turn."
-icon = ExtResource("6_k2tjg")
+icon = ExtResource("6_lf04x")
 tags = Array[String](["melee", "physical", "control"])
 action_point_cost = 3
 cooldown_turns = 3

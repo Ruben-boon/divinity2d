@@ -92,4 +92,5 @@ func get_preview_info() -> Dictionary:
 	var info = super.get_preview_info()
 	info["type"] = "Melee"
 	info["range"] = 1
+	info["is_opportunity_strike"] = true
 	return info

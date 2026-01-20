@@ -19,6 +19,9 @@ var actual_hit_cell: Vector2
 ## Reference to game state for recalculation.
 var cached_game_state: GameState = null
 
+## Preload projectile scene
+const ProjectileScene = preload("res://VFX/Projectile.tscn")
+
 
 ## Constructor for ranged projectile intent.
 func _init(p_caster: Unit, p_target_cell: Vector2, p_damage: int) -> void:
@@ -286,3 +289,108 @@ func _snap_to_8_directions(direction: Vector2) -> Vector2:
 			best_direction = valid_dir
 
 	return best_direction
+
+
+## Executes the ranged projectile intent with projectile animation.
+## Override base Intent.execute() to spawn visual projectile.
+func execute(game_state: GameState):
+	if not is_valid():
+		if OS.is_debug_build():
+			print("[RangedProjectileIntent] ", caster.unit_name, "'s intent is invalid, not executing")
+		return
+
+	# Recalculate path one final time to get current hit target
+	projectile_path = calculate_projectile_path(game_state)
+	var hit_units = get_affected_units(game_state)
+
+	# Play attack animation (unit throws/shoots)
+	await caster.play_attack(actual_hit_cell)
+
+	# Hide the intent visualization before spawning projectile
+	hide()
+
+	# Spawn and animate projectile
+	await _spawn_projectile()
+
+	# Deal damage after projectile reaches target
+	if hit_units.is_empty():
+		# Intent executed but missed (no one at target cell)
+		if OS.is_debug_build():
+			print("[RangedProjectileIntent] ", caster.unit_name, " projectile misses (no target at ", actual_hit_cell, ")")
+	else:
+		# Intent hit one or more targets
+		for unit in hit_units:
+			# Roll for critical hit
+			var is_crit = false
+			var final_damage = damage
+
+			if caster.crit_chance > 0:
+				var crit_roll = randi() % 100
+				if crit_roll < caster.crit_chance:
+					is_crit = true
+					# Apply 1.5x crit multiplier
+					final_damage = int(damage * 1.5)
+					if OS.is_debug_build():
+						print("[RangedProjectileIntent] CRITICAL HIT! ", damage, " → ", final_damage, " damage")
+
+			unit.take_damage(final_damage, caster, is_crit)
+			EventBus.unit_damaged.emit(unit, final_damage, caster, "physical")
+
+		if OS.is_debug_build():
+			print("[RangedProjectileIntent] ", caster.unit_name, " projectile hits ", hit_units.size(), " target(s) at ", actual_hit_cell)
+
+	# Mark as executed (even if missed)
+	has_been_executed = true
+
+	# Emit event (even if missed - hit_units might be empty)
+	EventBus.intent_executed.emit(caster, self, hit_units)
+
+
+## Spawns and animates the projectile sprite.
+func _spawn_projectile():
+	# Get grid reference from caster
+	var grid = caster.grid
+	if not grid:
+		push_error("RangedProjectileIntent: Caster has no grid reference")
+		return
+
+	# Calculate world positions
+	var start_pos = grid.calculate_map_position(caster.cell)
+	var end_pos = grid.calculate_map_position(actual_hit_cell)
+
+	# Get caster's sprite frames for projectile animation
+	var sprite_frames = caster.sprite_frames
+	if not sprite_frames or not sprite_frames.has_animation("projectile"):
+		if OS.is_debug_build():
+			print("[RangedProjectileIntent] Warning: ", caster.unit_name, " has no 'projectile' animation, skipping visual")
+		return
+
+	# Instantiate projectile
+	var projectile = ProjectileScene.instantiate()
+
+	# Add to scene tree (find GameBoard or Main node)
+	var game_board = _get_game_board()
+	if game_board:
+		game_board.add_child(projectile)
+	else:
+		push_error("RangedProjectileIntent: Could not find GameBoard to spawn projectile")
+		return
+
+	# Setup projectile (straight line for projectile intent)
+	projectile.setup(start_pos, end_pos, sprite_frames, Projectile.PathType.STRAIGHT)
+
+	# Wait for projectile to reach target
+	# Calculate time based on distance and projectile speed
+	var distance = start_pos.distance_to(end_pos)
+	var travel_time = distance / projectile.speed
+
+	await caster.get_tree().create_timer(travel_time).timeout
+
+
+## Helper to get GameBoard node.
+func _get_game_board() -> Node:
+	var tree = Engine.get_main_loop() as SceneTree
+	if tree:
+		var root = tree.root
+		return root.get_node_or_null("Main/GameBoard")
+	return null

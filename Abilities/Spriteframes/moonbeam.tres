@@ -1,0 +1,46 @@
+[gd_resource type="SpriteFrames" load_steps=7 format=3 uid="uid://bmegny1282ye2"]
+
+[ext_resource type="Texture2D" uid="uid://dpk3li05h2r8h" path="res://VFX/VFX_Free/Pixel Art Skill Animations - Lightning/VFX3/Sprite-sheet/Sprite-sheet.png" id="1_etrwf"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_sastt"]
+atlas = ExtResource("1_etrwf")
+region = Rect2(0, 0, 128, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_kl31u"]
+atlas = ExtResource("1_etrwf")
+region = Rect2(128, 0, 128, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_g5gof"]
+atlas = ExtResource("1_etrwf")
+region = Rect2(256, 0, 128, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fsmdw"]
+atlas = ExtResource("1_etrwf")
+region = Rect2(384, 0, 128, 256)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ki0di"]
+atlas = ExtResource("1_etrwf")
+region = Rect2(512, 0, 128, 256)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_sastt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_kl31u")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_g5gof")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fsmdw")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ki0di")
+}],
+"loop": false,
+"name": &"impact",
+"speed": 10.0
+}]

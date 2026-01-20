@@ -1,0 +1,46 @@
+[gd_resource type="SpriteFrames" load_steps=7 format=3 uid="uid://civmoit3ysrse"]
+
+[ext_resource type="Texture2D" uid="uid://bln84txblw1sy" path="res://VFX/VFX_Free/Pixel Art VFX Impacts - FREE Version/VFX1/COLOR/sprite-sheet.png" id="1_8ov1a"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_05b1y"]
+atlas = ExtResource("1_8ov1a")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_x08ra"]
+atlas = ExtResource("1_8ov1a")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dcmdj"]
+atlas = ExtResource("1_8ov1a")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_tqcyt"]
+atlas = ExtResource("1_8ov1a")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_clpyo"]
+atlas = ExtResource("1_8ov1a")
+region = Rect2(256, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_05b1y")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_x08ra")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dcmdj")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_tqcyt")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_clpyo")
+}],
+"loop": false,
+"name": &"impact",
+"speed": 20.0
+}]

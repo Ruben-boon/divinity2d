@@ -8,7 +8,10 @@ extends AbilityEffect
 
 
 func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
+	print("    [ApplyStatusEffect] Checking target: %s" % (target.unit_name if target else "null"))
+
 	if not target or not target.is_alive():
+		print("    [ApplyStatusEffect] ❌ Target invalid or dead")
 		return
 
 	if not status_effect:
@@ -17,13 +20,18 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 
 	# Create a copy of the status effect
 	var effect_copy = status_effect.duplicate()
+	print("    [ApplyStatusEffect] Status effect: %s" % effect_copy.effect_name)
+	print("    [ApplyStatusEffect] Original duration: %d, Override: %d" % [status_effect.duration, duration_override])
 
 	# Override duration if specified
 	if duration_override > 0:
 		effect_copy.duration = duration_override
+		print("    [ApplyStatusEffect] Duration overridden to: %d" % effect_copy.duration)
 
 	# Apply to target
+	print("    [ApplyStatusEffect] Applying to target...")
 	target.add_status_effect(effect_copy)
+	print("    [ApplyStatusEffect] ✅ %s applied to %s (duration: %d turns)" % [effect_copy.effect_name, target.unit_name, effect_copy.duration])
 
 	# Emit event
 	EventBus.status_effect_applied.emit(target, effect_copy, caster)

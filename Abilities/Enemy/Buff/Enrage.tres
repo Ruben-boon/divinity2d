@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=8 format=3]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://vine3swsk7u4" path="res://Abilities/TargetingPatterns/SelfTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://cribyvfkp6xxf" path="res://StatusEffects/StatusEffect.gd" id="5"]
+
+[sub_resource type="Resource" id="enraged_buff"]
+script = ExtResource("5")
+effect_name = "Enraged"
+description = "Attack increased by 2"
+attack_modifier = 2
+duration = 3
+is_buff = true
+
+[sub_resource type="Resource" id="apply_buff_effect"]
+script = ExtResource("3")
+status_effect = SubResource("enraged_buff")
+
+[sub_resource type="Resource" id="self_pattern"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+ability_name = "Enrage"
+description = "Enter an enraged state, increasing attack by 2 for 3 turns. Does not consume turn."
+tags = Array[String](["buff", "self", "instant"])
+action_point_cost = 0
+cooldown_turns = 4
+range = 0
+targeting_pattern = SubResource("self_pattern")
+effects = Array[ExtResource("4")]([SubResource("apply_buff_effect")])
+ai_priority = 85
+execution_type = 0

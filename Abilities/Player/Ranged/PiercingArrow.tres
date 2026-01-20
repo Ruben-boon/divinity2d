@@ -1,11 +1,13 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=9 format=3 uid="uid://nnkcek86foae"]
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://nnkcek86foae"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_1ea5g"]
 [ext_resource type="Script" uid="uid://ds7ftfo1y5alv" path="res://Abilities/TargetingPatterns/LinePattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_6r2ew"]
+[ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="2_arrow"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_6r2ew"]
+[ext_resource type="Texture2D" uid="uid://bf5k6825s0nvj" path="res://Abilities/ActionBarIcons/6 (6).png" id="4_ko2jw"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
@@ -13,15 +15,18 @@ amount = 2
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
+eight_directions = true
 
 [resource]
 script = ExtResource("1")
 ability_name = "Piercing Arrow"
-description = "Fire an arrow that pierces through all enemies in a line for 2 damage each."
+description = "Fire an arrow in a straight line (8 directions) that pierces through all enemies for 2 damage each."
+icon = ExtResource("4_ko2jw")
 tags = Array[String](["ranged", "physical"])
 action_point_cost = 4
 cooldown_turns = 3
 range = 6
 targeting_pattern = SubResource("targeting_pattern")
+projectile_sprite = ExtResource("2_arrow")
 effects = Array[ExtResource("2_6r2ew")]([SubResource("damage_effect")])
 ai_priority = 70

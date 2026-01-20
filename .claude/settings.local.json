@@ -55,7 +55,8 @@
       "Bash(SPRITE_ANIMATION_SETUP.md )",
       "Bash(UNIT_REFACTOR_COMPLETE.md)",
       "Bash(tree:*)",
-      "Bash(echo:*)"
+      "Bash(echo:*)",
+      "Bash(for file in /Users/ruben/div22d/Units/spriteframes/*.tres)"
     ],
     "deny": [],
     "ask": []

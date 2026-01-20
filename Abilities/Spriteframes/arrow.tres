@@ -1,0 +1,18 @@
+[gd_resource type="SpriteFrames" load_steps=3 format=3 uid="uid://swe1mbam70lu"]
+
+[ext_resource type="Texture2D" uid="uid://c0hx3hnx4x3c3" path="res://Abilities/Sprites/ugly_arrow.png" id="1_3paui"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ncici"]
+atlas = ExtResource("1_3paui")
+region = Rect2(0, 0, 500, 500)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ncici")
+}],
+"loop": false,
+"name": &"projectile",
+"speed": 10.0
+}]

@@ -23,6 +23,12 @@ var current_cooldown: int = 0
 @export var requires_line_of_sight: bool = false
 @export var targeting_pattern: TargetingPattern = null
 
+## ===== VISUALS =====
+@export var projectile_sprite: SpriteFrames = null  ## Projectile animation that travels from caster to target
+@export var projectile_size: Vector2 = Vector2(64, 64)  ## Size of projectile sprite in pixels
+@export var impact_sprite: SpriteFrames = null  ## Impact animation that plays at target location (for non-projectile abilities)
+@export var impact_size: Vector2 = Vector2(128, 128)  ## Size of impact sprite in pixels
+
 ## ===== EFFECTS & CONDITIONS =====
 @export var effects: Array[AbilityEffect] = []
 @export var conditions: Array[AbilityCondition] = []
@@ -30,6 +36,15 @@ var current_cooldown: int = 0
 
 ## ===== AI BEHAVIOR =====
 @export var ai_priority: int = 50  ## Higher = AI prefers this ability (0-100)
+
+## ===== EXECUTION TYPE (for enemies) =====
+enum ExecutionType {
+	INSTANT,              ## Executes during action phase, costs 1 action (e.g., self-buff, net)
+	MOVEMENT_REPLACEMENT, ## Replaces movement, costs 1 action (e.g., dig, teleport)
+	FULL_TURN             ## Not used in simplified system - kept for compatibility
+}
+
+@export var execution_type: ExecutionType = ExecutionType.INSTANT  ## How this ability is executed
 
 
 ## Checks if this ability can be used by the actor in the current game state.
@@ -135,9 +150,18 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# EnemyUnit cooldowns are set in GameBoard._execute_ai_turn()
 
 	# Play attack animation (face target and animate)
-	# Skip attack animation for self-buffs - they use flash animation in AbilityIntent.execute()
+	# Check if this is a defensive/utility ability (plays "defend" animation if available)
 	var is_self_buff = (range == 0 and not _has_damage_effect())
-	if not is_self_buff:
+	var is_defensive = "defense" in tags or "buff" in tags or "utility" in tags
+
+	if is_self_buff and is_defensive:
+		# Try to play defend animation for defensive/utility abilities (optional - not all units have it)
+		if actor._sprite and actor._sprite.sprite_frames and actor._sprite.sprite_frames.has_animation("defend"):
+			actor._sprite.play("defend")
+			await actor._sprite.animation_finished
+			actor.play_idle()
+		# If no defend animation, fall through to flash animation below
+	elif not is_self_buff:
 		# For movement-based abilities, we've already moved, so attack from current position
 		await actor.play_attack(actor.cell if needs_movement else target_cell)
 
@@ -147,16 +171,38 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	var attack_target = actor.cell if needs_movement else target_cell
 	var affected_cells = get_affected_cells(attack_target, actor.cell, game_state)
 
+	# Spawn visual effects if sprites are set
+	if not is_self_buff:
+		# Projectile sprite: travels from caster to target (e.g., arrow, fireball)
+		if projectile_sprite:
+			await _spawn_projectile(actor, attack_target, game_board)
+
+		# Impact sprite: plays at target location(s) after projectile arrives
+		# Can be used with or without projectile (e.g., explosion after arrow, or just lightning strike)
+		if impact_sprite:
+			await _spawn_impact_effect(attack_target, affected_cells, game_board)
+
 	# Execute all effects on all affected targets
 	var hit_units: Array[Unit] = []
+
+	print("\n=== [Ability_Execute] %s using %s ===" % [actor.unit_name, ability_name])
+	print("[Ability_Execute] Target cell: %s" % attack_target)
+	print("[Ability_Execute] Affected cells: %s (count: %d)" % [affected_cells, affected_cells.size()])
+
 	for cell in affected_cells:
 		var target_unit = game_state.get_unit_at(cell)
 		if target_unit:
 			hit_units.append(target_unit)
+			print("[Ability_Execute] Found target at %s: %s (HP: %d/%d)" % [cell, target_unit.unit_name, target_unit.current_health, target_unit.max_health])
 
 			# Apply all effects to this target
 			for effect in effects:
+				print("[Ability_Execute]   Applying effect: %s" % effect.get_effect_type())
 				effect.execute(actor, target_unit, game_state, game_board)
+		else:
+			print("[Ability_Execute] No unit at cell %s" % cell)
+
+	print("[Ability_Execute] Total units hit: %d" % hit_units.size())
 
 	# Emit event
 	EventBus.ability_used.emit(actor, self, hit_units)
@@ -238,3 +284,109 @@ func _get_effective_range(actor: Unit) -> int:
 	)
 
 	return int(effective_range)
+
+
+## Spawns a projectile visual from actor to target.
+func _spawn_projectile(actor: Unit, target_cell: Vector2, game_board: Node) -> void:
+	if not projectile_sprite:
+		return
+
+	# Get grid reference
+	var grid = game_board.grid if game_board.has_method("get") else actor.grid
+	if not grid:
+		push_error("Ability._spawn_projectile: No grid reference available")
+		return
+
+	# Calculate world positions
+	var start_pos = grid.calculate_map_position(actor.cell)
+	var end_pos = grid.calculate_map_position(target_cell)
+
+	# Instantiate projectile
+	const ProjectileScene = preload("res://VFX/Projectile.tscn")
+	var projectile = ProjectileScene.instantiate()
+
+	# Add to scene tree
+	if game_board:
+		game_board.add_child(projectile)
+	else:
+		push_error("Ability._spawn_projectile: No game_board to spawn projectile")
+		return
+
+	# Determine path type based on ability tags
+	var path_type = Projectile.PathType.STRAIGHT
+	if "artillery" in tags:
+		path_type = Projectile.PathType.ARC
+
+	# Setup projectile
+	projectile.setup(start_pos, end_pos, projectile_sprite, path_type)
+
+	# Set fixed size
+	var sprite_node = projectile.get_node("AnimatedSprite2D")
+	if sprite_node:
+		sprite_node.scale = projectile_size / Vector2(192, 192)  # Assuming base sprite is 192x192
+
+	# Wait for projectile to reach target
+	var distance = start_pos.distance_to(end_pos)
+	var travel_time = distance / projectile.speed
+
+	await actor.get_tree().create_timer(travel_time).timeout
+
+
+## Spawns impact effect(s) at target location(s).
+## For abilities like Nature's Wrath that don't have a traveling projectile.
+func _spawn_impact_effect(target_cell: Vector2, affected_cells: Array[Vector2], game_board: Node) -> void:
+	if not impact_sprite:
+		return
+
+	# Get grid reference
+	var grid = game_board.grid
+	if not grid:
+		push_error("Ability._spawn_impact_effect: No grid reference available")
+		return
+
+	# Spawn impact effects at all affected cells (for AoE abilities)
+	# For single target, affected_cells will just have one cell
+	var max_duration: float = 0.0
+
+	for cell in affected_cells:
+		# Only spawn on cells with units (visual feedback for actual targets)
+		var game_state = GameState.new(game_board.get_all_units(), grid, 0)
+		var unit_at_cell = game_state.get_unit_at(cell)
+
+		if unit_at_cell:
+			var world_pos = grid.calculate_map_position(cell)
+
+			# Create animated sprite for impact effect
+			var impact = AnimatedSprite2D.new()
+			impact.sprite_frames = impact_sprite
+			impact.global_position = world_pos
+			impact.z_index = 25  # Above projectiles
+			impact.scale = impact_size / Vector2(192, 192)  # Simple fixed size scaling
+
+			# Add to scene tree
+			game_board.add_child(impact)
+
+			# Play the impact animation
+			if impact_sprite.has_animation("impact"):
+				impact.play("impact")
+				# Calculate duration
+				var frame_count = impact_sprite.get_frame_count("impact")
+				var fps = impact_sprite.get_animation_speed("impact")
+				var duration = frame_count / fps
+				max_duration = max(max_duration, duration)
+			elif impact_sprite.has_animation("default"):
+				impact.play("default")
+				var frame_count = impact_sprite.get_frame_count("default")
+				var fps = impact_sprite.get_animation_speed("default")
+				var duration = frame_count / fps
+				max_duration = max(max_duration, duration)
+
+			# Auto-destroy after animation completes
+			impact.animation_finished.connect(func(): impact.queue_free())
+
+	# Wait for the longest animation to complete
+	if max_duration > 0:
+		await game_board.get_tree().create_timer(max_duration).timeout
+	else:
+		# Fallback if no animation found
+		await game_board.get_tree().create_timer(0.5).timeout

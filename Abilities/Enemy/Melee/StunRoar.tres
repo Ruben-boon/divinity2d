@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=8 format=3]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/CircleAoEPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Script" path="res://StatusEffects/StunEffect.gd" id="5"]
+
+[sub_resource type="Resource" id="stun_debuff"]
+script = ExtResource("5")
+effect_name = "Stunned"
+description = "Cannot act"
+duration = 1
+is_buff = false
+prevents_action = true
+
+[sub_resource type="Resource" id="apply_stun_effect"]
+script = ExtResource("3")
+status_effect = SubResource("stun_debuff")
+
+[sub_resource type="Resource" id="circle_pattern"]
+script = ExtResource("2")
+radius = 2
+
+[resource]
+script = ExtResource("1")
+ability_name = "Stunning Roar"
+description = "Roar with tremendous force, stunning all units in a 2-cell radius for 1 turn. Ends turn."
+tags = Array[String](["aoe", "cc", "melee"])
+action_point_cost = 0
+cooldown_turns = 6
+range = 0
+targeting_pattern = SubResource("circle_pattern")
+effects = Array[ExtResource("4")]([SubResource("apply_stun_effect")])
+ai_priority = 80
+execution_type = 2
