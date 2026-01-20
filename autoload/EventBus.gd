@@ -94,16 +94,11 @@ signal unit_pulled(puller: Unit, pulled: Unit, to_cell: Vector2)
 signal unit_teleported(unit: Unit, from_cell: Vector2, to_cell: Vector2)
 
 # ============================================================================
-# TILE EVENTS
+# TILE EVENTS (Replaced by typed MovementEvent signals above)
 # ============================================================================
-
-## Emitted when a unit enters a new tile.
-## Parameters: (unit: Unit, tile_position: Vector2)
-signal tile_entered(unit: Unit, tile_position: Vector2)
-
-## Emitted when a unit exits a tile.
-## Parameters: (unit: Unit, tile_position: Vector2)
-signal tile_exited(unit: Unit, tile_position: Vector2)
+# OLD: signal tile_entered(unit: Unit, tile_position: Vector2)
+# OLD: signal tile_exited(unit: Unit, tile_position: Vector2)
+# NOW USE: EventBus.tile_entered.emit(MovementEvent)
 
 ## Emitted when a tile effect is applied to a unit.
 ## Parameters: (unit: Unit, effect_name: String, tile_position: Vector2)
