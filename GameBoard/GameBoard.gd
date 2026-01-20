@@ -51,7 +51,7 @@ var game_camera: GameCamera
 func _ready() -> void:
 	# ===== TEST NEW ARCHITECTURE SYSTEMS =====
 	# TODO: Remove after validation
-	_test_new_systems()
+	# _test_new_systems()  # Disabled to allow game to run
 	# ==========================================
 
 	# Resolve terrain_layer from NodePath
@@ -307,9 +307,11 @@ func move_unit_to_cell(unit: Unit, target_cell: Vector2, movement_type: String =
 		_:  # "walk" or any other type
 			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.VOLUNTARY)
 
-	# Always emit tile events
-	EventBus.emit_signal("tile_exited", unit, from_cell)
-	EventBus.emit_signal("tile_entered", unit, collision.final_position)
+	# Always emit tile events (using new typed events)
+	var exit_event = MovementEvent.new(unit, from_cell, collision.final_position, movement_type)
+	EventBus.tile_exited.emit(exit_event)
+	var enter_event = MovementEvent.new(unit, from_cell, collision.final_position, movement_type)
+	EventBus.tile_entered.emit(enter_event)
 
 	# STEP 7: Animate movement (if not skipped)
 	if not skip_animation:
@@ -607,8 +609,10 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array, move
 
 	# Emit movement completed events
 	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell, movement_type)
-	EventBus.emit_signal("tile_exited", unit, from_cell)
-	EventBus.emit_signal("tile_entered", unit, target_cell)
+	var exit_event = MovementEvent.new(unit, from_cell, target_cell, movement_type)
+	EventBus.tile_exited.emit(exit_event)
+	var enter_event = MovementEvent.new(unit, from_cell, target_cell, movement_type)
+	EventBus.tile_entered.emit(enter_event)
 
 	# Clean up
 	_unit_path.stop()
