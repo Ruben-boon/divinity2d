@@ -6,8 +6,20 @@
 ## This pattern is POSITION-BASED, meaning:
 ## - get_valid_targets() returns cells where the caster should MOVE TO
 ## - get_affected_cells() returns the 2 enemy cells that will be hit from that position
+##
+## ✅ SELF-CONTAINED: All Swipe logic is in this single component.
+## - Targeting geometry (which pairs of players can be swiped)
+## - Position calculation (where to stand to hit a pair)
+## - Movement detection (returns_positions = true)
+## - Affected cell calculation (who gets hit)
 class_name SwipePattern
 extends TargetingPattern
+
+
+## ✅ EXPLICIT INTERFACE: Declare this is a position-based pattern.
+## This eliminates the need for heuristics elsewhere in the codebase.
+func returns_positions() -> bool:
+	return true  # This pattern returns movement positions, not targets
 
 
 ## Returns all cells within movement range where the caster can hit 2 player units.

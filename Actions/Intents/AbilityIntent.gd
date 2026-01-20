@@ -427,3 +427,9 @@ func on_unit_moved(moved_unit: Unit, from_cell: Vector2, to_cell: Vector2) -> vo
 	# Re-visualize at new position
 	hide()  # Hide old indicators
 	visualize()  # Show new indicators
+
+	# Check if visualization resulted in 0 cells (intent is now invalid)
+	if indicator_sprites.is_empty():
+		if OS.is_debug_build():
+			print("[AbilityIntent] ⚠️ Intent became invalid after movement - no cells to visualize!")
+			print("[AbilityIntent] This can happen when pushed out of attack range")

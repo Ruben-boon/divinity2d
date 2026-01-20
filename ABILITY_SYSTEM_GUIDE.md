@@ -276,3 +276,244 @@ Create status effects in `StatusEffects/`:
 - Add more targeting patterns (Cone, Cross, etc.)
 - Add ability conditions (health thresholds, ally count, etc.)
 - Create ability combinations (combos)
+
+---
+
+# Self-Contained Ability Architecture (Jan 19, 2026)
+
+## Overview
+
+The ability system has been refactored to use **explicit interfaces** instead of **heuristic detection**. All ability logic now lives in a single component (the TargetingPattern), eliminating scattered checks throughout the codebase.
+
+### Key Principle: **Abilities Self-Describe Their Behavior**
+
+Instead of external code guessing what an ability needs, abilities explicitly declare their behavior through interfaces.
+
+---
+
+## New TargetingPattern Interface
+
+### `returns_positions() -> bool`
+
+Declares whether this pattern is **position-based** or **target-based**.
+
+**Position-Based (Movement-Based)**:
+- `get_valid_targets()` returns cells where the caster should **move to**
+- Example: SwipePattern returns positions where the bear can stand to swipe
+- Override to return `true` for movement-based abilities
+
+**Target-Based (Normal)**:
+- `get_valid_targets()` returns cells with **targets to affect**
+- Example: SingleTargetPattern returns enemy positions to attack
+- Default behavior (`false`)
+
+### `requires_movement_to(target_cell, caster_cell) -> bool`
+
+Determines if the caster needs to move before executing the ability.
+
+**Logic**:
+- Position-based: Returns `true` if `target_cell != caster_cell`
+- Target-based: Always returns `false`
+- Inherited automatically based on `returns_positions()`
+
+---
+
+## Example: SwipePattern (Self-Contained)
+
+All Swipe logic in one file: `Abilities/TargetingPatterns/SwipePattern.gd`
+
+```gdscript
+class_name SwipePattern
+extends TargetingPattern
+
+## ✅ EXPLICIT INTERFACE: Declare this is a position-based pattern
+func returns_positions() -> bool:
+    return true  # get_valid_targets() returns movement positions
+
+## Returns positions where caster can move to hit 2 players
+func get_valid_targets(caster_cell, caster, game_state, max_range) -> Array[Vector2]:
+    # 1. Find all pairs of adjacent players
+    # 2. Calculate positions to stand and hit each pair
+    # 3. Filter by movement range
+    return valid_positions
+
+## Returns the 2 player cells that will be hit
+func get_affected_cells(target_cell, caster_cell, game_state) -> Array[Vector2]:
+    # 1. Find which player pair is hittable from target_cell
+    # 2. Return their positions
+    return affected_cells
+```
+
+**Everything about Swipe lives here**: targeting geometry, position calculation, movement detection, and affected cell calculation.
+
+---
+
+## How Systems Use The Interface
+
+### Before (Heuristic Detection) ❌
+
+```gdscript
+# Scattered across 5+ files:
+var valid_targets = targeting_pattern.get_valid_targets(...)
+var is_movement_based = (target_cell in valid_targets and target_cell != actor.cell)
+```
+
+**Problems**:
+- Same heuristic duplicated everywhere
+- Some checks don't verify if pattern is position-based (WRONG!)
+- Hard to maintain, easy to break
+
+### After (Explicit Interface) ✅
+
+```gdscript
+# In all files:
+var needs_movement = targeting_pattern.requires_movement_to(target_cell, actor.cell)
+```
+
+**Benefits**:
+- One line, consistent everywhere
+- Always correct (delegates to pattern)
+- Clear intent
+
+---
+
+## Creating New Movement-Based Abilities
+
+To create abilities like Charge, Backstab, or Flank:
+
+### Step 1: Create TargetingPattern
+
+```gdscript
+class_name ChargePattern
+extends TargetingPattern
+
+## ✅ EXPLICIT: Declare this is position-based
+func returns_positions() -> bool:
+    return true
+
+func get_valid_targets(caster_cell, caster, game_state, max_range) -> Array[Vector2]:
+    # Return positions where unit can charge to
+    var positions: Array[Vector2] = []
+    # Your logic: Find valid charge destinations
+    return positions
+
+func get_affected_cells(target_cell, caster_cell, game_state) -> Array[Vector2]:
+    # Return cells affected by the charge
+    var affected: Array[Vector2] = []
+    # Your logic: What gets hit?
+    return affected
+```
+
+### Step 2: Create Ability Resource
+
+In Godot editor:
+- Create new Ability resource
+- Set `targeting_pattern` = ChargePattern
+- Add effects (DamageEffect, etc.)
+- Set `ai_priority`
+
+### Step 3: Add to Enemy
+
+Add ability to enemy's `abilities` array - **that's it!**
+
+**No code changes needed in**:
+- Ability.gd (movement handling is generic)
+- AIController.gd (uses explicit interface)
+- AbilityIntent.gd (uses explicit interface)
+- GameBoard.gd (delegates to Ability.execute)
+
+---
+
+## Benefits
+
+### ✅ Single Source of Truth
+
+All Swipe logic in one file (`SwipePattern.gd`):
+- To understand Swipe: Read one file
+- To modify Swipe: Edit one file
+- To debug Swipe: Debug one file
+
+### ✅ No Heuristics
+
+**Before**: `(target_cell in valid_targets and target_cell != actor.cell)`
+**After**: `targeting_pattern.requires_movement_to(target_cell, actor.cell)`
+
+Clear intent, no guessing.
+
+### ✅ Extensible
+
+Add new abilities without modifying existing systems. Examples:
+- Charge (move in line + damage)
+- Backstab (move behind enemy)
+- Flank (move to side)
+- Teleport (move anywhere)
+
+### ✅ Type-Safe
+
+Explicit methods with clear contracts:
+- `returns_positions() -> bool`
+- `requires_movement_to(target_cell, caster_cell) -> bool`
+
+GDScript knows the interface, IDE provides autocomplete.
+
+---
+
+## Testing
+
+Run the game to verify:
+
+### ✅ Swipe Ability (Movement-Based)
+- Turn 1: Bear moves into position
+- Turn 1 End: Bear creates Swipe intent (3 tiles: movement + 2 targets)
+- Turn 2: Bear executes Swipe from correct position
+- Both players get hit
+
+### ✅ Enraged Stance (Self-Buff)
+- Turn 1: Bear creates Enraged Stance intent (buff icon on unit)
+- Turn 2: Bear executes Enraged Stance, applies buff
+- **NOTE**: All abilities use intent system (Into the Breach style), no immediate execution
+
+---
+
+## Quick Reference
+
+### For Designers
+
+**Creating movement-based abilities**:
+1. Create TargetingPattern with `returns_positions() = true`
+2. Implement `get_valid_targets()` (positions to move to)
+3. Implement `get_affected_cells()` (what gets hit)
+4. Create Ability resource
+5. Add to enemy
+
+**No programmer involvement needed!**
+
+### For Programmers
+
+**Movement detection**:
+```gdscript
+# OLD (heuristic) ❌
+var needs_movement = (target_cell != caster.cell)
+
+# NEW (explicit) ✅
+var needs_movement = pattern.requires_movement_to(target_cell, caster.cell)
+```
+
+**Why better**: Pattern knows its own semantics, no external guessing.
+
+---
+
+## Files Modified (Jan 19, 2026)
+
+1. `TargetingPattern.gd` - Added interface methods
+2. `SwipePattern.gd` - Implemented `returns_positions()`
+3. `Ability.gd` - Replaced heuristic with explicit check
+4. `AIController.gd` - Replaced heuristics (2 locations)
+5. `AbilityIntent.gd` - Replaced heuristic in visualization
+
+**Lines changed**: ~35 total (net positive due to better clarity)
+
+---
+
+**Architecture Version**: 2.0
+**Last Updated**: January 19, 2026

@@ -27,8 +27,8 @@ var unit_memory: Dictionary = {}
 ## Returns an action dictionary for the given enemy unit.
 ## PRIORITY ORDER:
 ## 1. Check if should move into position for high-priority movement-based ability
-## 2. Check abilities that can be used from current position
-## 3. Fall back to normal behavior (attack/move)
+## 2. Fall back to normal behavior (attack/move)
+## NOTE: All abilities are telegraphed as intents (Into the Breach style), never executed immediately
 func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, combat_system: CombatSystem = null) -> Dictionary:
 	# FIRST: Check if we should move into position for a high-priority ability
 	if actor is EnemyUnit and actor.abilities.size() > 0:
@@ -38,15 +38,8 @@ func decide_action(actor: Unit, game_state: GameState, walkable_cells: Array, co
 			print("[AI_Positioning] %s moving into position for %s next turn" % [actor.unit_name, positioning_move.ability_name])
 			return positioning_move
 
-	# SECOND: Try to use an ability from current position
-	if actor is EnemyUnit and actor.abilities.size() > 0:
-		var ability_action = _try_use_ability(actor, game_state, combat_system)
-		if not ability_action.is_empty():
-			# Found a usable ability! Return it with highest priority
-			print("[AI_Priority] %s using ability (priority: %d)" % [actor.unit_name, ability_action.ability.ai_priority])
-			return ability_action
-
-	# THIRD: No abilities available - fall back to normal behavior
+	# SECOND: Fall back to normal behavior (attack/move)
+	# All abilities are handled via intent system, not immediate execution
 	# Check if unit has ai_behavior property (new modular system)
 	if actor.get("ai_behavior") != null and actor.ai_behavior != null:
 		# Use new modular AI system
@@ -565,7 +558,9 @@ func _try_position_for_ability(enemy: EnemyUnit, game_state: GameState, walkable
 		# Find best target
 		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
 		var target_cell = result.target_cell
-		var needs_movement = (target_cell != enemy.cell)
+
+		# ✅ EXPLICIT INTERFACE: Check if movement is required using targeting pattern
+		var needs_movement = ability.targeting_pattern.requires_movement_to(target_cell, enemy.cell)
 
 		# If this high-priority ability needs movement, move into position NOW
 		if needs_movement:
@@ -586,6 +581,11 @@ func _try_position_for_ability(enemy: EnemyUnit, game_state: GameState, walkable
 	return {}
 
 
+## [DEPRECATED - NO LONGER USED]
+## This function was used for immediate ability execution, but has been removed.
+## All abilities now use the intent system (Into the Breach style).
+## Kept for reference/debugging, but not called in decide_action().
+##
 ## Evaluates all available abilities and returns best ability action, or empty dict.
 ## Abilities are prioritized by ai_priority, cooldown status, and target availability.
 func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: CombatSystem) -> Dictionary:
@@ -639,9 +639,10 @@ func _try_use_ability(enemy: EnemyUnit, game_state: GameState, combat_system: Co
 		var result = _evaluate_ability(ability, enemy, valid_targets, game_state, combat_system)
 		print("    Best target: %s (score: %.1f)" % [result.target_cell, result.score])
 
-		# Check if this ability requires movement
 		var target_cell = result.target_cell
-		var needs_movement = (target_cell != enemy.cell)
+
+		# ✅ EXPLICIT INTERFACE: Check if movement is required using targeting pattern
+		var needs_movement = ability.targeting_pattern.requires_movement_to(target_cell, enemy.cell)
 
 		# DESIGN RULE: Movement-based abilities should always be telegraphed as intents
 		# This gives players time to react (Into the Breach style)

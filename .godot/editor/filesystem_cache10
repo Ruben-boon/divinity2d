@@ -1,7 +1,8 @@
 63f7b34db8d8cdea90c76aacccf841ec
-::res://::1768855525
+::res://::1768896459
 ABILITY_INTENT_SYSTEM.md::TextFile::-1::1768772632::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_ARCHITECTURE.md::TextFile::-1::1768308385::0::1::::<><><>0<>0<><>::
+ABILITY_SYSTEM_GUIDE.md::TextFile::-1::1768863518::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_INVESTIGATION.md::TextFile::-1::1768754955::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_PHASE1_COMPLETE.md::TextFile::-1::1768309453::0::1::::<><><>0<>0<><>::
 ABILITY_SYSTEM_PHASE2_COMPLETE.md::TextFile::-1::1768314303::0::1::::<><><>0<>0<><>::
@@ -16,7 +17,7 @@ ARCHITECTURE_SUMMARY.md::TextFile::-1::1768153882::0::1::::<><><>0<>0<><>::
 arrows.svg::CompressedTexture2D::4758664585829825197::1683525556::1768334416::1::::<><><>0<>0<>3465e65f4dc392d665a4e3fa556f5126<>res://.godot/imported/arrows.svg-3b88e7a629b8cfce3558583111b7639a.ctex::
 ATTACK_OVERLAY_FEATURE.md::TextFile::-1::1768158520::0::1::::<><><>0<>0<><>::
 AUTO_END_TURN_FEATURE.md::TextFile::-1::1768325963::0::1::::<><><>0<>0<><>::
-bear_ai_ideas.txt::TextFile::-1::1768850362::0::1::::<><><>0<>0<><>::
+bear_ai_ideas.txt::TextFile::-1::1768857944::0::1::::<><><>0<>0<><>::
 BUGFIX_PATHFINDER.md::TextFile::-1::1768157912::0::1::::<><><>0<>0<><>::
 BUGFIX_SPACE_INPUT_PRIORITY.md::TextFile::-1::1768158200::0::1::::<><><>0<>0<><>::
 BUGFIX_SPACE_KEY.md::TextFile::-1::1768158110::0::1::::<><><>0<>0<><>::
@@ -39,7 +40,7 @@ IMPLEMENTATION_SUMMARY.md::TextFile::-1::1768665496::0::1::::<><><>0<>0<><>::
 INTENT_ALWAYS_EXECUTES.md::TextFile::-1::1768667360::0::1::::<><><>0<>0<><>::
 INTENT_COLOR_SYSTEM.md::TextFile::-1::1768843529::0::1::::<><><>0<>0<><>::
 Main.gd::GDScript::6784973777803606944::1768682735::0::1::::<>Node2D<><>0<>0<><>::
-Main.tscn::PackedScene::2017446843201763343::1768855381::0::1::::<><><>0<>0<><>::uid://bv1ul1qynrdwd::::res://GameBoard/Cursor/Cursor.tscn<>uid://c8re3400476xn::::res://GameBoard/GameCamera.gd<>uid://dkwih7h7k4wh3::::res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg<>uid://b5sl2un0nrwux::::res://UI/AbilityBar.tscn<>uid://cbge4j2dujtsq::::res://UI/IntentTooltip.tscn<>uid://c7kc3q1v4h0nj::::res://UI/TurnOrderUI.tscn<>uid://calxe0wehh3q4::::res://GameBoard/Grid.tres<>res://UnitOverlay/unit_overlay_tileset.tres<>uid://cxfeoslpx4axl::::res://UnitOverlay/UnitOverlay.gd<>uid://dqg14aj86so4a::::res://GameBoard/unit_path_tileset.tres<>uid://r5tuo3vp64ld::::res://GameBoard/GameBoard.gd<>uid://bn75b3rfdo3lr::::res://GameBoard/UnitPath.gd<>uid://d4mhjq651egt::::res://Units/Unit.tscn<>uid://blikb2qkpx8nq::::res://Units/PlayerUnit.gd<>uid://c3wj3te36u703::::res://Units/EnemyUnit.gd<>uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://cvw2hq2is30a2::::res://Abilities/Bear/ShieldBash.tres<>uid://dlhh2lsqyqqcm::::res://Abilities/Movement/GrapplingHook.tres<>uid://cfp8oiaepx3xh::::res://Units/spriteframes/warrior_spriteframes.tres<>uid://dh2a7e7ul752c::::res://Abilities/Squirrel/NaturesWrath.tres<>uid://dpyre75dsbcuy::::res://Abilities/Squirrel/HealingTouch.tres<>uid://haf3h4xdjh07::::res://Abilities/Movement/PushBack.tres<>uid://d2q1y0tu5ycu5::::res://Units/spriteframes/monk_spriteframes.tres<>uid://cnem1ynoomhja::::res://UI Elements/Human Avatars/Avatars_06.png<>uid://d4e8dne5bma42::::res://UI Elements/Background/sword_red_bg.png<>uid://cf64gktwlnje5::::res://Abilities/Examples/TeleportStrike.tres<>uid://lqmf4cylb7::::res://Abilities/Examples/Fireball.tres<>uid://dxhweot8yrl1k::::res://UI Elements/Human Avatars/Avatars_09.png<>uid://cgcuheiejhi5m::::res://Abilities/Cat/DashStrike.tres<>uid://b8h5k2nar4t7e::::res://Abilities/Enemies/Bear/EnragedStance.tres<>uid://brmqv2ji4fufa::::res://Units/Enemy Avatars/Enemy Avatars_14.png<>uid://dxy2pd0sk247v::::res://UI Elements/Background/sword_yellow_bg.png<>uid://b3g8n7x4p2q1c::::res://Abilities/Enemies/Bear/BearSwipe.tres<>uid://c5iam2k8r7t3d::::res://Abilities/Enemies/Bear/StunningRoar.tres<>uid://bidejawqu8ytq::::res://Units/spriteframes/bear_spriteframes.tres<>uid://c3wxr6ajakeey::::res://Main.gd<>res://GameBoard/TerrainLayer.tscn
+Main.tscn::PackedScene::2017446843201763343::1768860341::0::1::::<><><>0<>0<><>::uid://bv1ul1qynrdwd::::res://GameBoard/Cursor/Cursor.tscn<>uid://c8re3400476xn::::res://GameBoard/GameCamera.gd<>uid://dkwih7h7k4wh3::::res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg<>uid://b5sl2un0nrwux::::res://UI/AbilityBar.tscn<>uid://cbge4j2dujtsq::::res://UI/IntentTooltip.tscn<>uid://c7kc3q1v4h0nj::::res://UI/TurnOrderUI.tscn<>uid://calxe0wehh3q4::::res://GameBoard/Grid.tres<>res://UnitOverlay/unit_overlay_tileset.tres<>uid://cxfeoslpx4axl::::res://UnitOverlay/UnitOverlay.gd<>uid://dqg14aj86so4a::::res://GameBoard/unit_path_tileset.tres<>uid://r5tuo3vp64ld::::res://GameBoard/GameBoard.gd<>uid://bn75b3rfdo3lr::::res://GameBoard/UnitPath.gd<>uid://d4mhjq651egt::::res://Units/Unit.tscn<>uid://blikb2qkpx8nq::::res://Units/PlayerUnit.gd<>uid://c3wj3te36u703::::res://Units/EnemyUnit.gd<>uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://cvw2hq2is30a2::::res://Abilities/Bear/ShieldBash.tres<>uid://dlhh2lsqyqqcm::::res://Abilities/Movement/GrapplingHook.tres<>uid://cfp8oiaepx3xh::::res://Units/spriteframes/warrior_spriteframes.tres<>uid://dh2a7e7ul752c::::res://Abilities/Squirrel/NaturesWrath.tres<>uid://dpyre75dsbcuy::::res://Abilities/Squirrel/HealingTouch.tres<>uid://haf3h4xdjh07::::res://Abilities/Movement/PushBack.tres<>uid://d2q1y0tu5ycu5::::res://Units/spriteframes/monk_spriteframes.tres<>uid://cnem1ynoomhja::::res://UI Elements/Human Avatars/Avatars_06.png<>uid://d4e8dne5bma42::::res://UI Elements/Background/sword_red_bg.png<>uid://cf64gktwlnje5::::res://Abilities/Examples/TeleportStrike.tres<>uid://lqmf4cylb7::::res://Abilities/Examples/Fireball.tres<>uid://dxhweot8yrl1k::::res://UI Elements/Human Avatars/Avatars_09.png<>uid://cgcuheiejhi5m::::res://Abilities/Cat/DashStrike.tres<>uid://b8h5k2nar4t7e::::res://Abilities/Enemies/Bear/EnragedStance.tres<>uid://brmqv2ji4fufa::::res://Units/Enemy Avatars/Enemy Avatars_14.png<>uid://dxy2pd0sk247v::::res://UI Elements/Background/sword_yellow_bg.png<>uid://b3g8n7x4p2q1c::::res://Abilities/Enemies/Bear/BearSwipe.tres<>uid://c5iam2k8r7t3d::::res://Abilities/Enemies/Bear/StunningRoar.tres<>uid://bidejawqu8ytq::::res://Units/spriteframes/bear_spriteframes.tres<>uid://dv3g7o28opg84::::res://Units/Enemy Avatars/Enemy Avatars_10.png<>uid://g682en36tf0i::::res://Units/spriteframes/gnoll_spriteframes.tres<>uid://b1cxqix3c6ep8::::res://Units/Enemy Avatars/Enemy Avatars_03.png<>uid://c2pg7eojv3gev::::res://Units/spriteframes/harppon_fish.tres<>uid://c3wxr6ajakeey::::res://Main.gd<>res://GameBoard/TerrainLayer.tscn
 map_forest_cave (1).png::CompressedTexture2D::2452105510087257191::1768411153::1768411153::0::::<><><>0<>0<>6ab1c8d4910da150111b24768a0018ff<>::
 MOVE_ATTACK_SYSTEM.md::TextFile::-1::1768325977::0::1::::<><><>0<>0<><>::
 ONE_MOVE_PER_TURN.md::TextFile::-1::1768325681::0::1::::<><><>0<>0<><>::
@@ -48,18 +49,21 @@ PULL_AND_INTENT_FIXES.md::TextFile::-1::1768666970::0::1::::<><><>0<>0<><>::
 QUICKSTART_REFACTORING.md::TextFile::-1::1768154844::0::1::::<><><>0<>0<><>::
 QUICK_START.md::TextFile::-1::1768666023::0::1::::<><><>0<>0<><>::
 REFACTORING_LOG.md::TextFile::-1::1768156335::0::1::::<><><>0<>0<><>::
+REFACTORING_SUMMARY.md::TextFile::-1::1768862093::0::1::::<><><>0<>0<><>::
 SCALABILITY_ANALYSIS.md::TextFile::-1::1768153711::0::1::::<><><>0<>0<><>::
 SPRITE_ANIMATION_SETUP.md::TextFile::-1::1768336457::0::1::::<><><>0<>0<><>::
 SQUIRREL_RANGED_UNIT.md::TextFile::-1::1768159141::0::1::::<><><>0<>0<><>::
 TURN_SYSTEM.md::TextFile::-1::1768151797::0::1::::<><><>0<>0<><>::
 UNIT_REFACTOR_COMPLETE.md::TextFile::-1::1768332325::0::1::::<><><>0<>0<><>::
-::res://Abilities/::1768855381
-Ability.gd::GDScript::9215198924559769761::1768855381::0::1::::Ability<>Resource<><>0<>0<><>::
+::res://Abilities/::1768863671
+Ability.gd::GDScript::9215198924559769761::1768863671::0::1::::Ability<>Resource<><>0<>0<><>::
 BlinkAbility.gd::GDScript::2174195487367733478::1768850362::0::1::::BlinkAbility<>Ability<><>0<>0<><>::
 ChargeStrikeAbility.gd::GDScript::410812810737524809::1768850362::0::1::::ChargeStrikeAbility<>Ability<><>0<>0<><>::
 DashStrikeAbility.gd::GDScript::8985712300199762050::1768850362::0::1::::DashStrikeAbility<>Ability<><>0<>0<><>::
+EnrageAbility.tres::Resource/Ability::-1::1768860181::0::1::::<><><>0<>0<><>::res://Abilities/Ability.gd<>res://Abilities/TargetingPatterns/SelfTargetPattern.gd<>res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>res://StatusEffects/EnrageEffect.tres
 GrapplingHookAbility.gd::GDScript::8279881279814652123::1768850362::0::1::::GrapplingHookAbility<>Ability<><>0<>0<><>::
 ShieldBashAbility.gd::GDScript::4970061819032052786::1768850362::0::1::::ShieldBashAbility<>Ability<><>0<>0<><>::
+SwipeAbility.tres::Resource/Ability::-1::1768860302::0::1::::<><><>0<>0<><>::res://Abilities/Ability.gd<>res://Abilities/TargetingPatterns/SwipePattern.gd<>res://Abilities/AbilityEffects/DamageEffect.gd
 TeleportStrikeAbility.gd::GDScript::3657739503072995704::1768850362::0::1::::TeleportStrikeAbility<>Ability<><>0<>0<><>::
 WhirlwindAbility.gd::GDScript::1470664807348728847::1768850362::0::1::::WhirlwindAbility<>Ability<><>0<>0<><>::
 ::res://Abilities/AbilityConditions/::1768850361
@@ -73,33 +77,32 @@ MoveEffect.gd::GDScript::5361729451951594637::1768850181::0::1::::MoveEffect<>Ab
 PushEffect.gd::GDScript::2068571446362973200::1768850181::0::1::::PushEffect<>AbilityEffect<><>0<>0<><>::
 ::res://Abilities/AbilityModifiers/::1768850362
 AbilityModifier.gd::GDScript::7957676634970782996::1768850181::0::1::::AbilityModifier<>Resource<><>0<>0<><>::
-::res://Abilities/Bear/::1768855220
+::res://Abilities/Bear/::1768855648
 GroundSlam.tres::Resource/Ability::7863282806466637707::1768771425::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-ShieldBash.tres::Resource/Ability::6293876136208214463::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://bkjfy63v2na6d::::res://StatusEffects/StunEffect.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://du8boqamqip3d::::res://UI Elements/Ability icons/Gemini_Generated_Image_x7y1q7x7y1q7x7y1-removebg-preview.png
-::res://Abilities/Cat/::1768855381
-DashStrike.tres::Resource/DashStrikeAbility::5199330247781069552::1768855381::0::1::::<><><>0<>0<><>::uid://d1a0msjs8c8vu::::res://Abilities/DashStrikeAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://batfykkdnoy43::::res://Abilities/TargetingPatterns/LineProjectilePattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+ShieldBash.tres::Resource/Ability::6293876136208214463::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://bkjfy63v2na6d::::res://StatusEffects/StunEffect.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://du8boqamqip3d::::res://UI Elements/Ability icons/Gemini_Generated_Image_x7y1q7x7y1q7x7y1-removebg-preview.png
+::res://Abilities/Cat/::1768855648
+DashStrike.tres::Resource/DashStrikeAbility::5199330247781069552::1768855648::0::1::::<><><>0<>0<><>::uid://d1a0msjs8c8vu::::res://Abilities/DashStrikeAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://batfykkdnoy43::::res://Abilities/TargetingPatterns/LineProjectilePattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
 PiercingArrow.tres::Resource/Ability::8975970720931714644::1768745745::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://ds7ftfo1y5alv::::res://Abilities/TargetingPatterns/LinePattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
 QuickShot.tres::Resource/Ability::7249714935898722363::1768745732::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
 ::res://Abilities/Enemies/::1768769902
-::res://Abilities/Enemies/Bear/::1768855220
-BearSwipe.tres::Resource/Ability::4366123165780882526::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://c587u5yqtcsd4::::res://Abilities/TargetingPatterns/ArcPattern.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-EnragedStance.tres::Resource/Ability::4718943973985422920::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://vine3swsk7u4::::res://Abilities/TargetingPatterns/SelfTargetPattern.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://cakt5pwlw0kyi::::res://StatusEffects/DefenseBuffEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-StunningRoar.tres::Resource/Ability::6895044563188375991::1768853703::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://bkjfy63v2na6d::::res://StatusEffects/StunEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-::res://Abilities/Examples/::1768855220
-Fireball.tres::Resource/Ability::697098948389294::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://xrpen84re2ry::::res://StatusEffects/BurnEffect.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-TeleportStrike.tres::Resource/TeleportStrikeAbility::5189553359105459810::1768855220::0::1::::<><><>0<>0<><>::uid://bsd3o2dvbqxbk::::res://Abilities/TeleportStrikeAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cskpulxlg7fnw::::res://Abilities/TargetingPatterns/AdjacentToEnemyPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://eoiht3ik0lk4::::res://UI Elements/Ability icons/Gemini_Generated_Image_scp0hiscp0hiscp0-removebg-preview.png<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+::res://Abilities/Enemies/Bear/::1768861317
+BearSwipe.tres::Resource/Ability::4366123165780882526::1768861317::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>res://Abilities/TargetingPatterns/SwipePattern.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+EnragedStance.tres::Resource/Ability::4718943973985422920::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://vine3swsk7u4::::res://Abilities/TargetingPatterns/SelfTargetPattern.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://cakt5pwlw0kyi::::res://StatusEffects/DefenseBuffEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+StunningRoar.tres::Resource/Ability::6895044563188375991::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://bkjfy63v2na6d::::res://StatusEffects/StunEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+::res://Abilities/Examples/::1768855648
+Fireball.tres::Resource/Ability::697098948389294::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://xrpen84re2ry::::res://StatusEffects/BurnEffect.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+TeleportStrike.tres::Resource/TeleportStrikeAbility::5189553359105459810::1768855648::0::1::::<><><>0<>0<><>::uid://bsd3o2dvbqxbk::::res://Abilities/TeleportStrikeAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cskpulxlg7fnw::::res://Abilities/TargetingPatterns/AdjacentToEnemyPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://eoiht3ik0lk4::::res://UI Elements/Ability icons/Gemini_Generated_Image_scp0hiscp0hiscp0-removebg-preview.png<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
 TeleportStrike_OLD.tres::Resource/Ability::-1::1768748012::0::1::::<><><>0<>0<><>::
-::res://Abilities/Movement/::1768855220
+::res://Abilities/Movement/::1768855648
 ChargeStrike.tres::Resource/Ability::-1::1768745746::0::1::::<><><>0<>0<><>::res://Abilities/Ability.gd<>res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>res://Abilities/AbilityEffects/MoveEffect.gd<>res://Abilities/AbilityEffects/DamageEffect.gd<>res://Abilities/AbilityEffects/AbilityEffect.gd
-GrapplingHook.tres::Resource/GrapplingHookAbility::7946263817083892624::1768855220::0::1::::<><><>0<>0<><>::uid://dp73o13f0pp44::::res://Abilities/GrapplingHookAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://batfykkdnoy43::::res://Abilities/TargetingPatterns/LineProjectilePattern.gd<>uid://c748hgagm6wbg::::res://UI Elements/Ability icons/Gemini_Generated_Image_nl1iftnl1iftnl1i-removebg-preview.png<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
+GrapplingHook.tres::Resource/GrapplingHookAbility::7946263817083892624::1768855648::0::1::::<><><>0<>0<><>::uid://dp73o13f0pp44::::res://Abilities/GrapplingHookAbility.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://batfykkdnoy43::::res://Abilities/TargetingPatterns/LineProjectilePattern.gd<>uid://c748hgagm6wbg::::res://UI Elements/Ability icons/Gemini_Generated_Image_nl1iftnl1iftnl1i-removebg-preview.png<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
 GrapplingHook_OLD.tres::Resource/Ability::-1::1768749259::0::1::::<><><>0<>0<><>::
-PushBack.tres::Resource/Ability::491675906171561638::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://cini5vhydqfaj::::res://Abilities/AbilityEffects/MoveEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://cpevitcqevy78::::res://UI Elements/Ability icons/Gemini_Generated_Image_gzezykgzezykgzez.png
-::res://Abilities/OLD_SYSTEM_ToMigrate/::1768850362
-::res://Abilities/Squirrel/::1768855220
-HealingTouch.tres::Resource/Ability::8262680831051612752::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://371dy6gqsowm::::res://Abilities/AbilityEffects/HealEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://6uhe2aw28ug4::::res://UI Elements/Ability icons/Gemini_Generated_Image_a7xnxya7xnxya7xn-removebg-preview.png
-NaturesWrath.tres::Resource/Ability::7706379561761943872::1768855220::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://d4e6sl2brdgl7::::res://UI Elements/Ability icons/Gemini_Generated_Image_jwviz6jwviz6jwvi-removebg-preview.png
+PushBack.tres::Resource/Ability::491675906171561638::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://cini5vhydqfaj::::res://Abilities/AbilityEffects/MoveEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://cpevitcqevy78::::res://UI Elements/Ability icons/Gemini_Generated_Image_gzezykgzezykgzez.png
+::res://Abilities/Squirrel/::1768855648
+HealingTouch.tres::Resource/Ability::8262680831051612752::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://371dy6gqsowm::::res://Abilities/AbilityEffects/HealEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://6uhe2aw28ug4::::res://UI Elements/Ability icons/Gemini_Generated_Image_a7xnxya7xnxya7xn-removebg-preview.png
+NaturesWrath.tres::Resource/Ability::7706379561761943872::1768855648::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://uidsj35mox8y::::res://Abilities/TargetingPatterns/SingleTargetPattern.gd<>uid://ct21tjwy4sm2v::::res://Abilities/AbilityEffects/AbilityEffect.gd<>uid://dai4qvqaft3fb::::res://Abilities/AbilityEffects/DamageEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd<>uid://d4e6sl2brdgl7::::res://UI Elements/Ability icons/Gemini_Generated_Image_jwviz6jwviz6jwvi-removebg-preview.png
 RegenerationAura.tres::Resource/Ability::2773145815339999511::1768745775::0::1::::<><><>0<>0<><>::uid://d4j58k2f38s22::::res://Abilities/Ability.gd<>uid://d3ck1f7p023k5::::res://Abilities/AbilityConditions/AbilityCondition.gd<>uid://cdgb2mrgw43vl::::res://Abilities/TargetingPatterns/CircleAoEPattern.gd<>uid://bmvpd5gf7q06r::::res://StatusEffects/RegenerationEffect.gd<>uid://bw0pp7i6l8csb::::res://Abilities/AbilityEffects/ApplyStatusEffect.gd<>uid://dlm01h5432yho::::res://Abilities/AbilityModifiers/AbilityModifier.gd
-::res://Abilities/TargetingPatterns/::1768850362
+::res://Abilities/TargetingPatterns/::1768862975
 AdjacentToEnemyPattern.gd::GDScript::6057831414977402468::1768850181::0::1::::AdjacentToEnemyPattern<>TargetingPattern<><>0<>0<><>::
 ArcPattern.gd::GDScript::6948611415586038027::1768850181::0::1::::ArcPattern<>TargetingPattern<><>0<>0<><>::
 CircleAoEPattern.gd::GDScript::4995903755097918221::1768850181::0::1::::CircleAoEPattern<>TargetingPattern<><>0<>0<><>::
@@ -107,7 +110,8 @@ LinePattern.gd::GDScript::8489059125200409403::1768850181::0::1::::LinePattern<>
 LineProjectilePattern.gd::GDScript::2425990845873589878::1768850181::0::1::::LineProjectilePattern<>TargetingPattern<><>0<>0<><>::
 SelfTargetPattern.gd::GDScript::1491278701997089525::1768850181::0::1::::SelfTargetPattern<>TargetingPattern<><>0<>0<><>::
 SingleTargetPattern.gd::GDScript::1420506707406065094::1768850181::0::1::::SingleTargetPattern<>TargetingPattern<><>0<>0<><>::
-TargetingPattern.gd::GDScript::967731666234093297::1768850181::0::1::::TargetingPattern<>Resource<><>0<>0<><>::
+SwipePattern.gd::GDScript::7826410218061196633::1768862975::0::1::::SwipePattern<>TargetingPattern<><>0<>0<><>::
+TargetingPattern.gd::GDScript::967731666234093297::1768862962::0::1::::TargetingPattern<>Resource<><>0<>0<><>::
 ::res://Actions/::1768850221
 AbilityAction.gd::GDScript::8542822277269731135::1768850221::0::1::::AbilityAction<>Action<><>0<>0<><>::
 Action.gd::GDScript::3297458185540576503::1768154498::0::1::::Action<>RefCounted<><>0<>0<><>::
@@ -118,18 +122,15 @@ PullAction.gd::GDScript::7182214479868354253::1768665175::0::1::::PullAction<>Ac
 PushAction.gd::GDScript::6036790395393007646::1768665167::0::1::::PushAction<>Action<><>0<>0<><>::
 TeleportAction.gd::GDScript::6776975933510691803::1768665191::0::1::::TeleportAction<>Action<><>0<>0<><>::
 WaitAction.gd::GDScript::421320417501629321::1768154523::0::1::::WaitAction<>Action<><>0<>0<><>::
-::res://Actions/Intents/::1768850362
-AbilityIntent.gd::GDScript::8792144480596402717::1768850335::0::1::::AbilityIntent<>Intent<><>0<>0<><>::
+::res://Actions/Intents/::1768896306
+AbilityIntent.gd::GDScript::8792144480596402717::1768896306::0::1::::AbilityIntent<>Intent<><>0<>0<><>::
 Intent.gd::GDScript::7737546709166508658::1768850335::0::1::::Intent<>RefCounted<><>0<>0<><>::
 MeleeIntent.gd::GDScript::3409475482044321223::1768850335::0::1::::MeleeIntent<>Intent<><>0<>0<><>::
 RangedDirectIntent.gd::GDScript::894926918856552487::1768850335::0::1::::RangedDirectIntent<>Intent<><>0<>0<><>::
 RangedProjectileIntent.gd::GDScript::3287805095109083354::1768850335::0::1::::RangedProjectileIntent<>Intent<><>0<>0<><>::
-::res://AI/::1768853278
+::res://AI/::1768858968
 ::res://AI/Abilities/::1768850361
 ::res://AI/Abilities/ToMigrate/::1768847117
-::res://AI/AttackTypes/::1768850361
-::res://AI/Behaviors/::1768850361
-::res://AI/Priobrain/::1768855381
 ::res://autoload/::1768318643
 EventBus.gd::GDScript::6084204628905238549::1768318643::0::1::::<>Node<><>0<>0<><>::
 ::res://Background/::1768675110
@@ -167,10 +168,10 @@ Water Rocks_03.png::CompressedTexture2D::536154198034434233::1760028736::1768334
 Water Rocks_04.png::CompressedTexture2D::4839979389671473448::1760028762::1768334416::1::::<><><>0<>0<>3df60410a77320b1455bdba0caea3a8e<>res://.godot/imported/Water Rocks_04.png-77ac314d4319bff45208755eac2bc911.ctex::
 ::res://Decorations/Rubber Duck/::1768334416
 Rubber duck.png::CompressedTexture2D::5547768730790438839::1765242758::1768334416::1::::<><><>0<>0<>875e6e3bc2277063bde7dd185292d1ee<>res://.godot/imported/Rubber duck.png-d9436c03ab411f18fa309403b6ec891f.ctex::
-::res://GameBoard/::1768855381
-AIController.gd::GDScript::9144259029613499100::1768855381::0::1::::AIController<>Node<><>0<>0<><>::
+::res://GameBoard/::1768863504
+AIController.gd::GDScript::9144259029613499100::1768863504::0::1::::AIController<>Node<><>0<>0<><>::
 CollisionSystem.gd::GDScript::7168823696315676026::1768667575::0::1::::CollisionSystem<>Node<><>0<>0<><>::
-GameBoard.gd::GDScript::1256331792765871477::1768855381::0::1::::GameBoard<>Node2D<><>0<>0<><>::
+GameBoard.gd::GDScript::1256331792765871477::1768862025::0::1::::GameBoard<>Node2D<><>0<>0<><>::
 GameCamera.gd::GDScript::7124462062433888199::1768744277::0::1::::GameCamera<>Camera2D<><>0<>0<><>::
 GameState.gd::GDScript::3884891969270420377::1768855381::0::1::::GameState<>RefCounted<><>0<>0<><>::
 Grid.gd::GDScript::8430059101655426352::1768681460::0::1::::Grid<>Resource<><>0<>0<><>::
@@ -184,11 +185,11 @@ TerrainData.gd::GDScript::2148280320292692835::1768410085::0::1::::TerrainData<>
 TerrainLayer.gd::GDScript::1706342898948582904::1768662410::0::1::::TerrainLayer<>TileMapLayer<><>0<>1<><>::
 TerrainLayer.tscn::PackedScene::-1::1768731183::0::1::::<><><>0<>0<><>::res://GameBoard/TerrainLayer.gd<>res://GameBoard/Grid.tres<>res://GameBoard/terrain_tileset.tres
 terrain_debug_tiles.svg::CompressedTexture2D::97574553478609227::1768413675::1768413929::1::::<><><>0<>0<>e8e18cc2fcd39c98e7a01e9f7e9a58c8<>res://.godot/imported/terrain_debug_tiles.svg-a88a615a3de446c294bdd7a79ef52c7a.ctex::
-terrain_tileset.tres::TileSet::1173677560015880619::1768855220::0::1::::<><><>0<>0<><>::uid://bnjbkwx8rn6b::::res://GameBoard/terrain_debug_tiles.svg
+terrain_tileset.tres::TileSet::1173677560015880619::1768855648::0::1::::<><><>0<>0<><>::uid://bnjbkwx8rn6b::::res://GameBoard/terrain_debug_tiles.svg
 TurnManager.gd::GDScript::6950537491583768785::1768850283::0::1::::TurnManager<>Node<><>0<>0<><>::
 UnitPath.gd::GDScript::3366760531841581943::1768157975::0::1::::UnitPath<>TileMapLayer<><>0<>0<><>::
 UnitPath.tscn::PackedScene::8823461539700379773::1768149927::0::1::::<><><>0<>0<><>::res://GameBoard/UnitPath.gd<>uid://dqg14aj86so4a::::res://GameBoard/unit_path_tileset.tres<>res://GameBoard/Grid.tres
-unit_path_tileset.tres::TileSet::8296300261092109810::1768855220::0::1::::<><><>0<>0<><>::uid://b82ermd4qywbt::::res://arrows.svg
+unit_path_tileset.tres::TileSet::8296300261092109810::1768855648::0::1::::<><><>0<>0<><>::uid://b82ermd4qywbt::::res://arrows.svg
 ::res://GameBoard/AI/::1768855381
 AIBehavior.gd::GDScript::2685046094326490355::1768850362::0::1::::AIBehavior<>Resource<><>0<>0<><>::
 AIContext.gd::GDScript::4356468315395666924::1768850362::0::1::::AIContext<>RefCounted<><>0<>0<><>::
@@ -255,9 +256,10 @@ Tree3.png::CompressedTexture2D::7218702840864253718::1749764222::1768334416::1::
 Tree4.png::CompressedTexture2D::4336543596125942360::1749693986::1768334416::1::::<><><>0<>0<>f67b1e7a202828093d5fd0d1a389539a<>res://.godot/imported/Tree4.png-c085587a43c909fdc5f75a1cf0b040b2.ctex::
 ::res://Resources/Wood/Wood Resource/::1768334416
 Wood Resource.png::CompressedTexture2D::1134544968465304578::1765677294::1768334416::1::::<><><>0<>0<>94be1cae690645e87185b1ea1e2825ca<>res://.godot/imported/Wood Resource.png-158944a3ba1150cdc42d1a5b26413ba7.ctex::
-::res://StatusEffects/::1768745787
+::res://StatusEffects/::1768860164
 BurnEffect.gd::GDScript::1650356458683509206::1768745787::0::1::::BurnEffect<>StatusEffect<><>0<>0<><>::
 DefenseBuffEffect.gd::GDScript::4794693163972642920::1768745775::0::1::::DefenseBuffEffect<>StatusEffect<><>0<>0<><>::
+EnrageEffect.tres::Resource/StatusEffect::-1::1768860164::0::1::::<><><>0<>0<><>::res://StatusEffects/StatusEffect.gd
 HasteEffect.gd::GDScript::4823968039916521663::1768154597::0::1::::HasteEffect<>StatusEffect<><>0<>0<><>::
 PoisonEffect.gd::GDScript::1362975399482146013::1768745787::0::1::::PoisonEffect<>StatusEffect<><>0<>0<><>::
 RegenerationEffect.gd::GDScript::3272956437697886131::1768745775::0::1::::RegenerationEffect<>StatusEffect<><>0<>0<><>::
@@ -545,10 +547,12 @@ Pawn_Run Meat.png::CompressedTexture2D::6700068678801211729::1765676059::1768334
 Pawn_Run Pickaxe.png::CompressedTexture2D::9035988452565928168::1765676058::1768334416::1::::<><><>0<>0<>d2d3f7dc7da472e42d3d583629ad46a8<>res://.godot/imported/Pawn_Run Pickaxe.png-a07975faf00fb0a3d436b4c7698b67dc.ctex::
 Pawn_Run Wood.png::CompressedTexture2D::1958873144632149893::1765676057::1768334416::1::::<><><>0<>0<>09494c47d67a762afe135eaf7e1eaf84<>res://.godot/imported/Pawn_Run Wood.png-699852cfae5ecf757ab3451e00c8dc0c.ctex::
 Pawn_Run.png::CompressedTexture2D::2654753759423984054::1765676056::1768334416::1::::<><><>0<>0<>7477686fc97bc2d3695d25bb41dfbb3a<>res://.godot/imported/Pawn_Run.png-529e9aeb73e1b269eb7c7e57cd6c4ac6.ctex::
-::res://Units/spriteframes/::1768855220
-bear_spriteframes.tres::SpriteFrames::2954383540916465470::1768855220::0::1::::<><><>0<>0<><>::uid://c1ahh0h1d2af8::::res://Units/Enemy Pack/Bear/Bear_Attack.png<>uid://bdu8fh66yqn4f::::res://Units/Enemy Pack/Bear/Bear_Idle.png<>uid://hjbxx7oplbbq::::res://Units/Enemy Pack/Bear/Bear_Run.png
-monk_spriteframes.tres::SpriteFrames::9089013717621561902::1768855220::0::1::::<><><>0<>0<><>::uid://dg4h40dsuhhos::::res://Units/Monk/Heal.png<>uid://bhlklyxobjmkf::::res://Units/Monk/Idle.png<>uid://c7k7cy7gqa826::::res://Units/Monk/Run.png
-warrior_spriteframes.tres::SpriteFrames::5156780334152747565::1768855220::0::1::::<><><>0<>0<><>::uid://c0yu65fm3qkaw::::res://Units/Warrior/Warrior_Attack1.png<>uid://ds4ikg4o3hw3s::::res://Units/Warrior/Warrior_Idle.png<>uid://dftqtbpcrprts::::res://Units/Warrior/Warrior_Run.png
+::res://Units/spriteframes/::1768859921
+bear_spriteframes.tres::SpriteFrames::2954383540916465470::1768855648::0::1::::<><><>0<>0<><>::uid://c1ahh0h1d2af8::::res://Units/Enemy Pack/Bear/Bear_Attack.png<>uid://bdu8fh66yqn4f::::res://Units/Enemy Pack/Bear/Bear_Idle.png<>uid://hjbxx7oplbbq::::res://Units/Enemy Pack/Bear/Bear_Run.png
+gnoll_spriteframes.tres::SpriteFrames::487180880891002550::1768859745::0::1::::<><><>0<>0<><>::uid://dodcg2rjsuv3b::::res://Units/Enemy Pack/Gnoll/Gnoll_Throw.png<>uid://d3qa1w03c6015::::res://Units/Enemy Pack/Gnoll/Gnoll_Idle.png<>uid://dwxrte0qmgbob::::res://Units/Enemy Pack/Gnoll/Gnoll_Walk.png<>uid://vnuno5pb7vd4::::res://Units/Enemy Pack/Gnoll/Gnoll_Bone.png
+harppon_fish.tres::SpriteFrames::6699327491444280453::1768859670::0::1::::<><><>0<>0<><>::uid://bdu2m1826ooa::::res://Units/Enemy Pack/Harpoon Fish/HarpoonFish_Throw.png<>uid://c02168mf52xxr::::res://Units/Enemy Pack/Harpoon Fish/HarpoonFish_Idle.png<>uid://co8ocysrq1481::::res://Units/Enemy Pack/Harpoon Fish/HarpoonFish_Run.png<>uid://d2k0yrfn0gmux::::res://Units/Enemy Pack/Harpoon Fish/Harpoon.png
+monk_spriteframes.tres::SpriteFrames::9089013717621561902::1768855648::0::1::::<><><>0<>0<><>::uid://dg4h40dsuhhos::::res://Units/Monk/Heal.png<>uid://bhlklyxobjmkf::::res://Units/Monk/Idle.png<>uid://c7k7cy7gqa826::::res://Units/Monk/Run.png
+warrior_spriteframes.tres::SpriteFrames::5156780334152747565::1768859921::0::1::::<><><>0<>0<><>::uid://c0yu65fm3qkaw::::res://Units/Warrior/Warrior_Attack1.png<>uid://b4oi7flktbe18::::res://Units/Warrior/Warrior_Guard.png<>uid://ds4ikg4o3hw3s::::res://Units/Warrior/Warrior_Idle.png<>uid://dftqtbpcrprts::::res://Units/Warrior/Warrior_Run.png
 ::res://Units/Warrior/::1768334416
 Warrior_Attack1.png::CompressedTexture2D::6578378807908636734::1749690847::1768334416::1::::<><><>0<>0<>c9c57f6ab7c7dc4a4b56efa0a5cd35ef<>res://.godot/imported/Warrior_Attack1.png-d03bd4835946912a21bb069e285b5c55.ctex::
 Warrior_Attack2.png::CompressedTexture2D::2017779298630889196::1749690863::1768334416::1::::<><><>0<>0<>aa1ad6141b7da9c6aab54691a2f51ad5<>res://.godot/imported/Warrior_Attack2.png-d81f656ee3b170bf8307781af9dae350.ctex::

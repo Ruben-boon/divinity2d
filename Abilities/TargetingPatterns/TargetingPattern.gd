@@ -26,6 +26,28 @@ func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: 
 	return []
 
 
+## Returns whether this targeting pattern is position-based (movement-based).
+## Position-based patterns return positions to move to in get_valid_targets(),
+## while target-based patterns return enemy/ally positions to affect.
+## Movement-based abilities (like Swipe) should override this to return true.
+## @return: true if this pattern returns movement positions, false if it returns targets
+func returns_positions() -> bool:
+	return false  # Default: most abilities target units directly
+
+
+## Returns whether the given target_cell represents a movement destination.
+## Used by AI and execution logic to detect when unit needs to move before executing.
+## @param target_cell: The cell being targeted
+## @param caster_cell: The current position of the caster
+## @return: true if caster needs to move to target_cell first
+func requires_movement_to(target_cell: Vector2, caster_cell: Vector2) -> bool:
+	# For position-based patterns, movement is required if target != caster position
+	if returns_positions():
+		return target_cell != caster_cell
+	# For target-based patterns, no movement needed (target is the thing to hit)
+	return false
+
+
 ## Visualizes the targeting pattern on the game board (for player targeting UI).
 ## @param caster_cell: The cell where the caster is located
 ## @param game_board: Reference to GameBoard for visualization

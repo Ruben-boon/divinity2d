@@ -84,43 +84,38 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		return
 
 	# MOVEMENT PHASE: Check if this ability requires movement first
-	# For position-based abilities (SwipePattern), target_cell is where to stand, not what to hit
-	var needs_movement = (target_cell != actor.cell)
+	# ✅ EXPLICIT INTERFACE: Use targeting_pattern.requires_movement_to() instead of heuristics
+	var needs_movement = targeting_pattern and targeting_pattern.requires_movement_to(target_cell, actor.cell)
 
-	if needs_movement and targeting_pattern:
-		# Check if this targeting pattern returns positions (movement-based)
-		# We detect this by checking if target_cell is in valid_targets (positions to move to)
-		var valid_targets = targeting_pattern.get_valid_targets(actor.cell, actor, game_state, range)
-		var is_movement_based = (target_cell in valid_targets and target_cell != actor.cell)
+	if needs_movement:
+		# This is a position-based ability (like Swipe) - move to target_cell first
+		if OS.is_debug_build():
+			print("[Ability] %s moving from %s to %s before executing %s" % [actor.unit_name, actor.cell, target_cell, ability_name])
 
-		if is_movement_based:
+		# Get walkable cells
+		var walkable_cells: Array = game_board.get_walkable_cells(actor)
+
+		# Verify target is walkable
+		if target_cell not in walkable_cells:
 			if OS.is_debug_build():
-				print("[Ability] %s moving from %s to %s before executing %s" % [actor.unit_name, actor.cell, target_cell, ability_name])
+				print("[Ability] ERROR: Target cell %s not walkable!" % target_cell)
+			EventBus.ability_failed.emit(actor, self, "Target position not reachable")
+			return
 
-			# Get walkable cells
-			var walkable_cells: Array = game_board.get_walkable_cells(actor)
+		# Execute movement (this updates actor.cell)
+		var move_succeeded = await game_board._execute_move(actor, target_cell, walkable_cells)
 
-			# Verify target is walkable
-			if target_cell not in walkable_cells:
-				if OS.is_debug_build():
-					print("[Ability] ERROR: Target cell %s not walkable!" % target_cell)
-				EventBus.ability_failed.emit(actor, self, "Target position not reachable")
-				return
+		if not move_succeeded:
+			if OS.is_debug_build():
+				print("[Ability] ERROR: Movement failed!")
+			EventBus.ability_failed.emit(actor, self, "Movement blocked")
+			return
 
-			# Execute movement (this updates actor.cell)
-			var move_succeeded = await game_board._execute_move(actor, target_cell, walkable_cells)
+		# Rebuild game state after movement
+		game_state = GameState.new(game_board.get_all_units(), game_board.grid, game_board.turn_manager.round_number)
 
-			if not move_succeeded:
-				if OS.is_debug_build():
-					print("[Ability] ERROR: Movement failed!")
-				EventBus.ability_failed.emit(actor, self, "Movement blocked")
-				return
-
-			# Rebuild game state after movement
-			game_state = GameState.new(game_board.get_all_units(), game_board.grid, game_board.turn_manager.round_number)
-
-			# Brief pause after movement
-			await game_board.get_tree().create_timer(0.3).timeout
+		# Brief pause after movement
+		await game_board.get_tree().create_timer(0.3).timeout
 
 	# Pay action point cost (only for PlayerUnit)
 	if actor.has_method("spend_action_points"):
@@ -139,8 +134,11 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		# For movement-based abilities, we've already moved, so attack from current position
 		await actor.play_attack(actor.cell if needs_movement else target_cell)
 
-	# Get all affected cells (now using actor's CURRENT position after movement)
-	var affected_cells = get_affected_cells(actor.cell, actor.cell, game_state)
+	# Get all affected cells
+	# For movement-based abilities: actor has moved to target_cell, so use actor.cell for both
+	# For normal abilities: target_cell is the target, actor.cell is where we're attacking from
+	var attack_target = actor.cell if needs_movement else target_cell
+	var affected_cells = get_affected_cells(attack_target, actor.cell, game_state)
 
 	# Execute all effects on all affected targets
 	var hit_units: Array[Unit] = []
