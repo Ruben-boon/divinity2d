@@ -276,7 +276,7 @@ func get_effective_attack() -> int:
 
 
 ## Applies damage to the unit.
-func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) -> void:
+func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false, is_collision: bool = false) -> void:
 	# Apply damage reduction from DefensiveStanceEffect status effects
 	var final_damage = amount
 	for effect in status_effects:
@@ -292,7 +292,7 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false) 
 	current_health = max(0, current_health - final_damage)
 
 	# Spawn damage number
-	_spawn_damage_number(final_damage, is_critical, false)
+	_spawn_damage_number(final_damage, is_critical, false, is_collision)
 
 	# Shake and flash white effect
 	_shake_sprite()
@@ -333,20 +333,21 @@ func die(killer: Unit = null) -> void:
 	# Emit event to EventBus
 	EventBus.emit_signal("unit_died", self, killer)
 
-	# Future: Play death animation, remove from game, etc.
+	# Play death poof animation
+	_play_death_poof()
 
 
 ## Adds a status effect to this unit.
 func add_status_effect(effect: StatusEffect) -> void:
-	# Duplicate the effect so each unit has its own instance
-	var effect_instance = effect.duplicate()
-	status_effects.append(effect_instance)
-	effect_instance.on_applied(self)
+	# The effect should already be duplicated by the caller (e.g., ApplyStatusEffect)
+	# Don't duplicate again or we'll lose custom properties like TauntedEffect.taunter
+	status_effects.append(effect)
+	effect.on_applied(self)
 
 	if OS.is_debug_build():
-		print("[Unit] ", unit_name, " gained status effect: ", effect_instance.effect_name)
-		print("  Duration: ", effect_instance.duration)
-		print("  Attack modifier: ", effect_instance.attack_modifier)
+		print("[Unit] ", unit_name, " gained status effect: ", effect.effect_name)
+		print("  Duration: ", effect.duration)
+		print("  Attack modifier: ", effect.attack_modifier)
 		print("  Total status effects: ", status_effects.size())
 
 
@@ -400,7 +401,7 @@ func process_status_effects_end_turn() -> void:
 
 
 ## Spawns a floating damage number at the unit's center.
-func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool) -> void:
+func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_collision: bool = false) -> void:
 	# Get world position
 	var world_pos: Vector2
 	if _sprite:
@@ -426,7 +427,7 @@ func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool) -> void
 	canvas_layer.add_child(damage_number)
 
 	# Setup with world position - the label will track it
-	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos)
+	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos, is_collision)
 
 	print("[DamageNumber] Spawned at world pos: ", world_pos)
 
@@ -456,3 +457,37 @@ func _flash_white() -> void:
 	# Flash bright white then return to normal
 	tween.tween_property(_sprite, "modulate", Color(3.0, 3.0, 3.0, 1.0), 0.08)
 	tween.tween_property(_sprite, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.12)
+
+
+## Plays the death poof animation and hides the unit.
+func _play_death_poof() -> void:
+	# Load the death poof sprite frames
+	var death_poof_frames = preload("res://Abilities/Spriteframes/death_poof.tres")
+
+	# Create an AnimatedSprite2D for the death animation
+	var death_sprite = AnimatedSprite2D.new()
+	death_sprite.sprite_frames = death_poof_frames
+
+	# Double the size of the poof animation
+	death_sprite.scale = Vector2(2.0, 2.0)
+
+	# Position it at the unit's current sprite position
+	if _sprite:
+		death_sprite.global_position = _sprite.global_position
+	else:
+		death_sprite.global_position = global_position
+
+	# Add it to the scene tree (add to root so it's not a child of this dying unit)
+	get_tree().root.add_child(death_sprite)
+
+	# Play the death animation
+	death_sprite.play("death")
+
+	# Hide the unit immediately
+	hide()
+
+	# Wait for animation to finish
+	await death_sprite.animation_finished
+
+	# Clean up the death sprite
+	death_sprite.queue_free()

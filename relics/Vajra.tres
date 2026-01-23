@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Vajra" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/Vajra.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Vajra"
+description = "At the start of each combat, gain 1 Strength (Attack)."
+rarity = 0
+tags = Array[String](["combat_start", "attack_bonus", "strength"])

@@ -23,10 +23,40 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	print("    [ApplyStatusEffect] Status effect: %s" % effect_copy.effect_name)
 	print("    [ApplyStatusEffect] Original duration: %d, Override: %d" % [status_effect.duration, duration_override])
 
-	# Override duration if specified
-	if duration_override > 0:
-		effect_copy.duration = duration_override
-		print("    [ApplyStatusEffect] Duration overridden to: %d" % effect_copy.duration)
+	# Get base duration (use override if specified)
+	var base_duration = duration_override if duration_override > 0 else status_effect.duration
+
+	# Get ability context from caster if available
+	var ability_tags: Array[String] = []
+	if caster.has_method("get_current_ability"):
+		var current_ability = caster.get_current_ability()
+		if current_ability:
+			ability_tags = current_ability.tags
+
+	# Get status effect tags
+	var status_tags: Array[String] = []
+	if "tags" in effect_copy:
+		status_tags = effect_copy.tags
+
+	# Build context for modifier queries
+	var context = {
+		"owner": caster,
+		"caster": caster,
+		"target": target,
+		"ability_tags": ability_tags,
+		"status_effect_tags": status_tags,
+		"status_effect": effect_copy
+	}
+
+	# Query effective duration (relics can modify this!)
+	var effective_duration = ModifierSystem.query_value(
+		ModifierQuery.Type.STATUS_EFFECT_DURATION,
+		float(base_duration),
+		context
+	)
+
+	effect_copy.duration = max(1, int(effective_duration))  # Clamp to 1 minimum
+	print("    [ApplyStatusEffect] Effective duration after modifiers: %d" % effect_copy.duration)
 
 	# Apply to target
 	print("    [ApplyStatusEffect] Applying to target...")
@@ -47,7 +77,41 @@ func get_preview(caster: Unit, target: Unit, game_state: GameState) -> Dictionar
 	if status_effect:
 		preview["status_name"] = status_effect.effect_name
 		preview["status_description"] = status_effect.description
-		preview["duration"] = duration_override if duration_override > 0 else status_effect.duration
+
+		# Calculate effective duration
+		var base_duration = duration_override if duration_override > 0 else status_effect.duration
+
+		# Get ability context
+		var ability_tags: Array[String] = []
+		if caster and caster.has_method("get_current_ability"):
+			var current_ability = caster.get_current_ability()
+			if current_ability:
+				ability_tags = current_ability.tags
+
+		# Get status effect tags
+		var status_tags: Array[String] = []
+		if "tags" in status_effect:
+			status_tags = status_effect.tags
+
+		# Build context
+		var context = {
+			"owner": caster,
+			"caster": caster,
+			"target": target,
+			"ability_tags": ability_tags,
+			"status_effect_tags": status_tags,
+			"status_effect": status_effect
+		}
+
+		# Query effective duration
+		var effective_duration = ModifierSystem.query_value(
+			ModifierQuery.Type.STATUS_EFFECT_DURATION,
+			float(base_duration),
+			context
+		)
+
+		preview["duration"] = max(1, int(effective_duration))
+		preview["base_duration"] = base_duration  # Show base for comparison
 	else:
 		preview["status_name"] = "None"
 

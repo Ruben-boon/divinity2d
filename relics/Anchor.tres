@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Anchor" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/Anchor.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Anchor"
+description = "Start each combat with defensive stance (30% damage reduction for 1 turn)."
+rarity = 0
+tags = Array[String](["combat_start", "defense", "block"])

@@ -50,46 +50,15 @@ func create_melee_indicator(cell: Vector2, color: Color, texture: Texture = null
 		cursor_sprite.rotation_degrees = 45  # Rotate 45 degrees
 		cursor_sprite.modulate = Color(1.0, 0.0, 0.0, 0.85)  # Red tint with opacity
 
-		# Scale sprite to fit cell size
+		# Scale sprite to fit cell size (smaller for cleaner look)
 		if CORNER_CURSOR_TEXTURE:
 			var texture_size = CORNER_CURSOR_TEXTURE.get_size()
-			var scale_factor = (grid.cell_size / texture_size) * 1.3  # 30% larger
+			var scale_factor = (grid.cell_size / texture_size) * 0.9  # Smaller - 10% reduction
 			cursor_sprite.scale = scale_factor
 
 		indicator.add_child(cursor_sprite)
 
-		# Add pulsing animation
-		var animation_player = AnimationPlayer.new()
-		animation_player.name = "AnimationPlayer"
-		indicator.add_child(animation_player)
-
-		# Create pulsing animation (opacity + scale)
-		var animation = Animation.new()
-		animation.length = 1.0  # 1.0 second cycle (faster)
-		animation.loop_mode = Animation.LOOP_LINEAR
-
-		# Track 1: Animate alpha channel (opacity pulse)
-		var alpha_track = animation.add_track(Animation.TYPE_VALUE)
-		animation.track_set_path(alpha_track, ".:modulate:a")
-		animation.track_insert_key(alpha_track, 0.0, 0.6)   # Start at 60% opacity
-		animation.track_insert_key(alpha_track, 0.5, 1.0)   # Peak at 100% opacity
-		animation.track_insert_key(alpha_track, 1.0, 0.6)   # Return to 60% opacity
-
-		# Track 2: Animate scale (grow and shrink)
-		var scale_track = animation.add_track(Animation.TYPE_VALUE)
-		animation.track_set_path(scale_track, ".:scale")
-		var base_scale = cursor_sprite.scale
-		var small_scale = base_scale * 0.9   # 90% of base size
-		var large_scale = base_scale * 1.1   # 110% of base size
-		animation.track_insert_key(scale_track, 0.0, small_scale)   # Start small
-		animation.track_insert_key(scale_track, 0.5, large_scale)   # Grow to large
-		animation.track_insert_key(scale_track, 1.0, small_scale)   # Shrink back
-
-		# Add animation to library and play
-		var library = AnimationLibrary.new()
-		library.add_animation("pulse", animation)
-		animation_player.add_animation_library("", library)
-		animation_player.play("pulse")
+		# No pulsing animation - static indicator for cleaner visual
 	else:
 		# For non-red colors, use the old behavior
 		var colored_rect = ColorRect.new()

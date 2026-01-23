@@ -20,8 +20,10 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 ## @param target_cell: The cell being targeted
 ## @param caster_cell: The cell where the caster is located
 ## @param game_state: Current game state snapshot
+## @param caster: Optional - the unit casting the ability (for modifier queries)
+## @param ability: Optional - the ability being cast (for AoE modifier queries)
 ## @return: Array of Vector2 cells that will be affected
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null, ability = null) -> Array[Vector2]:
 	push_error("TargetingPattern.get_affected_cells() must be implemented by subclass")
 	return []
 

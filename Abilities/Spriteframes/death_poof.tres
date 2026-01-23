@@ -1,0 +1,67 @@
+[gd_resource type="SpriteFrames" load_steps=10 format=3 uid="uid://dv6vvl6ygbk8v"]
+
+[ext_resource type="Texture2D" uid="uid://ckf6vp3526sv2" path="res://Particle FX/Dust_01.png" id="1_gckm3"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yuipb"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(0, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0k3cn"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(64, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_n5e8g"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(128, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_vuuch"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(192, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_cu2q4"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(256, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_5wf0q"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(320, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_eore0"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(384, 0, 64, 64)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ijeh7"]
+atlas = ExtResource("1_gckm3")
+region = Rect2(448, 0, 64, 64)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yuipb")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0k3cn")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_n5e8g")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_vuuch")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_cu2q4")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_5wf0q")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_eore0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ijeh7")
+}],
+"loop": false,
+"name": &"death",
+"speed": 10.0
+}]

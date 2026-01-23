@@ -8,7 +8,7 @@ extends Ability
 
 func _init() -> void:
 	ability_name = "Grappling Hook"
-	description = "Shoot a hook in a straight line, pull the first enemy hit 2 cells toward you"
+	description = "Shoot a hook in a straight line, pull the first unit hit 2 cells toward you"
 	action_point_cost = 2
 	range = 6
 	cooldown_turns = 2
@@ -35,9 +35,9 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		EventBus.ability_failed.emit(actor, self, "No target hit by grappling hook")
 		return
 
-	# Check team (should only hit enemies)
-	if target.team == actor.team:
-		EventBus.ability_failed.emit(actor, self, "Cannot hook allies")
+	# Don't hook yourself
+	if target == actor:
+		EventBus.ability_failed.emit(actor, self, "Cannot hook yourself")
 		return
 
 	# Calculate current distance to target
@@ -78,8 +78,8 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 	return []
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null) -> Array[Vector2]:
 	# Delegate to targeting pattern (shows the projectile line)
 	if targeting_pattern:
-		return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state)
+		return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state, caster)
 	return [target_cell]

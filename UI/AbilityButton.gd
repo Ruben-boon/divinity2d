@@ -5,13 +5,20 @@ extends Control
 
 ## Emitted when this button is clicked
 signal ability_clicked(ability: Ability)
+## Emitted when mouse enters this button (for ability range preview)
+signal ability_hovered(ability: Ability)
+## Emitted when mouse leaves this button
+signal ability_unhovered(ability: Ability)
 
 ## The ability this button represents
 var ability: Ability = null
 ## The unit that owns this ability
 var owner_unit: Unit = null
+## Whether this ability is currently selected (in targeting mode)
+var is_selected: bool = false
 
 ## UI elements
+@onready var border_bg: Panel = $BorderBackground
 @onready var placeholder_color: ColorRect = $PlaceholderColor
 @onready var placeholder_label: Label = $PlaceholderColor/PlaceholderLabel
 @onready var icon_button: TextureButton = $IconButton
@@ -31,8 +38,8 @@ func _ready() -> void:
 		icon_button.mouse_entered.connect(_on_mouse_entered)
 		icon_button.mouse_exited.connect(_on_mouse_exited)
 
-		# Apply irregular border shader
-		_apply_border_shader()
+	# Setup irregular border style
+	_setup_irregular_border()
 
 
 ## Sets up the button with an ability and owner
@@ -83,6 +90,7 @@ func setup(p_ability: Ability, p_owner: Unit) -> void:
 ## Refreshes button state (enabled/disabled, cooldown display)
 func refresh() -> void:
 	if not ability or not owner_unit:
+		print("[AbilityButton] refresh() - No ability or owner_unit")
 		return
 
 	# Check if ability can be used
@@ -94,9 +102,37 @@ func refresh() -> void:
 	if owner_unit.has_method("can_afford"):
 		has_enough_ap = owner_unit.can_afford(ability.action_point_cost)
 
+	# Ability is usable only if both conditions are met
+	var is_usable = can_use and has_enough_ap
+
+	print("[AbilityButton] refresh() - Ability: %s, can_use: %s, has_enough_ap: %s, is_usable: %s, cooldown: %d" % [
+		ability.ability_name,
+		can_use,
+		has_enough_ap,
+		is_usable,
+		ability.current_cooldown
+	])
+
 	# Update button state
 	if icon_button:
-		icon_button.disabled = not can_use
+		icon_button.disabled = not is_usable
+
+		# Visual feedback: reduce opacity when disabled (not on cooldown)
+		# Only modulate icon_button and placeholder_color, NOT the entire Control (keeps tooltip at full opacity)
+		if not is_usable and ability.current_cooldown == 0:
+			print("[AbilityButton] Setting %s to DISABLED (0.4 opacity)" % ability.ability_name)
+			icon_button.modulate = Color(1.0, 1.0, 1.0, 0.4)
+			if placeholder_color:
+				placeholder_color.modulate = Color(1.0, 1.0, 1.0, 0.4)
+			if border_bg:
+				border_bg.modulate = Color(1.0, 1.0, 1.0, 0.4)
+		elif not is_selected:
+			print("[AbilityButton] Setting %s to ENABLED (1.0 opacity)" % ability.ability_name)
+			icon_button.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			if placeholder_color:
+				placeholder_color.modulate = Color(1.0, 1.0, 1.0, 1.0)
+			if border_bg:
+				border_bg.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
 	# Update cooldown overlay
 	if cooldown_overlay and cooldown_number:
@@ -121,11 +157,26 @@ func _on_mouse_entered() -> void:
 	if tooltip:
 		tooltip.visible = true
 
+	# Change cursor to pointer when hovering ability button
+	if icon_button and not icon_button.disabled:
+		pass # CursorManager.set_pointer()
+
+	# Emit hover signal for ability range preview (only if ability can be used)
+	if ability and owner_unit and icon_button and not icon_button.disabled:
+		emit_signal("ability_hovered", ability)
+
 
 ## Hide tooltip when mouse leaves
 func _on_mouse_exited() -> void:
 	if tooltip:
 		tooltip.visible = false
+
+	# Reset cursor to default when leaving ability button
+	pass # CursorManager.set_default()
+
+	# Emit unhover signal to clear ability range preview
+	if ability and owner_unit:
+		emit_signal("ability_unhovered", ability)
 
 
 ## Called when button is clicked
@@ -149,25 +200,90 @@ func _get_current_game_state() -> GameState:
 	return GameState.new(all_units, grid, round_num)
 
 
-## Applies the irregular border shader to the icon button
-func _apply_border_shader() -> void:
-	# Load the border shader
-	var shader = load("res://UI/AbilityButtonBorder.gdshader")
-	if not shader:
-		push_error("Failed to load AbilityButtonBorder.gdshader")
+## Sets up irregular border using StyleBox (no shader needed)
+func _setup_irregular_border() -> void:
+	if not border_bg:
 		return
 
-	# Create shader material
-	var shader_material = ShaderMaterial.new()
-	shader_material.shader = shader
+	# Create a StyleBoxFlat with irregular appearance
+	var style = StyleBoxFlat.new()
 
-	# Configure border appearance
-	shader_material.set_shader_parameter("border_color", Color(0.1, 0.1, 0.1, 1.0))  # Very dark gray (almost black) border
-	shader_material.set_shader_parameter("border_width", 0.08)  # Border thickness
-	shader_material.set_shader_parameter("roughness", 0.8)  # How irregular the edge is
-	shader_material.set_shader_parameter("noise_scale", 10.0)  # Detail of irregularity
-	shader_material.set_shader_parameter("corner_radius", 0.15)  # Rounded corners
+	# Dark border color (almost black)
+	style.bg_color = Color(0.05, 0.05, 0.05, 1.0)
 
-	# Apply to icon button
-	if icon_button:
-		icon_button.material = shader_material
+	# Border settings
+	style.border_color = Color(0.1, 0.1, 0.1, 1.0)
+	style.set_border_width_all(3)
+
+	# Rounded corners for irregular look
+	style.corner_radius_top_left = 8
+	style.corner_radius_top_right = 6
+	style.corner_radius_bottom_left = 7
+	style.corner_radius_bottom_right = 9
+
+	# Add some anti-aliasing for smoother edges
+	style.anti_aliasing = true
+	style.anti_aliasing_size = 2
+
+	# Apply to border background
+	border_bg.add_theme_stylebox_override("panel", style)
+
+
+## Sets the selected state of this button (visual feedback for targeting mode)
+func set_selected(selected: bool) -> void:
+	is_selected = selected
+
+	if not icon_button:
+		return
+
+	# Set pivot to center for scaling from center
+	pivot_offset = size / 2.0
+
+	# Animate the transition
+	var tween = create_tween()
+	tween.set_parallel(true)
+	tween.set_ease(Tween.EASE_OUT)
+	tween.set_trans(Tween.TRANS_CUBIC)
+
+	if selected:
+		# SELECTED STATE: Scaled up, bright glow
+		# Scale up to 1.15x
+		tween.tween_property(self, "scale", Vector2(1.15, 1.15), 0.2)
+
+		# Add warm glow effect - modulate icon_button only (not tooltip!)
+		tween.tween_property(icon_button, "modulate", Color(1.3, 1.2, 1.0, 1.0), 0.2)
+
+		# Change border to warm beige when selected
+		if border_bg:
+			var selected_style = StyleBoxFlat.new()
+			selected_style.bg_color = Color(0.96, 0.87, 0.70, 1.0)  # Beige
+			selected_style.set_border_width_all(4)
+			selected_style.border_color = Color(0.9, 0.8, 0.6, 1.0)
+			selected_style.corner_radius_top_left = 8
+			selected_style.corner_radius_top_right = 6
+			selected_style.corner_radius_bottom_left = 7
+			selected_style.corner_radius_bottom_right = 9
+			selected_style.anti_aliasing = true
+			selected_style.anti_aliasing_size = 2
+			border_bg.add_theme_stylebox_override("panel", selected_style)
+
+	else:
+		# NORMAL STATE: Normal scale, check if disabled
+		# Scale back to normal
+		tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.2)
+
+		# Restore border to dark
+		if border_bg:
+			_setup_irregular_border()
+
+		# Restore normal appearance - respect disabled state (modulate icon_button only!)
+		if icon_button.disabled and ability and ability.current_cooldown == 0:
+			# Keep the disabled opacity
+			tween.tween_property(icon_button, "modulate", Color(1.0, 1.0, 1.0, 0.4), 0.2)
+			if border_bg:
+				tween.tween_property(border_bg, "modulate", Color(1.0, 1.0, 1.0, 0.4), 0.2)
+		else:
+			# Restore full opacity
+			tween.tween_property(icon_button, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.2)
+			if border_bg:
+				tween.tween_property(border_bg, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.2)

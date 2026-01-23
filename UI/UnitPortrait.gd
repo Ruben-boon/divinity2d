@@ -75,21 +75,30 @@ func _update_style() -> void:
 	if not is_node_ready():
 		return
 
-	# Animate position offset
+	# Animate position offset and scale
 	var tween = create_tween()
 	tween.set_ease(Tween.EASE_OUT)
 	tween.set_trans(Tween.TRANS_CUBIC)
+	tween.set_parallel(true)
 
 	if is_current:
 		# Highlight current unit - just use subtle tint
 		modulate = Color(1.1, 1.1, 1.1)  # Slightly brighter
 		# Slide to the right
-		tween.tween_property(self, "position:x", 40.0, 0.3)
+		tween.tween_property(self, "position:x", 20.0, 0.3)
+		# Scale to full size
+		tween.tween_property(self, "scale", Vector2(1.0, 1.0), 0.3)
+		# Bring to front
+		z_index = 10
 	else:
 		# Normal display
 		modulate = Color(1.0, 1.0, 1.0)
 		# Slide back to original position
 		tween.tween_property(self, "position:x", 0.0, 0.3)
+		# Scale down
+		tween.tween_property(self, "scale", Vector2(0.8, 0.8), 0.3)
+		# Send to back
+		z_index = 0
 
 
 ## Called when any unit takes damage - update if it's this unit.

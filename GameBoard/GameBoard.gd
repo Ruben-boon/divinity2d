@@ -12,6 +12,9 @@ const DIRECTIONS = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 ## Terrain layer for map properties (walkable, obstacles, etc.)
 @export var terrain_layer_path: NodePath
 
+## Auto-targeting: Automatically cast abilities when only 1 valid target exists
+@export var enable_auto_targeting: bool = true
+
 var terrain_layer: TerrainLayer
 
 ## Mapping of coordinates of a cell to a reference to the unit it contains.
@@ -27,6 +30,7 @@ var _is_targeting_ability := false
 var _selected_ability: Ability = null
 var _ability_valid_targets: Array[Vector2] = []
 var _ability_aoe_preview: Array[Vector2] = []
+var _selected_ability_button: Control = null  # Track which button is selected for visual feedback
 
 ## Managers
 var turn_manager: TurnManager
@@ -39,7 +43,10 @@ var collision_system: CollisionSystem
 
 @onready var _unit_overlay: UnitOverlay = $UnitOverlay
 @onready var _unit_path: UnitPath = $UnitPath
-@onready var _cursor: Cursor = $Cursor
+@onready var _push_pull_preview: PushPullPreview = $PushPullPreview
+
+## Current mouse position in grid coordinates
+var _current_mouse_cell: Vector2 = Vector2.ZERO
 
 ## UI references
 var ability_bar: CanvasLayer
@@ -78,12 +85,12 @@ func _ready() -> void:
 	# Initialize managers
 	turn_manager = TurnManager.new()
 	ai_controller = AIController.new()
+	ai_controller.set_personality(AggressiveScorer.new())  # Default personality
 	combat_system = CombatSystem.new()
 	intent_manager = IntentManager.new()
 	movement_overlay_manager = MovementOverlayManager.new()
 	collision_system = CollisionSystem.new(grid, terrain_layer)
 	add_child(turn_manager)
-	add_child(ai_controller)
 	add_child(combat_system)
 	add_child(intent_manager)
 	add_child(movement_overlay_manager)
@@ -116,14 +123,32 @@ func _ready() -> void:
 
 	if ability_bar:
 		ability_bar.ability_selected.connect(_on_ability_selected)
+		ability_bar.ability_hovered.connect(_on_ability_hovered)
+		ability_bar.ability_unhovered.connect(_on_ability_unhovered)
 
 	# Initialize game
 	_reinitialize()
 	_start_game()
 
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
 	var current_unit = turn_manager.get_current_unit()
+
+	# Handle mouse motion - update current cell
+	if event is InputEventMouseMotion:
+		var mouse_pos = get_global_mouse_position()
+		var new_cell = grid.calculate_grid_coordinates(mouse_pos)
+		if new_cell != _current_mouse_cell:
+			_current_mouse_cell = new_cell
+			_on_mouse_moved(new_cell)
+
+	# Handle mouse clicks (only if UI didn't handle it)
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var mouse_pos = get_global_mouse_position()
+		var clicked_cell = grid.calculate_grid_coordinates(mouse_pos)
+		_on_mouse_clicked(clicked_cell)
+		get_viewport().set_input_as_handled()
+		return
 
 	# End turn (Space bar) - Check for Space key directly to avoid conflicts with ui_accept
 	if current_unit and current_unit.team == Unit.Team.PLAYER:
@@ -158,6 +183,9 @@ func _get_configuration_warning() -> String:
 ## Returns `true` if the cell is occupied by a unit.
 func is_occupied(cell: Vector2) -> bool:
 	return _units.has(cell)
+
+
+# Cursor system removed - using default system cursor
 
 
 ## Checks if the current player has any valid actions remaining.
@@ -485,8 +513,8 @@ func _on_turn_started(unit: Unit) -> void:
 		if unit is PlayerUnit:
 			print("[Player] Turn started - ", unit.current_action_points, " AP available. Press Space to end turn.")
 	elif unit.team == Unit.Team.ENEMY:
-		# Enemy turn - execute AI
-		await get_tree().create_timer(0.5).timeout  # Brief delay for clarity
+		# Enemy turn - execute AI after brief delay for clarity
+		await get_tree().create_timer(0.5).timeout
 		_execute_ai_turn(unit as EnemyUnit)
 
 
@@ -535,7 +563,7 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	var walkable_cells = get_walkable_cells(enemy)
 
 	# Get all actions for this turn (each costs 1 action)
-	var actions = ai_controller.decide_actions(enemy, game_state, walkable_cells, combat_system)
+	var actions = ai_controller.plan_turn(enemy, game_state, walkable_cells, combat_system, self, intent_manager)
 
 	# Execute actions in sequence
 	for action in actions:
@@ -549,7 +577,7 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 		walkable_cells = get_walkable_cells(enemy)  # Recalculate after position changes
 
 		# Print action type
-		var action_type_str = action.ability.ability_name if action.has("ability") else "MOVE"
+		var action_type_str = action.ability.ability_name if action.ability else "MOVE"
 		print("[AI_Execute] %s action %d/%d: %s" % [
 			enemy.unit_name,
 			enemy.action_budget - enemy.remaining_actions + 1,
@@ -557,19 +585,38 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 			action_type_str
 		])
 
-		# Execute based on type (check for ability field rather than comparing types)
-		if action.has("ability"):
+		# Execute based on type
+		if action.type == ScoredAction.Type.ABILITY:
 			# ABILITY ACTION (costs 1 action)
 			await action.ability.execute(enemy, action.target_cell, self)
 			enemy.set_ability_cooldown(action.ability_index)
 			enemy.consume_action(1)
 			await get_tree().create_timer(0.3).timeout
 
-		else:
-			# MOVE ACTION (costs 1 action)
+		elif action.type == ScoredAction.Type.MOVE:
+			# MOVE ACTION (costs 1 action only if actually moving)
 			if action.target_cell != enemy.cell:
 				await _execute_move(enemy, action.target_cell, walkable_cells)
 				enemy.consume_action(1)
+			# If staying put, don't consume action - it's a no-op
+
+			# After moving, replan remaining actions (abilities may now be in range!)
+			if enemy.has_actions_remaining():
+				game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+				walkable_cells = get_walkable_cells(enemy)
+				var remaining_actions = ai_controller.plan_turn(enemy, game_state, walkable_cells, combat_system, self, intent_manager)
+
+				# Filter out movement actions (already moved) and low-scoring actions
+				var ability_actions = remaining_actions.filter(func(a): return a.type == ScoredAction.Type.ABILITY and a.score > 0)
+
+				if not ability_actions.is_empty():
+					# Execute best ability available
+					var best_ability = ability_actions[0]
+					print("[AI_Replan] %s can now use %s after moving!" % [enemy.unit_name, best_ability.ability.ability_name])
+					await best_ability.ability.execute(enemy, best_ability.target_cell, self)
+					enemy.set_ability_cooldown(best_ability.ability_index)
+					enemy.consume_action(1)
+					await get_tree().create_timer(0.3).timeout
 
 	print("[AI] %s finished turn (%d/%d actions used)" % [
 		enemy.unit_name,
@@ -583,7 +630,22 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 		# Build fresh game state after all actions
 		game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 		print("[AI] %s at %s - deciding new intent..." % [enemy.unit_name, enemy.cell])
-		var new_intent = ai_controller.decide_intent(enemy, game_state, self, combat_system)
+
+		# TACTICAL AWARENESS: If we just CC'd someone (rooted/stunned), prioritize attacking them!
+		var preferred_target = _find_recently_ccd_target(enemy, game_state)
+		if preferred_target:
+			print("[AI] ", enemy.unit_name, " will target recently CC'd unit: ", preferred_target.unit_name)
+
+		var new_intent = ai_controller.decide_intent(enemy, game_state, combat_system, self)
+
+		# Override intent target if we have a preferred CC'd target
+		if new_intent and preferred_target:
+			var distance = game_state.get_distance(enemy.cell, preferred_target.cell)
+			if distance <= enemy.attack_range:
+				# Target is in range - redirect intent to them
+				new_intent.target_cell = preferred_target.cell
+				print("[AI] Intent redirected to CC'd target at ", preferred_target.cell)
+
 		if new_intent:
 			print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
 			intent_manager.register_intent(enemy, new_intent)
@@ -684,7 +746,7 @@ func _apply_death_visual(unit: Unit) -> void:
 
 
 ## Handles cursor accept (click/enter) input.
-func _on_Cursor_accept_pressed(cell: Vector2) -> void:
+func _on_mouse_clicked(cell: Vector2) -> void:
 	var current_unit = turn_manager.get_current_unit()
 
 	# Ignore input if no current unit or not player's turn
@@ -766,12 +828,13 @@ func _on_Cursor_accept_pressed(cell: Vector2) -> void:
 
 
 ## Updates the interactive path's drawing if there's an active and selected unit.
-func _on_Cursor_moved(new_cell: Vector2) -> void:
+func _on_mouse_moved(new_cell: Vector2) -> void:
 	var current_unit = turn_manager.get_current_unit()
 
 	# Handle ability targeting AoE preview
 	if _is_targeting_ability and _selected_ability:
 		_update_ability_aoe_preview(new_cell)
+		# Update cursor for ability targeting (handled in _update_ability_aoe_preview)
 		return
 
 	if current_unit and current_unit.is_selected:
@@ -782,13 +845,10 @@ func _on_Cursor_moved(new_cell: Vector2) -> void:
 		# Show AP cost label for hovered cell
 		_unit_overlay.show_label_at(new_cell)
 
-		# Note: Cursor targeting is handled by ability system
-		# PlayerUnit doesn't use basic attack targeting
-
-		# Reset cursor to normal state
-		if _cursor.is_targeting_enemy:
-			_cursor.is_targeting_enemy = false
-			_cursor.queue_redraw()
+		# Cursor state is now default system cursor (no custom cursor changes)
+	else:
+		# No unit selected
+		pass
 
 
 
@@ -814,18 +874,104 @@ func _on_ability_selected(ability: Ability) -> void:
 			ability_bar.refresh_buttons()
 		return
 
-	# Enter ability targeting mode
+	# If already targeting a different ability, clear previous state
+	if _is_targeting_ability and _selected_ability != ability:
+		print("[Ability] Switching from ", _selected_ability.ability_name, " to ", ability.ability_name)
+		_ability_aoe_preview.clear()
+
+	# Get valid target cells (filters by range, line of sight, team, conditions, etc.)
+	var valid_targets = ability.get_valid_targets(current_unit, game_state)
+
+	# AUTO-TARGETING: If only 1 valid target exists, cast immediately
+	# Example: 3 enemies in range, but only 1 is attackable (others blocked) → auto-cast
+	# Example: 1 enemy in range, all conditions met → auto-cast
+	# Example: Self-buff ability (only self is valid target) → auto-cast
+	if enable_auto_targeting and valid_targets.size() == 1:
+		print("[Ability] Auto-targeting: Only 1 valid target found - casting ", ability.ability_name, " on ", valid_targets[0])
+		# Mark button as selected for visual feedback during casting
+		if ability_bar:
+			ability_bar.set_ability_selected(ability, true)
+		await _execute_ability(current_unit, ability, valid_targets[0])
+		# Clear selection after casting
+		if ability_bar:
+			ability_bar.clear_selections()
+		return
+
+	# Enter ability targeting mode (manual targeting)
 	_selected_ability = ability
 	_is_targeting_ability = true
+	_ability_valid_targets = valid_targets
 
-	# Get valid target cells
-	_ability_valid_targets = ability.get_valid_targets(current_unit, game_state)
+	# Mark the ability button as selected for visual feedback
+	if ability_bar:
+		ability_bar.set_ability_selected(ability, true)
 
-	# Clear movement overlay and show ability targets (yellow)
+	# Clear movement overlay and show ability range (white) with target markers
 	_unit_path.stop()
-	movement_overlay_manager.show_ability_targets(_ability_valid_targets)
 
-	print("[Ability] Targeting ", ability.ability_name, " - ", _ability_valid_targets.size(), " valid targets")
+	# Get effective range (considering relic modifiers)
+	var effective_range = ability._get_effective_range(current_unit)
+
+	# Show white range circle with red/blue target markers
+	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, _ability_valid_targets, game_state)
+
+	print("[Ability] Targeting ", ability.ability_name, " - Range: ", effective_range, ", ", _ability_valid_targets.size(), " valid targets")
+
+
+## Called when player hovers over an ability button - shows range preview (but doesn't enter targeting mode)
+func _on_ability_hovered(ability: Ability) -> void:
+	var current_unit = turn_manager.get_current_unit()
+
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		return
+
+	# Don't show hover preview if already in targeting mode (clicked an ability)
+	if _is_targeting_ability:
+		return
+
+	# Build game state
+	var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
+
+	# Get valid target cells and effective range
+	# Note: Show preview even if ability can't be used (on cooldown, not enough AP, etc.)
+	# This helps players understand the ability's range/targets at all times
+	var valid_targets = ability.get_valid_targets(current_unit, game_state)
+	var effective_range = ability._get_effective_range(current_unit)
+
+	# Show white range circle with red/blue target markers
+	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, valid_targets, game_state)
+
+	# Show push/pull arrows on all valid targets (if ability has push/pull)
+	var push_pull_info = _get_push_pull_info(ability)
+	if not push_pull_info.is_empty():
+		print("[AbilityHover] Showing push/pull preview for all ", valid_targets.size(), " targets")
+		_show_push_pull_for_all_targets(ability, current_unit.cell, valid_targets, push_pull_info, game_state)
+
+
+## Called when player stops hovering over an ability button - clears range preview
+func _on_ability_unhovered(ability: Ability) -> void:
+	# Don't clear if we're in targeting mode (user clicked an ability)
+	if _is_targeting_ability:
+		return
+
+	# Clear push/pull arrows
+	_push_pull_preview.clear_preview()
+
+	var current_unit = turn_manager.get_current_unit()
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		return
+
+	# Restore movement overlay if unit still selected AND hasn't moved yet
+	if current_unit.is_selected and not _has_moved_this_turn:
+		# Recalculate walkable cells and show movement overlay
+		# Note: get_walkable_cells automatically shows the overlay for player units
+		_walkable_cells = get_walkable_cells(current_unit)
+		if not _walkable_cells.is_empty():
+			_unit_path.initialize(_walkable_cells)
+	else:
+		# Clear the overlay completely
+		movement_overlay_manager.clear()
+		_unit_path.stop()
 
 
 ## Cancels ability targeting mode and returns to normal unit control.
@@ -838,22 +984,34 @@ func _cancel_ability_targeting() -> void:
 	_is_targeting_ability = false
 	_selected_ability = null
 	_ability_valid_targets.clear()
+
+	# Clear ability button selection
+	if ability_bar:
+		ability_bar.clear_selections()
 	_ability_aoe_preview.clear()
+	_push_pull_preview.clear_preview()
 
 	# Restore movement overlay if unit still selected AND hasn't moved yet
 	var current_unit = turn_manager.get_current_unit()
 	if current_unit and current_unit.is_selected:
 		# Only show movement overlay if player hasn't moved yet
 		if not _has_moved_this_turn:
+			# Recalculate walkable cells and show overlay
 			_walkable_cells = get_walkable_cells(current_unit)
-			_unit_path.initialize(_walkable_cells)
+			if not _walkable_cells.is_empty():
+				_unit_path.initialize(_walkable_cells)
+			print("[Ability] Movement overlay restored - ", _walkable_cells.size(), " walkable cells")
 		else:
-			# Already moved, just clear the overlay
+			# Already moved this turn, just clear the overlay
 			movement_overlay_manager.clear()
 			_unit_path.stop()
+			_walkable_cells.clear()
+			print("[Ability] Already moved this turn - no movement available")
 	else:
+		# Unit not selected, clear everything
 		movement_overlay_manager.clear()
 		_unit_path.stop()
+		_walkable_cells.clear()
 
 
 ## Updates the AoE preview when cursor moves over valid targets.
@@ -861,23 +1019,237 @@ func _update_ability_aoe_preview(target_cell: Vector2) -> void:
 	if not _selected_ability:
 		return
 
+	var current_unit = turn_manager.get_current_unit()
+	if not current_unit:
+		return
+
+	# Get effective range for the white overlay
+	var effective_range = _selected_ability._get_effective_range(current_unit)
+
 	# Clear previous AoE preview
 	_ability_aoe_preview.clear()
 
-	# If hovering over valid target, show AoE (red) with targets (yellow)
-	if target_cell in _ability_valid_targets:
-		var current_unit = turn_manager.get_current_unit()
-		if not current_unit:
-			return
+	# Build game state for unit checks
+	var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
 
-		var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
+	# If hovering over valid target, show AoE preview with range and target markers
+	if target_cell in _ability_valid_targets:
 		_ability_aoe_preview = _selected_ability.get_affected_cells(target_cell, current_unit.cell, game_state)
 
-		# Show AoE preview (red overlay with target cells highlighted)
-		movement_overlay_manager.show_aoe_preview(_ability_valid_targets, _ability_aoe_preview)
+		# Show AoE preview with range circle (white) and target markers
+		movement_overlay_manager.show_aoe_preview_with_range(current_unit.cell, effective_range, _ability_valid_targets, _ability_aoe_preview, game_state)
 	else:
-		# Not hovering valid target, just show ability targets (yellow)
-		movement_overlay_manager.show_ability_targets(_ability_valid_targets)
+		# Not hovering valid target, just show range (white) with target markers
+		movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, _ability_valid_targets, game_state)
+
+	# Show target marker at hovered cell (if there's a unit there)
+	_unit_overlay.show_marker_at(target_cell)
+
+	# Show push/pull arrows if ability has push/pull effects and hovering a unit
+	_update_push_pull_preview(target_cell, current_unit.cell, game_state)
+
+
+## Updates push/pull arrow preview for abilities that push or pull units.
+## Only shows when hovering over a valid target unit.
+func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> void:
+	if not _selected_ability:
+		_push_pull_preview.clear_preview()
+		return
+
+	# Only show if hovering over a VALID target cell
+	if target_cell not in _ability_valid_targets:
+		_push_pull_preview.clear_preview()
+		return
+
+	# Only show if hovering over a unit
+	var target_unit = game_state.get_unit_at(target_cell)
+	if not target_unit:
+		_push_pull_preview.clear_preview()
+		return
+
+	print("[PushPullPreview] Checking ability: ", _selected_ability.ability_name)
+	print("[PushPullPreview] Hovering unit: ", target_unit.unit_name, " at ", target_cell)
+
+	# Check if ability has push/pull effects
+	var push_pull_info = _get_push_pull_info(_selected_ability)
+	print("[PushPullPreview] Push/pull info: ", push_pull_info)
+
+	if push_pull_info.is_empty():
+		print("[PushPullPreview] No push/pull effects found")
+		_push_pull_preview.clear_preview()
+		return
+
+	# Calculate push/pull paths
+	var paths = _calculate_push_pull_paths(
+		_selected_ability,
+		caster_cell,
+		target_cell,
+		push_pull_info,
+		game_state
+	)
+
+	print("[PushPullPreview] Calculated ", paths.size(), " paths")
+
+	# Draw arrows on the paths
+	_push_pull_preview.clear_preview()
+	for path in paths:
+		print("[PushPullPreview] Path: ", path)
+		if not path.is_empty():
+			var direction = _get_push_pull_direction(caster_cell, target_unit.cell, push_pull_info["type"])
+			var is_pull = push_pull_info["type"] == "pull"
+			print("[PushPullPreview] Drawing arrows with direction: ", direction, ", is_pull: ", is_pull)
+			_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
+
+
+## Detects if an ability has push or pull effects.
+## Returns Dictionary with "type" ("push" or "pull") and "distance" (int), or empty dict if none.
+func _get_push_pull_info(ability: Ability) -> Dictionary:
+	# Check for custom abilities with push_distance or pull_distance properties
+	var push_dist = ability.get("push_distance")
+	print("[PushPullInfo] Checking push_distance: ", push_dist)
+	if push_dist != null and push_dist > 0:
+		print("[PushPullInfo] Found push_distance: ", push_dist)
+		return {"type": "push", "distance": push_dist}
+
+	var pull_dist = ability.get("pull_distance")
+	print("[PushPullInfo] Checking pull_distance: ", pull_dist)
+	if pull_dist != null and pull_dist > 0:
+		print("[PushPullInfo] Found pull_distance: ", pull_dist)
+		return {"type": "pull", "distance": pull_dist}
+
+	# Check for MoveEffect with PUSH_AWAY or PULL_TOWARD
+	print("[PushPullInfo] Checking effects array (", ability.effects.size(), " effects)")
+	for effect in ability.effects:
+		print("[PushPullInfo] Effect type: ", effect.get_class())
+		if effect is MoveEffect:
+			print("[PushPullInfo] Found MoveEffect with move_type: ", effect.move_type)
+			# MoveType enum: 4 = PUSH_AWAY, 5 = PULL_TOWARD
+			if effect.move_type == 4:  # PUSH_AWAY
+				print("[PushPullInfo] Found PUSH_AWAY with distance: ", effect.distance)
+				return {"type": "push", "distance": effect.distance}
+			elif effect.move_type == 5:  # PULL_TOWARD
+				print("[PushPullInfo] Found PULL_TOWARD with distance: ", effect.distance)
+				return {"type": "pull", "distance": effect.distance}
+
+	# Check for PushEffect (legacy)
+	for effect in ability.effects:
+		if effect is PushEffect:
+			print("[PushPullInfo] Found PushEffect with distance: ", effect.push_distance)
+			return {"type": "push", "distance": effect.push_distance}
+
+	print("[PushPullInfo] No push/pull effects found")
+	return {}
+
+
+## Calculates the push/pull paths for affected units.
+## Returns Array of Array[Vector2] paths (one path per affected unit).
+func _calculate_push_pull_paths(
+	ability: Ability,
+	caster_cell: Vector2,
+	target_cell: Vector2,
+	push_pull_info: Dictionary,
+	game_state: GameState
+) -> Array:
+	var paths = []
+	var distance = push_pull_info["distance"]
+	var is_pull = push_pull_info["type"] == "pull"
+
+	print("[CalcPaths] Distance: ", distance, ", Type: ", push_pull_info["type"])
+	print("[CalcPaths] Caster at: ", caster_cell, ", Target at: ", target_cell)
+
+	# Get affected cells (targets of the ability)
+	var affected_cells = ability.get_affected_cells(target_cell, caster_cell, game_state)
+	print("[CalcPaths] Affected cells: ", affected_cells)
+
+	for cell in affected_cells:
+		var unit = game_state.get_unit_at(cell)
+		if not unit:
+			print("[CalcPaths] No unit at ", cell, ", skipping")
+			continue
+
+		# Skip the caster - they shouldn't be pushed/pulled by their own ability
+		if unit.cell == caster_cell:
+			print("[CalcPaths] Skipping caster unit at ", cell)
+			continue
+
+		print("[CalcPaths] Unit '", unit.unit_name, "' at ", cell)
+
+		# Calculate direction
+		var direction: Vector2
+		if is_pull:
+			# Pull: direction to move target TOWARD caster (same param order as push)
+			direction = CollisionSystem.get_pull_direction(caster_cell, unit.cell)
+		else:
+			# Push: direction to move target AWAY from caster
+			direction = CollisionSystem.get_push_direction(caster_cell, unit.cell)
+
+		print("[CalcPaths] Direction: ", direction)
+
+		# For pull effects, check if target is adjacent to caster
+		# If adjacent, limit pull distance to 1 (can't pull through caster)
+		var actual_distance = distance
+		if is_pull:
+			var manhattan_distance = abs(unit.cell.x - caster_cell.x) + abs(unit.cell.y - caster_cell.y)
+			if manhattan_distance == 1:
+				actual_distance = 1
+				print("[CalcPaths] Unit is adjacent to caster, limiting pull distance to 1")
+
+		# Build path from current position to destination
+		var path = []
+		for i in range(1, actual_distance + 1):
+			var step_cell = unit.cell + (direction * i)
+			print("[CalcPaths] Step ", i, ": ", step_cell)
+			# Check if within bounds
+			if not grid.is_within_bounds(step_cell):
+				print("[CalcPaths] Out of bounds, stopping")
+				break
+			path.append(step_cell)
+
+		print("[CalcPaths] Final path: ", path)
+
+		if not path.is_empty():
+			paths.append(path)
+
+	print("[CalcPaths] Total paths: ", paths.size())
+	return paths
+
+
+## Returns the direction vector for push/pull.
+func _get_push_pull_direction(caster_cell: Vector2, target_cell: Vector2, effect_type: String) -> Vector2:
+	if effect_type == "pull":
+		return CollisionSystem.get_pull_direction(caster_cell, target_cell)
+	else:  # "push"
+		return CollisionSystem.get_push_direction(caster_cell, target_cell)
+
+
+## Shows push/pull arrows for all valid targets when hovering an ability icon
+func _show_push_pull_for_all_targets(
+	ability: Ability,
+	caster_cell: Vector2,
+	valid_targets: Array,
+	push_pull_info: Dictionary,
+	game_state: GameState
+) -> void:
+	_push_pull_preview.clear_preview()
+
+	# Calculate paths for all targets
+	for target_cell in valid_targets:
+		var paths = _calculate_push_pull_paths(
+			ability,
+			caster_cell,
+			target_cell,
+			push_pull_info,
+			game_state
+		)
+
+		# Draw arrows for each path
+		for path in paths:
+			if not path.is_empty():
+				var target_unit = game_state.get_unit_at(target_cell)
+				if target_unit:
+					var direction = _get_push_pull_direction(caster_cell, target_unit.cell, push_pull_info["type"])
+					var is_pull = push_pull_info["type"] == "pull"
+					_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
 
 
 ## Executes the selected ability on the target cell.
@@ -942,3 +1314,38 @@ func _string_to_movement_type(movement_type: String) -> int:
 			return 3  # MovementType.Type.ABILITY
 		_:  # "walk" or any other
 			return 0  # MovementType.Type.VOLUNTARY
+
+
+## Helper: Finds player units that were just CC'd (rooted, stunned, etc.) by this enemy.
+## These are high-priority targets for follow-up attacks!
+func _find_recently_ccd_target(enemy: Unit, game_state: GameState) -> Unit:
+	# Look for player units with fresh CC effects (duration near max)
+	var best_target: Unit = null
+	var best_score = -1.0
+
+	for player in game_state.player_units:
+		if not player.is_alive():
+			continue
+
+		# Check if player has CC effects
+		var has_fresh_cc = false
+		for effect in player.status_effects:
+			# Consider rooted, stunned, or other movement-preventing effects
+			if effect.prevents_movement or effect.prevents_action:
+				# Consider it fresh if duration is 1 or more (was just applied)
+				# Most CC effects last 1-3 turns, so any CC is worth following up on
+				if effect.duration >= 1:
+					has_fresh_cc = true
+					break
+
+		if has_fresh_cc:
+			# Score based on distance and health
+			var distance = game_state.get_distance(enemy.cell, player.cell)
+			var health_ratio = float(player.current_health) / float(player.max_health)
+			var score = 100.0 - distance * 5.0 - health_ratio * 20.0  # Prefer close, low-HP targets
+
+			if score > best_score:
+				best_score = score
+				best_target = player
+
+	return best_target

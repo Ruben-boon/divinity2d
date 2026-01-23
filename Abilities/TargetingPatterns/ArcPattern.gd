@@ -51,7 +51,7 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 
 ## Returns all cells affected by the arc attack in the direction of the target.
 ## Creates a 3-cell arc perpendicular to the direction faced.
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null, ability = null) -> Array[Vector2]:
 	print("  [ArcPattern] Getting affected cells for target %s from caster %s" % [target_cell, caster_cell])
 
 	var affected: Array[Vector2] = []

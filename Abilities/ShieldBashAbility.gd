@@ -74,5 +74,5 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 	return targets
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null) -> Array[Vector2]:
 	return [target_cell]

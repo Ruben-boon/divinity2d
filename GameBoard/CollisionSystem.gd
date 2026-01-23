@@ -98,18 +98,18 @@ func resolve_collision(moving_unit: Unit, collision: CollisionResult) -> void:
 	match collision.collision_type:
 		"terrain", "out_of_bounds":
 			if collision.damage_to_moving > 0:
-				moving_unit.take_damage(collision.damage_to_moving)
+				moving_unit.take_damage(collision.damage_to_moving, null, false, true)
 				print("[Collision] ", moving_unit.unit_name, " crashed into terrain! (", collision.damage_to_moving, " damage)")
 				EventBus.emit_signal("unit_damaged", moving_unit, collision.damage_to_moving, null, "collision")
 
 		"unit":
-			# Apply damage to both units
+			# Apply damage to both units with collision flag
 			if collision.damage_to_moving > 0:
-				moving_unit.take_damage(collision.damage_to_moving)
+				moving_unit.take_damage(collision.damage_to_moving, null, false, true)
 				print("[Collision] ", moving_unit.unit_name, " collided with unit! (", collision.damage_to_moving, " damage)")
 
 			if collision.collided_unit and collision.damage_to_target > 0:
-				collision.collided_unit.take_damage(collision.damage_to_target)
+				collision.collided_unit.take_damage(collision.damage_to_target, null, false, true)
 				print("[Collision] ", collision.collided_unit.unit_name, " hit by collision! (", collision.damage_to_target, " damage)")
 
 			# Emit collision event

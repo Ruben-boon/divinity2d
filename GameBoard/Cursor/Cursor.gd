@@ -17,6 +17,9 @@ signal moved(new_cell)
 ## Visual state of the cursor
 var is_targeting_enemy := false
 
+## Whether the cursor sprite should be hidden (e.g., when a target marker is shown)
+var hide_cursor := false
+
 ## Coordinates of the current cell the cursor is hovering.
 var cell := Vector2.ZERO:
 	set(value):
@@ -36,11 +39,18 @@ var cell := Vector2.ZERO:
 		_timer.start()
 
 @onready var _timer: Timer = $Timer
+@onready var _square_sprite: Sprite2D = $Square
 
 
 func _ready() -> void:
 	_timer.wait_time = ui_cooldown
 	position = grid.calculate_map_position(cell)
+
+
+func _process(_delta: float) -> void:
+	# Update cursor visibility based on hide_cursor flag
+	if _square_sprite:
+		_square_sprite.visible = not hide_cursor
 
 
 func _unhandled_input(event: InputEvent) -> void:

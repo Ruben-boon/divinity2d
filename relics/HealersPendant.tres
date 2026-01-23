@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="HealersPendant" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/HealersPendant.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Healer's Pendant"
+description = "+30% healing to all healing abilities"
+rarity = 2
+tags = Array[String](["healing", "support"])

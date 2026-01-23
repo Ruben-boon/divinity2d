@@ -12,9 +12,9 @@ enum AttackType {
 }
 
 @export_group("AI")
-## AI behavior for enemy units (new modular system).
-## If null, uses legacy enum-based system (aggressive by default).
-@export var ai_behavior: AIBehavior = null
+## AI personality scorer (AggressiveScorer, DefensiveScorer, ControlScorer).
+## Set in editor to customize enemy behavior. If null, uses default from GameBoard.
+@export var ai_scorer_type: String = ""  # "Aggressive", "Defensive", "Control"
 
 @export_group("Attack & Intent")
 ## Attack range in cells (1 = melee, >1 = ranged).

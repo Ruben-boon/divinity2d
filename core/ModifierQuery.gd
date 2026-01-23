@@ -35,6 +35,13 @@ enum Type {
 	ICE_DAMAGE,          ## Ice damage dealt/taken
 	POISON_DAMAGE,       ## Poison damage dealt/taken
 	LIGHTNING_DAMAGE,    ## Lightning damage dealt/taken
+
+	# ===== HEALING & DEFENSE =====
+	HEALING,             ## Healing amount (outgoing heals)
+	DAMAGE_TAKEN,        ## Damage taken (incoming damage reduction)
+
+	# ===== STATUS EFFECTS =====
+	STATUS_EFFECT_DURATION,  ## Duration of applied status effects
 }
 
 ## Returns a human-readable name for a query type.
@@ -62,4 +69,7 @@ static func get_query_name(query: Type) -> String:
 		Type.ICE_DAMAGE: return "Ice Damage"
 		Type.POISON_DAMAGE: return "Poison Damage"
 		Type.LIGHTNING_DAMAGE: return "Lightning Damage"
+		Type.HEALING: return "Healing"
+		Type.DAMAGE_TAKEN: return "Damage Taken"
+		Type.STATUS_EFFECT_DURATION: return "Status Effect Duration"
 		_: return "Unknown"

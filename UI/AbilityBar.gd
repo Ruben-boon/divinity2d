@@ -5,6 +5,10 @@ extends CanvasLayer
 
 ## Emitted when player clicks an ability button
 signal ability_selected(ability: Ability)
+## Emitted when player hovers over an ability button (for range preview)
+signal ability_hovered(ability: Ability)
+## Emitted when player stops hovering over an ability button
+signal ability_unhovered(ability: Ability)
 
 ## Reference to the current unit whose abilities are displayed
 var current_unit: Unit = null
@@ -35,6 +39,8 @@ func _ready() -> void:
 
 	# Connect end turn button
 	end_turn_button.pressed.connect(_on_end_turn_pressed)
+	end_turn_button.mouse_entered.connect(_on_end_turn_button_mouse_entered)
+	end_turn_button.mouse_exited.connect(_on_end_turn_button_mouse_exited)
 
 	# Hide AP indicator initially (only shown for player units)
 	ap_indicator.visible = false
@@ -61,6 +67,8 @@ func show_abilities(unit: Unit) -> void:
 		# Setup button - call_deferred ensures the node is ready
 		button.call_deferred("setup", ability, unit)
 		button.ability_clicked.connect(_on_ability_clicked)
+		button.ability_hovered.connect(_on_ability_hovered)
+		button.ability_unhovered.connect(_on_ability_unhovered)
 
 	# Update AP indicator for player units
 	update_ap_indicator()
@@ -85,6 +93,25 @@ func refresh_buttons() -> void:
 			button.refresh()
 
 
+## Marks a specific ability as selected (for visual feedback)
+func set_ability_selected(ability: Ability, selected: bool) -> void:
+	for button in ability_buttons:
+		if button.ability == ability:
+			if button.has_method("set_selected"):
+				button.set_selected(selected)
+		else:
+			# Deselect all other buttons
+			if button.has_method("set_selected"):
+				button.set_selected(false)
+
+
+## Clears all ability selections
+func clear_selections() -> void:
+	for button in ability_buttons:
+		if button.has_method("set_selected"):
+			button.set_selected(false)
+
+
 ## Clears all ability buttons
 func _clear_ability_buttons() -> void:
 	for button in ability_buttons:
@@ -95,6 +122,16 @@ func _clear_ability_buttons() -> void:
 ## Called when an ability button is clicked
 func _on_ability_clicked(ability: Ability) -> void:
 	emit_signal("ability_selected", ability)
+
+
+## Called when an ability button is hovered
+func _on_ability_hovered(ability: Ability) -> void:
+	emit_signal("ability_hovered", ability)
+
+
+## Called when an ability button is unhovered
+func _on_ability_unhovered(ability: Ability) -> void:
+	emit_signal("ability_unhovered", ability)
 
 
 ## Called when a unit's turn starts
@@ -140,3 +177,14 @@ func _on_end_turn_pressed() -> void:
 		if turn_manager:
 			print("[AbilityBar] End Turn button pressed - ending turn...")
 			turn_manager.advance_turn()
+
+
+## Called when mouse enters the End Turn button
+func _on_end_turn_button_mouse_entered() -> void:
+	if not end_turn_button.disabled:
+		pass # CursorManager.set_pointer()
+
+
+## Called when mouse exits the End Turn button
+func _on_end_turn_button_mouse_exited() -> void:
+	pass # CursorManager.set_default()

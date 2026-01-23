@@ -85,8 +85,8 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 	return []
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null) -> Array[Vector2]:
 	# Delegate to targeting pattern (shows the projectile line)
 	if targeting_pattern:
-		return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state)
+		return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state, caster)
 	return [target_cell]

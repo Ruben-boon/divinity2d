@@ -109,12 +109,16 @@ signal tile_effect_applied(unit: Unit, effect_name: String, tile_position: Vecto
 # ============================================================================
 
 ## Emitted when a status effect is applied to a unit.
-## Parameters: (unit: Unit, effect: StatusEffect)
-signal status_effect_applied(unit: Unit, effect_name: String, duration: int)
+## Parameters: (unit: Unit, effect: StatusEffect, source: Unit)
+signal status_effect_applied(unit: Unit, effect: StatusEffect, source: Unit)
 
-## Emitted when a status effect expires/is removed.
+## Emitted when a status effect expires naturally (duration reaches 0).
 ## Parameters: (unit: Unit, effect: StatusEffect)
 signal status_effect_expired(unit: Unit, effect_name: String)
+
+## Emitted when a status effect is manually removed (cleansed/dispelled).
+## Parameters: (unit: Unit, effect: StatusEffect)
+signal status_effect_removed(unit: Unit, effect: StatusEffect)
 
 ## Emitted when a status effect triggers (e.g., poison damage).
 ## Parameters: (unit: Unit, effect_name: String, value: Variant)
@@ -190,6 +194,17 @@ signal action_points_changed(unit: Unit, current_ap: int, max_ap: int)
 ## Emitted when the initiative order changes (unit added/removed/speed changed).
 ## Parameters: (queue: Array[Unit])
 signal initiative_order_changed(queue: Array)
+
+# ============================================================================
+# COMBAT STATE EVENTS
+# ============================================================================
+
+## Emitted when a combat encounter begins (all units initialized, before first turn).
+signal combat_started()
+
+## Emitted when a combat encounter ends (all enemies defeated or player defeated).
+## Parameters: (victory: bool)
+signal combat_ended(victory: bool)
 
 # ============================================================================
 # GAME STATE EVENTS

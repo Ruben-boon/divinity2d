@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="QuickRecharge" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/QuickRecharge.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Quick Recharge"
+description = "-1 turn cooldown to all abilities (minimum 0)"
+rarity = 1
+tags = Array[String](["utility", "cooldown_reduction"])

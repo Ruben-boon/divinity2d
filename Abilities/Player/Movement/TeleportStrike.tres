@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TeleportStrikeAbility" load_steps=8 format=3 uid="uid://bvp72ebqc3inm"]
+
+[ext_resource type="Script" path="res://Abilities/TeleportStrikeAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
+[ext_resource type="Script" uid="uid://bpd8qwv7hn6wa" path="res://Abilities/TargetingPatterns/AdjacentToEnemyPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://b0nfvysvvubm3" path="res://Abilities/ActionBarIcons/3 (27).png" id="5_icon"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+only_enemies = true
+require_empty = true
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 3
+scales_with_stat = "attack"
+
+[resource]
+script = ExtResource("1")
+ability_name = "Teleport Strike"
+description = "Teleport to an empty cell near enemies (within 5 range), then strike an adjacent enemy for 3 + attack damage."
+icon = ExtResource("5_icon")
+tags = Array[String](["melee", "physical", "teleport", "mobility"])
+action_point_cost = 2
+cooldown_turns = 2
+range = 5
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("4")]([SubResource("damage_effect")])
+ai_priority = 70

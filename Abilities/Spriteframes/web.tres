@@ -1,0 +1,18 @@
+[gd_resource type="SpriteFrames" load_steps=3 format=3 uid="uid://b8vogflsvrqcq"]
+
+[ext_resource type="Texture2D" uid="uid://dyg0maupvjps0" path="res://Abilities/Sprites/web.png" id="1_skwr0"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0wgrh"]
+atlas = ExtResource("1_skwr0")
+region = Rect2(0, 0, 1801, 1500)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0wgrh")
+}],
+"loop": false,
+"name": &"projectile",
+"speed": 10.0
+}]

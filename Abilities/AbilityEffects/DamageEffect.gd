@@ -82,6 +82,24 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 			print("[DamageEffect] Damage cancelled by event listener")
 		return
 
+	# Query damage reduction from target's perspective (defensive modifiers!)
+	var target_context = {
+		"owner": target,
+		"caster": caster,
+		"target": target,
+		"damage_type": damage_type,
+		"element": damage_type,
+		"is_crit": is_crit
+	}
+
+	var damage_after_defense = ModifierSystem.query_value(
+		ModifierQuery.Type.DAMAGE_TAKEN,
+		float(damage_event.final_damage),
+		target_context
+	)
+
+	damage_event.final_damage = max(0, int(damage_after_defense))  # Clamp to 0 minimum
+
 	# Deal damage (use final_damage from event in case it was modified)
 	target.take_damage(damage_event.final_damage)
 
@@ -94,16 +112,20 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	# Debug
 	if OS.is_debug_build():
 		var crit_text = " (CRIT!)" if is_crit else ""
-		var mod_text = ""
+		var offense_mod_text = ""
 		if abs(modified_damage - base_damage) > 0.1:
-			mod_text = " (base: %.0f)" % base_damage
-		print("[DamageEffect] %s deals %d %s damage to %s%s%s" % [
+			offense_mod_text = " (base: %.0f)" % base_damage
+		var defense_mod_text = ""
+		if abs(damage_after_defense - final_damage) > 0.1:
+			defense_mod_text = " → %.0f after defense" % damage_after_defense
+		print("[DamageEffect] %s deals %d %s damage to %s%s%s%s" % [
 			caster.unit_name,
 			damage_event.final_damage,
 			damage_type,
 			target.unit_name,
 			crit_text,
-			mod_text
+			offense_mod_text,
+			defense_mod_text
 		])
 
 

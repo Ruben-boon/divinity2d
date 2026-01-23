@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_1oq4n"]
-[ext_resource type="Script" uid="uid://dcjo3gycw87j2" path="res://Abilities/TargetingPatterns/DirectionalProjectilePattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_6lggw"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_xrrr7"]
@@ -15,13 +15,14 @@ amount = 2
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
-require_unit = false
+require_unit = true
 only_enemies = true
+check_line_of_sight = true
 
 [resource]
 script = ExtResource("1")
 ability_name = "Quick Shot"
-description = "Fire a quick arrow in any direction (8 directions) for 2 damage. Hits the first enemy in the line."
+description = "Fire a quick arrow at a single enemy within range for 2 damage. Cannot target enemies behind other units."
 icon = ExtResource("4_vtd3s")
 range = 6
 targeting_pattern = SubResource("targeting_pattern")

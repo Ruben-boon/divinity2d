@@ -11,6 +11,7 @@ enum OverlayMode {
 	ABILITY_TARGET,    # Yellow - shows valid ability targets
 	AOE_PREVIEW,       # Orange - shows AoE effect area
 	FRIENDLY_TARGET,   # Green - shows friendly target cells (healing, buffs)
+	ABILITY_RANGE,     # White - shows all cells within ability range
 }
 
 ## References
@@ -64,7 +65,111 @@ func show_ability_targets(target_cells: Array[Vector2]) -> void:
 	unit_overlay.draw_with_costs(displayed_cells, costs_dict, OverlayMode.ABILITY_TARGET)
 
 
+## Shows ability range overlay (white) - all cells within ability range.
+func show_ability_range(caster_cell: Vector2, range: int) -> Array[Vector2]:
+	clear()
+	current_mode = OverlayMode.ABILITY_RANGE
+
+	# Calculate all cells within range (Manhattan distance)
+	var range_cells: Array[Vector2] = []
+
+	if not grid:
+		return range_cells
+
+	# Check all cells within the bounding box of the range
+	for x in range(-range, range + 1):
+		for y in range(-range, range + 1):
+			var cell = caster_cell + Vector2(x, y)
+
+			# Check if cell is within grid bounds
+			if not grid.is_within_bounds(cell):
+				continue
+
+			# Check if cell is within Manhattan distance range
+			var distance = abs(x) + abs(y)
+			if distance <= range and distance > 0:  # Exclude caster's own cell
+				range_cells.append(cell)
+
+	# Draw the range overlay
+	displayed_cells.clear()
+	displayed_cells.append_array(range_cells)
+
+	var costs_dict = {}
+	for cell in range_cells:
+		costs_dict[cell] = 0  # No cost shown for range indicators
+
+	unit_overlay.draw_with_costs(displayed_cells, costs_dict, OverlayMode.ABILITY_RANGE)
+
+	return range_cells
+
+
+## Shows ability range (white) with target markers on valid targets.
+## @param game_state: GameState for checking unit teams for marker colors
+func show_ability_range_with_targets(caster_cell: Vector2, range: int, target_cells: Array[Vector2], game_state = null) -> void:
+	clear()
+	current_mode = OverlayMode.ABILITY_RANGE
+
+	# Calculate all cells within range (Manhattan distance)
+	var range_cells: Array[Vector2] = []
+
+	if not grid:
+		return
+
+	# Check all cells within the bounding box of the range
+	for x in range(-range, range + 1):
+		for y in range(-range, range + 1):
+			var cell = caster_cell + Vector2(x, y)
+
+			# Check if cell is within grid bounds
+			if not grid.is_within_bounds(cell):
+				continue
+
+			# Check if cell is within Manhattan distance range
+			var distance = abs(x) + abs(y)
+			if distance <= range and distance > 0:  # Exclude caster's own cell
+				range_cells.append(cell)
+
+	# Draw range (white) with target markers
+	unit_overlay.draw_ability_range_with_targets(range_cells, target_cells, game_state)
+
+	# Store displayed cells for reference
+	displayed_cells.clear()
+	displayed_cells.append_array(range_cells)
+
+
+## Shows AoE preview with range circle (white) and target markers.
+## @param game_state: GameState for checking unit teams for marker colors
+func show_aoe_preview_with_range(caster_cell: Vector2, range: int, target_cells: Array[Vector2], aoe_cells: Array[Vector2], game_state = null) -> void:
+	clear()
+	current_mode = OverlayMode.AOE_PREVIEW
+
+	# Calculate all cells within range (Manhattan distance)
+	var range_cells: Array[Vector2] = []
+
+	if grid:
+		for x in range(-range, range + 1):
+			for y in range(-range, range + 1):
+				var cell = caster_cell + Vector2(x, y)
+
+				# Check if cell is within grid bounds
+				if not grid.is_within_bounds(cell):
+					continue
+
+				# Check if cell is within Manhattan distance range
+				var distance = abs(x) + abs(y)
+				if distance <= range and distance > 0:  # Exclude caster's own cell
+					range_cells.append(cell)
+
+	# Draw range (white) with target markers
+	unit_overlay.draw_aoe_with_range_and_targets(range_cells, target_cells, aoe_cells, game_state)
+
+	# Store displayed cells for reference
+	displayed_cells.clear()
+	displayed_cells.append_array(range_cells)
+
+
 ## Shows AoE preview overlay (combined targeting + affected area).
+## Legacy function - prefer show_aoe_preview_with_range for full range visualization.
 func show_aoe_preview(target_cells: Array[Vector2], aoe_cells: Array[Vector2]) -> void:
 	clear()
 	current_mode = OverlayMode.AOE_PREVIEW

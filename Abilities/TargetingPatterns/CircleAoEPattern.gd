@@ -35,9 +35,25 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 	return valid_targets
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
-	# Return all cells in radius around target
-	var affected_cells = get_cells_in_radius(target_cell, aoe_radius, game_state.grid)
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null, ability = null) -> Array[Vector2]:
+	# Query effective AoE radius (relics can modify this!)
+	var effective_radius = aoe_radius
+
+	if caster and ability:
+		var context = {
+			"owner": caster,
+			"ability": ability,
+			"ability_tags": ability.tags if "tags" in ability else []
+		}
+
+		effective_radius = int(ModifierSystem.query_value(
+			ModifierQuery.Type.ABILITY_AOE_SIZE,
+			float(aoe_radius),
+			context
+		))
+
+	# Return all cells in effective radius around target
+	var affected_cells = get_cells_in_radius(target_cell, effective_radius, game_state.grid)
 
 	# Optionally exclude caster
 	if not affects_caster and caster_cell in affected_cells:

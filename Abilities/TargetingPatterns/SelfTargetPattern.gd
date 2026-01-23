@@ -8,6 +8,6 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 	return [caster_cell]
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null, ability = null) -> Array[Vector2]:
 	# Only affects caster
 	return [caster_cell]

@@ -17,6 +17,7 @@ scale = Vector2(0.5157979, 0.60119045)
 texture = ExtResource("2_hpvus")
 
 [node name="Panel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(500, 80)
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -53,6 +54,7 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="APIndicator" type="TextureButton" parent="."]
+custom_minimum_size = Vector2(106, 106)
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -90,6 +92,7 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="EndTurnButton" type="TextureButton" parent="."]
+custom_minimum_size = Vector2(137, 92)
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
@@ -97,7 +100,7 @@ anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = 271.0
 offset_top = -111.0
-offset_right = 408.25806
+offset_right = 408.0
 offset_bottom = -19.0
 grow_horizontal = 2
 grow_vertical = 0

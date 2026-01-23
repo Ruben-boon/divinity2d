@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://dqx1hplpwjfgq"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_736lo"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://bqdpe3dj6xv37" path="res://StatusEffects/RootedEffect.gd" id="5"]
+[ext_resource type="Texture2D" uid="uid://i4c4uwlxsnw5" path="res://Abilities/ActionBarIcons/4 (4).png" id="5_6y0fl"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_whshb"]
+[ext_resource type="SpriteFrames" uid="uid://b8vogflsvrqcq" path="res://Abilities/Spriteframes/web.tres" id="6_web"]
+
+[sub_resource type="Resource" id="rooted_debuff"]
+script = ExtResource("5")
+effect_name = "Rooted"
+description = "Cannot move"
+duration = 1
+is_buff = false
+prevents_movement = true
+
+[sub_resource type="Resource" id="apply_root_effect"]
+script = ExtResource("3")
+status_effect = SubResource("rooted_debuff")
+
+[sub_resource type="Resource" id="single_target_pattern"]
+script = ExtResource("2")
+require_unit = true
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Entangle"
+description = "Summon roots that entangle an enemy, rooting them in place for 1 turn. They cannot move but can still act."
+icon = ExtResource("5_6y0fl")
+tags = Array[String](["nature", "cc", "ranged", "support"])
+action_point_cost = 1
+range = 4
+targeting_pattern = SubResource("single_target_pattern")
+projectile_sprite = ExtResource("6_web")
+projectile_size = Vector2(10, 10)
+effects = Array[ExtResource("4")]([SubResource("apply_root_effect")])
+ai_priority = 60

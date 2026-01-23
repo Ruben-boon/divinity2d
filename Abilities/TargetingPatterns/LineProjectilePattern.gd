@@ -57,7 +57,7 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 	return valid_targets
 
 
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null, ability = null) -> Array[Vector2]:
 	# Show the projectile path from caster to target
 	if show_line_preview:
 		var line_cells = get_line_cells(caster_cell, target_cell)

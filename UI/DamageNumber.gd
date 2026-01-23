@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 
 
 ## Sets the damage value and color.
-func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2) -> void:
+func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2, is_collision: bool = false) -> void:
 	viewport = vp
 	world_position = world_pos
 
@@ -51,6 +51,9 @@ func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_po
 	# Color coding
 	if is_heal:
 		modulate = Color.GREEN
+		add_theme_font_size_override("font_size", 80)
+	elif is_collision:
+		modulate = Color.YELLOW
 		add_theme_font_size_override("font_size", 80)
 	elif is_critical:
 		modulate = Color.ORANGE_RED

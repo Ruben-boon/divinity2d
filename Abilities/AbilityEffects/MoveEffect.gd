@@ -89,15 +89,34 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 
 				is_forced = true
 
-				# Debug: Show if path was blocked
-				if actual_destination != to_cell and OS.is_debug_build():
-					print("[MoveEffect] Path blocked! Intended: ", to_cell, " → Actual: ", actual_destination)
+				# Check if path was blocked and apply collision damage
+				if actual_destination != to_cell:
+					if OS.is_debug_build():
+						print("[MoveEffect] Path blocked! Intended: ", to_cell, " → Actual: ", actual_destination)
+
+					# Calculate the cell where collision occurred (first cell in intended path)
+					var direction = to_cell - target.cell
+					var step_direction = Vector2.ZERO
+					if abs(direction.x) > abs(direction.y):
+						step_direction = Vector2(sign(direction.x), 0)
+					else:
+						step_direction = Vector2(0, sign(direction.y))
+
+					var collision_cell = target.cell + step_direction
+
+					# Check collision at the blocking cell
+					var collision = game_board.collision_system.check_collision(target, collision_cell, game_board._units, true)
+
+					if collision.has_collision:
+						if OS.is_debug_build():
+							print("[MoveEffect] Collision detected at ", collision_cell, " - applying damage!")
+						game_board.collision_system.resolve_collision(target, collision)
 
 			MoveType.TELEPORT_CASTER_TO_TARGET, MoveType.TELEPORT_SELF_TO_CELL:
 				movement_type = "teleport"
 				is_forced = false
 
-		# Use new collision-safe movement
+		# Use new collision-safe movement (for actual movement to final position)
 		var success = await game_board.move_unit_to_cell(target, actual_destination, movement_type, is_forced, false)
 
 		if success:

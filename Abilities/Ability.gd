@@ -60,7 +60,8 @@ func can_use(actor: Unit, game_state: GameState) -> bool:
 
 	# Check if actor has enough action points (only for PlayerUnit)
 	if actor.has_method("can_afford"):
-		if not actor.can_afford(action_point_cost):
+		var effective_cost = _get_effective_cost(actor)
+		if not actor.can_afford(effective_cost):
 			return false
 	# EnemyUnit doesn't use action points
 
@@ -86,11 +87,16 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 
 
 ## Returns all cells that will be affected when targeting the specified cell.
-func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState) -> Array[Vector2]:
+## @param target_cell: The cell being targeted
+## @param caster_cell: The cell where the caster is located
+## @param game_state: Current game state snapshot
+## @param caster: Optional - the unit casting the ability (for modifier queries like AoE size)
+## @return: Array of Vector2 cells that will be affected
+func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: GameState, caster: Unit = null) -> Array[Vector2]:
 	if not targeting_pattern:
 		return [target_cell]
 
-	return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state)
+	return targeting_pattern.get_affected_cells(target_cell, caster_cell, game_state, caster, self)
 
 
 ## Executes the ability from actor targeting the specified cell.
@@ -141,12 +147,14 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 
 	# Pay action point cost (only for PlayerUnit)
 	if actor.has_method("spend_action_points"):
-		actor.spend_action_points(action_point_cost)
+		var effective_cost = _get_effective_cost(actor)
+		actor.spend_action_points(effective_cost)
 	# EnemyUnit doesn't use action points
 
 	# Set cooldown (only for PlayerUnit - EnemyUnit cooldowns handled by GameBoard)
 	if actor.has_method("spend_action_points"):  # PlayerUnit
-		current_cooldown = cooldown_turns
+		var effective_cooldown = _get_effective_cooldown(actor)
+		current_cooldown = effective_cooldown
 	# EnemyUnit cooldowns are set in GameBoard._execute_ai_turn()
 
 	# Play attack animation (face target and animate)
@@ -162,19 +170,24 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 			actor.play_idle()
 		# If no defend animation, fall through to flash animation below
 	elif not is_self_buff:
-		# For movement-based abilities, we've already moved, so attack from current position
-		await actor.play_attack(actor.cell if needs_movement else target_cell)
+		# Only play unit's attack animation if ability doesn't have its own projectile
+		# (to avoid double projectiles)
+		if not projectile_sprite:
+			await actor.play_attack(actor.cell if needs_movement else target_cell)
 
 	# Get all affected cells
 	# For movement-based abilities: actor has moved to target_cell, so use actor.cell for both
 	# For normal abilities: target_cell is the target, actor.cell is where we're attacking from
 	var attack_target = actor.cell if needs_movement else target_cell
-	var affected_cells = get_affected_cells(attack_target, actor.cell, game_state)
+	var affected_cells = get_affected_cells(attack_target, actor.cell, game_state, actor)
 
 	# Spawn visual effects if sprites are set
 	if not is_self_buff:
 		# Projectile sprite: travels from caster to target (e.g., arrow, fireball)
 		if projectile_sprite:
+			# Play unit's attack animation WITHOUT projectile (just the wind-up/throw)
+			# Note: We need a way to play attack anim without spawning projectile
+			# For now, spawn the ability's projectile directly
 			await _spawn_projectile(actor, attack_target, game_board)
 
 		# Impact sprite: plays at target location(s) after projectile arrives
@@ -228,15 +241,22 @@ func _has_damage_effect() -> bool:
 
 ## Returns preview information for UI/tooltips.
 func get_preview(actor: Unit, target_cell: Vector2, game_state: GameState) -> Dictionary:
+	var effective_cost = _get_effective_cost(actor)
+	var effective_cooldown = _get_effective_cooldown(actor)
+	var effective_range = _get_effective_range(actor)
+
 	var preview = {
 		"ability_name": ability_name,
 		"description": description,
-		"action_point_cost": action_point_cost,
-		"cooldown": cooldown_turns,
+		"action_point_cost": effective_cost,
+		"base_cost": action_point_cost,  # Show base for comparison
+		"cooldown": effective_cooldown,
+		"base_cooldown": cooldown_turns,  # Show base for comparison
 		"current_cooldown": current_cooldown,
-		"range": range,
+		"range": effective_range,
+		"base_range": range,  # Show base for comparison
 		"can_use": can_use(actor, game_state),
-		"affected_cells": get_affected_cells(target_cell, actor.cell, game_state),
+		"affected_cells": get_affected_cells(target_cell, actor.cell, game_state, actor),
 		"effects": []
 	}
 
@@ -258,7 +278,8 @@ func get_ai_priority(actor: Unit, game_state: GameState) -> int:
 	var priority = ai_priority
 
 	# Reduce priority if on cooldown or can't afford
-	if current_cooldown > 0 or actor.current_action_points < action_point_cost:
+	var effective_cost = _get_effective_cost(actor)
+	if current_cooldown > 0 or actor.current_action_points < effective_cost:
 		return 0
 
 	# Check conditions
@@ -284,6 +305,40 @@ func _get_effective_range(actor: Unit) -> int:
 	)
 
 	return int(effective_range)
+
+
+## Returns effective action point cost after applying modifiers from relics.
+func _get_effective_cost(actor: Unit) -> int:
+	var context = {
+		"owner": actor,
+		"ability": self,
+		"ability_tags": tags
+	}
+
+	var effective_cost = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_COST,
+		float(action_point_cost),
+		context
+	)
+
+	return max(0, int(effective_cost))  # Clamp to 0 minimum
+
+
+## Returns effective cooldown duration after applying modifiers from relics.
+func _get_effective_cooldown(actor: Unit) -> int:
+	var context = {
+		"owner": actor,
+		"ability": self,
+		"ability_tags": tags
+	}
+
+	var effective_cd = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_COOLDOWN,
+		float(cooldown_turns),
+		context
+	)
+
+	return max(0, int(effective_cd))  # Clamp to 0 minimum
 
 
 ## Spawns a projectile visual from actor to target.

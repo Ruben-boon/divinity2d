@@ -8,6 +8,14 @@ const COLOR_MOVEMENT = Color(0.3, 0.5, 1.0, 0.4)      # Blue - movement range
 const COLOR_ABILITY = Color(1.0, 0.9, 0.3, 0.4)       # Yellow - ability targets
 const COLOR_AOE = Color(1.0, 0.5, 0.0, 0.6)           # Orange - AoE preview
 const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
+const COLOR_ABILITY_RANGE = Color(1.0, 1.0, 1.0, 0.3) # White - ability range circle
+
+## Target marker colors
+const TARGET_MARKER_ENEMY = Color(1.0, 0.0, 0.0, 0.85)   # Red for enemy targets
+const TARGET_MARKER_FRIENDLY = Color(0.3, 0.5, 1.0, 0.85) # Blue for friendly targets
+
+## Cursor texture for target markers
+const CURSOR_TEXTURE = preload("res://UI Elements/Cursors/Cursor_04.png")
 
 ## Label pool for AP cost numbers
 var _ap_labels: Array[Label] = []
@@ -30,6 +38,12 @@ var _label_container: Node2D = null
 var _aoe_indicators: Array[ColorRect] = []
 var _active_aoe_indicators: int = 0
 var _aoe_container: Node2D = null
+
+## Target marker sprites (cursor icons for valid targets)
+var _target_markers: Array[Sprite2D] = []
+var _active_target_markers: int = 0
+var _marker_container: Node2D = null
+var _cell_to_marker: Dictionary = {}  # Vector2 -> Sprite2D for quick lookup
 
 
 ## Draws overlay with AP cost numbers and color-coded mode.
@@ -56,6 +70,8 @@ func draw_with_costs(cells: Array, costs: Dictionary, mode: int) -> void:
 			modulate = COLOR_AOE
 		4:  # FRIENDLY_TARGET
 			modulate = COLOR_FRIENDLY
+		5:  # ABILITY_RANGE
+			modulate = COLOR_ABILITY_RANGE
 		_:
 			modulate = COLOR_MOVEMENT
 
@@ -82,8 +98,66 @@ func draw(cells: Array) -> void:
 	_draw_borders(cells)
 
 
+## Draws ability range (white) with target markers on valid targets.
+## Shows cursor markers (red for enemies, blue for friendlies) on targetable units.
+## @param range_cells: All cells within ability range
+## @param target_cells: Valid targetable cells
+## @param game_state: GameState for checking unit teams
+func draw_ability_range_with_targets(range_cells: Array[Vector2], target_cells: Array[Vector2], game_state = null) -> void:
+	clear_overlay()
+
+	# Create marker container if needed
+	if not _marker_container:
+		_marker_container = Node2D.new()
+		_marker_container.name = "TargetMarkers"
+		_marker_container.z_index = 10  # Above everything
+		get_parent().add_child(_marker_container)
+
+	# Set white color for all range tiles
+	modulate = COLOR_ABILITY_RANGE
+
+	# Draw all range cells in white
+	for cell in range_cells:
+		set_cell(cell, 0, Vector2i(0, 0))
+
+	# Draw target markers on valid targets
+	if game_state:
+		_draw_target_markers(target_cells, game_state)
+
+	# Draw borders around the full range area
+	_draw_borders(range_cells)
+
+
+## Draws AoE preview with range circle (white) and target markers.
+## Shows white range, with cursor markers on valid targets.
+func draw_aoe_with_range_and_targets(range_cells: Array[Vector2], target_cells: Array[Vector2], aoe_cells: Array[Vector2], game_state = null) -> void:
+	clear_overlay()
+
+	# Create marker container if needed
+	if not _marker_container:
+		_marker_container = Node2D.new()
+		_marker_container.name = "TargetMarkers"
+		_marker_container.z_index = 10  # Above everything
+		get_parent().add_child(_marker_container)
+
+	# Set white color for all range tiles
+	modulate = COLOR_ABILITY_RANGE
+
+	# Draw all range cells in white
+	for cell in range_cells:
+		set_cell(cell, 0, Vector2i(0, 0))
+
+	# Draw target markers on valid targets
+	if game_state:
+		_draw_target_markers(target_cells, game_state)
+
+	# Draw borders around the full range area
+	_draw_borders(range_cells)
+
+
 ## Draws AoE preview with valid targets (yellow) and AoE explosion area (orange overlay).
 ## Uses ColorRect overlays to show AoE in orange while keeping targets yellow.
+## Legacy function - prefer draw_aoe_with_range_and_targets for full range visualization.
 func draw_aoe_with_targets(target_cells: Array[Vector2], aoe_cells: Array[Vector2]) -> void:
 	clear_overlay()
 
@@ -120,6 +194,7 @@ func clear_overlay() -> void:
 	_hide_all_labels()
 	_hide_all_borders()
 	_hide_all_aoe_indicators()
+	_hide_all_target_markers()
 	_cell_to_label.clear()
 	_costs.clear()
 
@@ -277,3 +352,114 @@ func _hide_all_aoe_indicators() -> void:
 	for indicator in _aoe_indicators:
 		indicator.visible = false
 	_active_aoe_indicators = 0
+
+
+## Draws target markers on valid target cells.
+## Shows red cursors for enemies, blue cursors for friendlies.
+## Markers are always visible to show valid targets at a glance.
+func _draw_target_markers(target_cells: Array[Vector2], game_state) -> void:
+	if not game_state:
+		return
+
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	for cell in target_cells:
+		# Check if there's a unit at this cell
+		var unit = game_state.get_unit_at(cell)
+		if not unit:
+			continue
+
+		# Determine marker color based on unit team
+		var marker_color = TARGET_MARKER_ENEMY if unit.team == Unit.Team.ENEMY else TARGET_MARKER_FRIENDLY
+
+		# Get or create marker sprite
+		var marker = _get_or_create_target_marker()
+		# Center the marker on the cell (cell * size + half size)
+		marker.position = cell * cell_size + cell_size / 2
+		marker.modulate = marker_color
+		marker.visible = true  # Always visible to show valid targets
+
+		# Store mapping for quick lookup
+		_cell_to_marker[cell] = marker
+
+
+## Gets or creates a target marker sprite from the pool.
+func _get_or_create_target_marker() -> Sprite2D:
+	var marker: Sprite2D = null
+
+	# Reuse existing marker or create new one
+	if _active_target_markers < _target_markers.size():
+		marker = _target_markers[_active_target_markers]
+	else:
+		marker = Sprite2D.new()
+		marker.texture = CURSOR_TEXTURE
+		marker.centered = true
+
+		# Use the same scale as the cursor in Cursor.tscn (0.64062494)
+		var base_scale = Vector2(0.64062494, 0.64062494)
+		marker.scale = base_scale
+
+		# Add pulsing animation for ability targeting (scale only)
+		var animation_player = AnimationPlayer.new()
+		animation_player.name = "AnimationPlayer"
+		marker.add_child(animation_player)
+
+		# Create pulsing animation (scale only)
+		var animation = Animation.new()
+		animation.length = 1.0  # 1.0 second cycle
+		animation.loop_mode = Animation.LOOP_LINEAR
+
+		# Animate scale (grow and shrink)
+		var scale_track = animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(scale_track, ".:scale")
+		var small_scale = base_scale * 0.9   # 90% of base size
+		var large_scale = base_scale * 1.1   # 110% of base size
+		animation.track_insert_key(scale_track, 0.0, small_scale)   # Start small
+		animation.track_insert_key(scale_track, 0.5, large_scale)   # Grow to large
+		animation.track_insert_key(scale_track, 1.0, small_scale)   # Shrink back
+
+		# Add animation to library and play
+		var library = AnimationLibrary.new()
+		library.add_animation("pulse", animation)
+		animation_player.add_animation_library("", library)
+		animation_player.play("pulse")
+
+		# Add to container
+		if _marker_container:
+			_marker_container.add_child(marker)
+		else:
+			add_child(marker)
+		_target_markers.append(marker)
+
+	_active_target_markers += 1
+	return marker
+
+
+## Hides all active target markers.
+func _hide_all_target_markers() -> void:
+	for marker in _target_markers:
+		marker.visible = false
+	_active_target_markers = 0
+	_cell_to_marker.clear()
+
+
+## Shows the target marker at a specific cell (call on cursor hover).
+## Returns true if a marker was shown, false otherwise.
+func show_marker_at(cell: Vector2) -> bool:
+	# Hide all markers first
+	for marker in _target_markers:
+		marker.visible = false
+
+	# Show only the marker at the hovered cell
+	if _cell_to_marker.has(cell):
+		_cell_to_marker[cell].visible = true
+		return true
+
+	return false
+
+
+## Hides all target markers (call when cursor leaves targeting area).
+func hide_all_markers() -> void:
+	for marker in _target_markers:
+		marker.visible = false
