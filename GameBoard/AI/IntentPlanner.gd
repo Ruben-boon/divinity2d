@@ -112,7 +112,7 @@ func _evaluate_attack_intents(actor: EnemyUnit, context: AIContext) -> Array[Int
 
 	match actor.attack_type:
 		EnemyUnit.AttackType.MELEE:
-			var target = _find_adjacent_target(actor, context.game_state)
+			var target = _find_adjacent_target(actor, context)
 			if target != Vector2.ZERO:
 				var candidate = IntentCandidate.new()
 				candidate.type = IntentCandidate.Type.MELEE_ATTACK
@@ -126,7 +126,7 @@ func _evaluate_attack_intents(actor: EnemyUnit, context: AIContext) -> Array[Int
 				candidates.append(candidate)
 
 		EnemyUnit.AttackType.RANGED_DIRECT:
-			var target = _find_ranged_target(actor, context.game_state, actor.attack_range)
+			var target = _find_ranged_target(actor, context, actor.attack_range)
 			if target != Vector2.ZERO:
 				var candidate = IntentCandidate.new()
 				candidate.type = IntentCandidate.Type.RANGED_DIRECT
@@ -140,7 +140,7 @@ func _evaluate_attack_intents(actor: EnemyUnit, context: AIContext) -> Array[Int
 				candidates.append(candidate)
 
 		EnemyUnit.AttackType.RANGED_PROJECTILE:
-			var target = _find_projectile_target(actor, context.game_state, actor.attack_range)
+			var target = _find_projectile_target(actor, context, actor.attack_range)
 			if target != Vector2.ZERO:
 				var candidate = IntentCandidate.new()
 				candidate.type = IntentCandidate.Type.RANGED_PROJECTILE
@@ -238,7 +238,7 @@ func _check_lethality(damage: int, target: Vector2, context: AIContext) -> bool:
 	return damage >= unit.current_health
 
 
-func _find_adjacent_target(actor: EnemyUnit, game_state: GameState) -> Vector2:
+func _find_adjacent_target(actor: EnemyUnit, context: AIContext) -> Vector2:
 	var adjacent_cells = [
 		actor.cell + Vector2.LEFT,
 		actor.cell + Vector2.RIGHT,
@@ -247,22 +247,24 @@ func _find_adjacent_target(actor: EnemyUnit, game_state: GameState) -> Vector2:
 	]
 
 	for cell in adjacent_cells:
-		if not game_state.grid.is_within_bounds(cell):
+		if not context.game_state.grid.is_within_bounds(cell):
 			continue
 
-		var unit = game_state.get_unit_at(cell)
-		if unit and unit.team == Unit.Team.PLAYER:
+		var unit = context.game_state.get_unit_at(cell)
+		# Check if unit is a visible enemy (respects stealth and other visibility effects)
+		if unit and unit.team == Unit.Team.PLAYER and unit in context.visible_enemies:
 			return cell
 
 	return Vector2.ZERO
 
 
-func _find_ranged_target(actor: EnemyUnit, game_state: GameState, attack_range: int) -> Vector2:
-	var nearest = game_state.find_nearest_unit(actor.cell, game_state.player_units)
+func _find_ranged_target(actor: EnemyUnit, context: AIContext, attack_range: int) -> Vector2:
+	# Use visible_enemies to respect stealth and other visibility effects
+	var nearest = context.game_state.find_nearest_unit(actor.cell, context.visible_enemies)
 	if not nearest:
 		return Vector2.ZERO
 
-	var distance = game_state.get_distance(actor.cell, nearest.cell)
+	var distance = context.game_state.get_distance(actor.cell, nearest.cell)
 	var effective_range = attack_range
 
 	# Diagonal penalty
@@ -277,12 +279,13 @@ func _find_ranged_target(actor: EnemyUnit, game_state: GameState, attack_range: 
 	return Vector2.ZERO
 
 
-func _find_projectile_target(actor: EnemyUnit, game_state: GameState, attack_range: int) -> Vector2:
-	var nearest = game_state.find_nearest_unit(actor.cell, game_state.player_units)
+func _find_projectile_target(actor: EnemyUnit, context: AIContext, attack_range: int) -> Vector2:
+	# Use visible_enemies to respect stealth and other visibility effects
+	var nearest = context.game_state.find_nearest_unit(actor.cell, context.visible_enemies)
 	if not nearest:
 		return Vector2.ZERO
 
-	var distance = game_state.get_diagonal_distance(actor.cell, nearest.cell)
+	var distance = context.game_state.get_diagonal_distance(actor.cell, nearest.cell)
 	if distance <= attack_range:
 		return nearest.cell
 

@@ -206,6 +206,12 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 	if moving_unit.team != Unit.Team.PLAYER:
 		return
 
+	# Stealthed units do not trigger opportunity attacks (they're hidden!)
+	if moving_unit.is_stealthed():
+		if OS.is_debug_build():
+			print("[OpportunityAttack] ", moving_unit.unit_name, " is stealthed - no opportunity attacks triggered")
+		return
+
 	# Find all melee intents targeting the cell the player is leaving
 	var triggered_intents: Array[Intent] = []
 

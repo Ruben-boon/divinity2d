@@ -33,6 +33,8 @@ var current_health: int = 10
 @export var attack: int = 1
 ## Critical hit chance (0-100 percentage).
 @export_range(0, 100) var crit_chance: int = 10
+## Temporary defense points that absorb damage before HP.
+var current_defense: int = 0
 
 @export_group("Movement")
 ## Distance to which the unit can walk in cells.
@@ -289,10 +291,20 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false, 
 	# Ensure damage is at least 0
 	final_damage = max(0, final_damage)
 
+	# Consume defense before HP
+	var blocked_damage = 0
+	if current_defense > 0:
+		blocked_damage = min(current_defense, final_damage)
+		current_defense -= blocked_damage
+		final_damage -= blocked_damage
+
+		if OS.is_debug_build():
+			print("[Unit] ", unit_name, "'s defense absorbed ", blocked_damage, " damage (defense: ", current_defense + blocked_damage, " → ", current_defense, ", remaining damage: ", final_damage, ")")
+
 	current_health = max(0, current_health - final_damage)
 
-	# Spawn damage number
-	_spawn_damage_number(final_damage, is_critical, false, is_collision)
+	# Spawn damage number with blocked amount
+	_spawn_damage_number(final_damage, is_critical, false, is_collision, blocked_damage)
 
 	# Shake and flash white effect
 	_shake_sprite()
@@ -356,6 +368,15 @@ func remove_status_effect(effect_name: String) -> bool:
 	for i in range(status_effects.size()):
 		if status_effects[i].effect_name == effect_name:
 			status_effects.remove_at(i)
+
+			# Special handling for Stealth removal - restore opacity
+			if effect_name == "Stealth":
+				if has_node("PathFollow2D/Sprite"):
+					var sprite = get_node("PathFollow2D/Sprite")
+					sprite.modulate.a = 1.0
+					if OS.is_debug_build():
+						print("[Unit] Restored ", unit_name, " opacity (stealth removed)")
+
 			return true
 	return false
 
@@ -376,6 +397,11 @@ func can_act() -> bool:
 	return true
 
 
+## Returns whether unit is stealthed (hidden from enemy AI targeting).
+func is_stealthed() -> bool:
+	return has_status_effect("Stealth")
+
+
 ## Processes status effects at turn start.
 func process_status_effects_start_turn() -> void:
 	print("[Unit] %s processing %d status effects at turn start" % [unit_name, status_effects.size()])
@@ -392,22 +418,35 @@ func process_status_effects_end_turn() -> void:
 		effect.on_turn_end(self)
 
 	# Remove expired effects
-	var expired_count = status_effects.filter(func(e): return e.is_expired()).size()
+	var expired_effects = status_effects.filter(func(e): return e.is_expired())
+
+	# Check if Stealth is expiring (for opacity restoration)
+	var stealth_expired = false
+	for effect in expired_effects:
+		if effect.effect_name == "Stealth":
+			stealth_expired = true
+			break
+
+	# Filter out expired effects
 	status_effects = status_effects.filter(func(e): return not e.is_expired())
 
-	if expired_count > 0:
-		print("[Unit] %s removed %d expired status effects" % [unit_name, expired_count])
+	# Restore opacity if stealth expired
+	if stealth_expired:
+		if has_node("PathFollow2D/Sprite"):
+			var sprite = get_node("PathFollow2D/Sprite")
+			sprite.modulate.a = 1.0
+			if OS.is_debug_build():
+				print("[Unit] Restored ", unit_name, " opacity (stealth expired)")
+
+	if expired_effects.size() > 0:
+		print("[Unit] %s removed %d expired status effects" % [unit_name, expired_effects.size()])
 	print("[Unit] %s has %d active status effects remaining" % [unit_name, status_effects.size()])
 
 
 ## Spawns a floating damage number at the unit's center.
-func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_collision: bool = false) -> void:
-	# Get world position
-	var world_pos: Vector2
-	if _sprite:
-		world_pos = _sprite.global_position
-	else:
-		world_pos = global_position
+func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_collision: bool = false, blocked_damage: int = 0) -> void:
+	# Get world position centered on the tile
+	var world_pos: Vector2 = grid.calculate_map_position(cell)
 
 	# Add random offset
 	world_pos.x += randf_range(-20, 20)
@@ -427,7 +466,7 @@ func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_coll
 	canvas_layer.add_child(damage_number)
 
 	# Setup with world position - the label will track it
-	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos, is_collision)
+	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos, is_collision, blocked_damage)
 
 	print("[DamageNumber] Spawned at world pos: ", world_pos)
 

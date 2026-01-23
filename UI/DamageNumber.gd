@@ -1,6 +1,6 @@
 ## Floating damage number that tracks a world position and converts to screen space.
 class_name DamageNumber
-extends Label
+extends RichTextLabel
 
 var world_position: Vector2 = Vector2.ZERO
 var camera: Camera2D = null
@@ -15,9 +15,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	# Update screen position from world position
+	# Center the label on the position (position is top-left corner)
 	if viewport:
 		var screen_pos = viewport.get_canvas_transform() * world_position
-		# Center the label on the position (label position is top-left corner)
 		position = screen_pos - (size / 2.0)
 	else:
 		position = world_position - (size / 2.0)
@@ -36,32 +36,39 @@ func _process(_delta: float) -> void:
 
 
 ## Sets the damage value and color.
-func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2, is_collision: bool = false) -> void:
+func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2, is_collision: bool = false, blocked_damage: int = 0) -> void:
 	viewport = vp
 	world_position = world_pos
 
-	text = str(damage)
+	# Enable BBCode for multi-color text
+	bbcode_enabled = true
+	fit_content = false  # Use fixed width for consistent centering
+	scroll_active = false
+	autowrap_mode = TextServer.AUTOWRAP_OFF
 
-	# Size the label (bigger)
-	size = Vector2(150, 80)
+	# Fixed width for centering, height auto
+	size = Vector2(400, 80)
 
-	# Center pivot
-	pivot_offset = size / 2.0
+	# Base font size (same for all types)
+	add_theme_font_size_override("normal_font_size", 32)
+	add_theme_font_size_override("bold_font_size", 32)
 
-	# Color coding
+	# Build formatted text with BBCode and center it
+	var damage_color = "white"
+	var damage_text = str(damage)
+
 	if is_heal:
-		modulate = Color.GREEN
-		add_theme_font_size_override("font_size", 80)
+		damage_color = "green"
 	elif is_collision:
-		modulate = Color.YELLOW
-		add_theme_font_size_override("font_size", 80)
+		damage_color = "yellow"
 	elif is_critical:
-		modulate = Color.ORANGE_RED
-		text += "!"
-		add_theme_font_size_override("font_size", 120)  # Extra big for crits
-	else:
-		modulate = Color.WHITE
-		add_theme_font_size_override("font_size", 80)  # Bigger base size
+		damage_color = "orange"
+		damage_text += "!"
 
-	# Start at smaller scale
-	scale = Vector2(0.5, 0.5)
+	# Format text with blocked damage if applicable
+	# Use [center] tag to center the text within the fixed-width label
+	if blocked_damage > 0:
+		# Damage in white/orange, blocked part in blue
+		text = "[center][color=" + damage_color + "]" + damage_text + "[/color] [color=blue](" + str(blocked_damage) + " blocked)[/color][/center]"
+	else:
+		text = "[center][color=" + damage_color + "]" + damage_text + "[/color][/center]"

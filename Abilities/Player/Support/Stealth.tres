@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://b5qikf0pstmcp"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_yf80y"]
+[ext_resource type="Script" uid="uid://vine3swsk7u4" path="res://Abilities/TargetingPatterns/SelfTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://dt4jvqg0dpvyj" path="res://StatusEffects/StealthEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://cglg40ix1sf2b" path="res://Abilities/ActionBarIcons/8 (26).png" id="5_icon"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6_ojwo3"]
+
+[sub_resource type="Resource" id="stealth_effect"]
+script = ExtResource("3")
+effect_name = "Stealth"
+description = "Hidden from enemy targeting"
+
+[sub_resource type="Resource" id="apply_stealth_effect"]
+script = ExtResource("4")
+status_effect = SubResource("stealth_effect")
+
+[sub_resource type="Resource" id="self_pattern"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+ability_name = "Stealth"
+description = "Become hidden from enemy targeting for 3 turns. Enemies won't attack or pursue you."
+icon = ExtResource("5_icon")
+tags = Array[String](["utility", "buff", "stealth"])
+action_point_cost = 1
+cooldown_turns = 3
+range = 0
+targeting_pattern = SubResource("self_pattern")
+effects = Array[ExtResource("2_effect")]([SubResource("apply_stealth_effect")])
+ai_priority = 20

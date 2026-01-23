@@ -23,6 +23,10 @@ func evaluate_all(actor: EnemyUnit, context: AIContext) -> Array[ScoredAction]:
 
 		# Get valid targets
 		var targets = ability.get_valid_targets(actor, context.game_state)
+
+		# Filter out targets that contain stealthed units (respect visibility)
+		targets = _filter_targets_by_visibility(targets, ability, context)
+
 		if targets.is_empty():
 			continue
 
@@ -150,3 +154,27 @@ func _calculate_target_priority_bonus(cells: Array, context: AIContext) -> float
 		bonus += target_score * 0.5  # Scale down so it doesn't dominate ability priority
 
 	return bonus
+
+
+## Filters target cells to only include those that would hit visible enemies.
+## Prevents targeting stealthed/invisible units with abilities.
+func _filter_targets_by_visibility(target_cells: Array, ability: Ability, context: AIContext) -> Array:
+	var filtered: Array = []
+
+	for target_cell in target_cells:
+		# Get affected cells for this target
+		var affected = ability.get_affected_cells(target_cell, context.actor.cell, context.game_state)
+
+		# Check if any affected cell contains a visible enemy
+		var has_visible_target = false
+		for cell in affected:
+			var unit = context.game_state.get_unit_at(cell)
+			if unit and unit.team == Unit.Team.PLAYER and unit in context.visible_enemies:
+				has_visible_target = true
+				break
+
+		# Only include this target if it would hit at least one visible enemy
+		if has_visible_target:
+			filtered.append(target_cell)
+
+	return filtered

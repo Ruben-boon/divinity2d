@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=8 format=3 uid="uid://dwwvfbtltcik2"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://b2jgmd1jh83ga" path="res://Abilities/ActionBarIcons/8 (13).png" id="5"]
+[ext_resource type="SpriteFrames" uid="uid://civmoit3ysrse" path="res://Abilities/Spriteframes/impact_slash.tres" id="6"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 2
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+require_unit = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Bash"
+description = "Strike an enemy for 2 damage in melee range"
+icon = ExtResource("5")
+tags = Array[String](["melee", "physical"])
+cooldown_turns = 2
+targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("6")
+impact_size = Vector2(320, 320)
+effects = Array[ExtResource("4")]([SubResource("damage_effect")])
+ai_priority = 50

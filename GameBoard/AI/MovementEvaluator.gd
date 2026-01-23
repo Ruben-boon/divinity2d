@@ -36,7 +36,8 @@ func _select_interesting_positions(actor: EnemyUnit, walkable: Array, context: A
 	var interesting: Array[Vector2] = [actor.cell]  # Always consider staying
 
 	# Use smart targeting instead of simple distance
-	var best_target = target_evaluator.find_best_target(actor, context.game_state.player_units, context)
+	# Use context.visible_enemies to respect stealth and other visibility effects
+	var best_target = target_evaluator.find_best_target(actor, context.visible_enemies, context)
 	if best_target:
 		# Add closest position to best target
 		var closest = _find_closest_to(best_target.cell, walkable, context.game_state)
@@ -93,7 +94,8 @@ func _unique(cells: Array[Vector2]) -> Array[Vector2]:
 
 func _gather_movement_metadata(actor: EnemyUnit, cell: Vector2, context: AIContext) -> Dictionary:
 	# Use smart targeting for metadata too
-	var best_target = target_evaluator.find_best_target(actor, context.game_state.player_units, context)
+	# Use context.visible_enemies to respect stealth and other visibility effects
+	var best_target = target_evaluator.find_best_target(actor, context.visible_enemies, context)
 	var distance_to_enemy = context.game_state.get_distance(cell, best_target.cell) if best_target else 999
 
 	var can_attack_from_here = false

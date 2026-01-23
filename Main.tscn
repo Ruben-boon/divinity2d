@@ -11,7 +11,7 @@
 [ext_resource type="TileSet" uid="uid://dqg14aj86so4a" path="res://GameBoard/unit_path_tileset.tres" id="8_sc1dx"]
 [ext_resource type="Script" uid="uid://r5tuo3vp64ld" path="res://GameBoard/GameBoard.gd" id="9_gameboard"]
 [ext_resource type="Script" uid="uid://bn75b3rfdo3lr" path="res://GameBoard/UnitPath.gd" id="9_kjvhd"]
-[ext_resource type="Script" path="res://GameBoard/PushPullPreview.gd" id="9_pushpull"]
+[ext_resource type="Script" uid="uid://cyjt5hq6ph05g" path="res://GameBoard/PushPullPreview.gd" id="9_pushpull"]
 [ext_resource type="TileSet" uid="uid://c7vkm3p8n5wxy" path="res://GameBoard/push_pull_tileset.tres" id="9_pushpull_tileset"]
 [ext_resource type="PackedScene" uid="uid://d4mhjq651egt" path="res://Units/Unit.tscn" id="10_unit"]
 [ext_resource type="Script" uid="uid://blikb2qkpx8nq" path="res://Units/PlayerUnit.gd" id="11_playerunit"]
@@ -19,15 +19,14 @@
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="12_sqvbp"]
 [ext_resource type="SpriteFrames" uid="uid://cfp8oiaepx3xh" path="res://Units/spriteframes/warrior_spriteframes.tres" id="16_2gh4u"]
 [ext_resource type="Resource" uid="uid://b20syro4tgvol" path="res://Abilities/Player/Movement/PushBack.tres" id="16_gb15f"]
-[ext_resource type="Resource" uid="uid://f0uhovsmue0e" path="res://Abilities/Player/Melee/GroundSlam.tres" id="16_vi5kq"]
+[ext_resource type="Resource" uid="uid://dwwvfbtltcik2" path="res://Abilities/Player/Melee/Bash.tres" id="16_bash"]
 [ext_resource type="Resource" uid="uid://m44tgvnwv4pw" path="res://Abilities/Player/Melee/ShieldBash.tres" id="17_5mkgo"]
+[ext_resource type="Resource" path="res://Abilities/Player/Support/Defend.tres" id="17_c2s76"]
 [ext_resource type="Resource" uid="uid://nnkcek86foae" path="res://Abilities/Player/Ranged/PiercingArrow.tres" id="18_3ccbu"]
 [ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
 [ext_resource type="Resource" uid="uid://cvp62ebdc2inl" path="res://Abilities/Player/Movement/GrapplingHook.tres" id="20_5mkgo"]
 [ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
 [ext_resource type="Texture2D" uid="uid://d4e8dne5bma42" path="res://UI Elements/Background/sword_red_bg.png" id="21_gb15f"]
-[ext_resource type="Resource" uid="uid://d1ppbsqav3apb" path="res://Abilities/Player/Support/DefensiveStance.tres" id="21_gngx1"]
-[ext_resource type="Resource" uid="uid://c5y8nq2hdkp7f" path="res://Abilities/Player/Movement/Disengage.tres" id="24_c2s76"]
 [ext_resource type="Resource" uid="uid://dpyre75dsbcuy" path="res://Abilities/Player/Support/HealingTouch.tres" id="24_x3yn0"]
 [ext_resource type="Resource" uid="uid://dh2a7e7ul752c" path="res://Abilities/Player/Support/NaturesWrath.tres" id="25_1w2xm"]
 [ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
@@ -38,7 +37,9 @@
 [ext_resource type="Resource" uid="uid://cghjqkn7ipym6" path="res://Abilities/Player/Ranged/QuickShot.tres" id="28_gngx1"]
 [ext_resource type="Texture2D" uid="uid://brmqv2ji4fufa" path="res://Units/Enemy Avatars/Enemy Avatars_14.png" id="29_o7g6l"]
 [ext_resource type="Resource" uid="uid://dqx1hplpwjfgq" path="res://Abilities/Player/Support/Entangle.tres" id="30_c2s76"]
+[ext_resource type="Resource" uid="uid://c8d9e1f2g3h4i5" path="res://Abilities/Player/Support/Protect.tres" id="30_protect"]
 [ext_resource type="Texture2D" uid="uid://dxy2pd0sk247v" path="res://UI Elements/Background/sword_yellow_bg.png" id="30_sph85"]
+[ext_resource type="Resource" path="res://Abilities/Player/Support/Stealth.tres" id="30_stealth"]
 [ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="31_vi5kq"]
 [ext_resource type="Texture2D" uid="uid://dv3g7o28opg84" path="res://Units/Enemy Avatars/Enemy Avatars_10.png" id="35_ny7u2"]
 [ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="36_x3yn0"]
@@ -90,7 +91,7 @@ grid = ExtResource("4")
 position = Vector2(662, 2503)
 script = ExtResource("11_playerunit")
 max_action_points = 4
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_gb15f"), ExtResource("16_vi5kq"), ExtResource("17_5mkgo"), ExtResource("21_gngx1")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_gb15f"), ExtResource("16_bash"), ExtResource("17_5mkgo"), ExtResource("17_c2s76")])
 max_ability_slots = 8
 unit_name = "Knight"
 speed = 2
@@ -105,7 +106,7 @@ sprite_frames = ExtResource("16_2gh4u")
 position = Vector2(584, 2590)
 script = ExtResource("11_playerunit")
 max_action_points = 5
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("28_gngx1"), ExtResource("18_3ccbu"), ExtResource("20_5mkgo"), ExtResource("24_c2s76")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("28_gngx1"), ExtResource("18_3ccbu"), ExtResource("20_5mkgo"), ExtResource("30_stealth")])
 max_ability_slots = 8
 unit_name = "Rogue"
 speed = 6
@@ -121,7 +122,7 @@ sprite_frames = ExtResource("27_y1tbi")
 position = Vector2(729, 2578)
 script = ExtResource("11_playerunit")
 max_action_points = 4
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("24_x3yn0"), ExtResource("25_1w2xm"), ExtResource("26_gngx1"), ExtResource("30_c2s76")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("24_x3yn0"), ExtResource("25_1w2xm"), ExtResource("26_gngx1"), ExtResource("30_c2s76"), ExtResource("30_protect")])
 max_ability_slots = 4
 unit_name = "Monk"
 speed = 4
@@ -134,25 +135,6 @@ sprite_frames = ExtResource("18_hhcpw")
 
 [node name="E_Melee" parent="GameBoard" instance=ExtResource("10_unit")]
 position = Vector2(607, 2307)
-script = ExtResource("12_enemyunit")
-ai_scorer_type = ""
-attack_range = 1
-attack_type = 0
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("26_vi5kq")])
-max_ability_slots = 2
-action_budget = 2
-team = 1
-unit_name = "Bear"
-speed = 1
-max_health = 15
-attack = 4
-move_range = 3
-portrait = ExtResource("29_o7g6l")
-info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("31_vi5kq")
-
-[node name="E_Melee2" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(449, 2373)
 script = ExtResource("12_enemyunit")
 ai_scorer_type = ""
 attack_range = 1

@@ -32,7 +32,8 @@ func plan_turn(actor: EnemyUnit, game_state: GameState, walkable_cells: Array, c
 		var attackable = combat_system.get_attackable_targets(actor, game_state)
 		context.cache_attackable_targets(attackable)
 
-	context.visible_enemies = game_state.player_units.duplicate()
+	# Filter out stealthed units - they cannot be targeted by AI
+	context.visible_enemies = game_state.player_units.filter(func(unit): return not unit.is_stealthed())
 
 	# Plan all possible actions
 	var all_actions = action_planner.plan_turn(actor, context)
@@ -51,6 +52,9 @@ func decide_intent(actor: EnemyUnit, game_state: GameState, combat_system, game_
 	context.game_state = game_state
 	context.combat_system = combat_system
 	context.game_board = game_board
+
+	# Filter out stealthed units - they cannot be targeted by AI
+	context.visible_enemies = game_state.player_units.filter(func(unit): return not unit.is_stealthed())
 
 	# Plan intents (threat-based selection)
 	var intents = intent_planner.decide_intents(actor, context, 1)

@@ -515,7 +515,7 @@ func _on_turn_started(unit: Unit) -> void:
 	elif unit.team == Unit.Team.ENEMY:
 		# Enemy turn - execute AI after brief delay for clarity
 		await get_tree().create_timer(0.5).timeout
-		_execute_ai_turn(unit as EnemyUnit)
+		await _execute_ai_turn(unit as EnemyUnit)
 
 
 ## Called when a unit's turn ends.
@@ -564,6 +564,10 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 
 	# Get all actions for this turn (each costs 1 action)
 	var actions = ai_controller.plan_turn(enemy, game_state, walkable_cells, combat_system, self, intent_manager)
+
+	# Check if AI has any actions (might be empty if all targets are stealthed/invisible)
+	if actions.is_empty():
+		print("[AI] %s has no valid actions (no visible targets)" % enemy.unit_name)
 
 	# Execute actions in sequence
 	for action in actions:

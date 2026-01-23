@@ -220,6 +220,21 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# Emit event
 	EventBus.ability_used.emit(actor, self, hit_units)
 
+	# Break stealth when using any ability (except Stealth itself)
+	if actor.is_stealthed() and ability_name != "Stealth":
+		if actor.remove_status_effect("Stealth"):
+			if OS.is_debug_build():
+				print("[Ability] ", actor.unit_name, " broke stealth by using ", ability_name)
+			# Emit status effect removed event
+			var dummy_effect = StatusEffect.new()
+			dummy_effect.effect_name = "Stealth"
+			EventBus.status_effect_removed.emit(actor, dummy_effect)
+
+			# Restore full opacity if unit was faded
+			if actor.has_node("PathFollow2D/Sprite"):
+				var sprite = actor.get_node("PathFollow2D/Sprite")
+				sprite.modulate.a = 1.0
+
 	# Debug
 	if OS.is_debug_build():
 		print("[Ability] ", actor.unit_name, " used ", ability_name, " on ", affected_cells.size(), " cells, hit ", hit_units.size(), " units")
