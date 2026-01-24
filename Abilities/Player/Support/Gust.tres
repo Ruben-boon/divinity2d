@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="GustAbility" load_steps=9 format=3 uid="uid://ulpmlr6iubjy"]
+
+[ext_resource type="Script" uid="uid://ipsu62acb04w" path="res://Abilities/GustAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_j5ypj"]
+[ext_resource type="Script" uid="uid://b3kua0fnvphtn" path="res://Abilities/TargetingPatterns/GustPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://b2jgmd1jh83ga" path="res://Abilities/ActionBarIcons/8 (13).png" id="5_icon"]
+[ext_resource type="SpriteFrames" uid="uid://civmoit3ysrse" path="res://Abilities/Spriteframes/impact_slash.tres" id="6"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6_xdfy0"]
+
+[sub_resource type="Resource" id="gust_pattern"]
+script = ExtResource("2")
+
+[resource]
+script = ExtResource("1")
+ability_name = "Gust"
+description = "Create a powerful gust of wind at target location. Units on the 4 adjacent tiles are pushed away 1 cell."
+icon = ExtResource("5_icon")
+tags = Array[String](["wind", "aoe", "control", "utility"])
+cooldown_turns = 4
+range = 3
+targeting_pattern = SubResource("gust_pattern")
+impact_sprite = ExtResource("6")
+impact_size = Vector2(320, 320)
+ai_priority = 45

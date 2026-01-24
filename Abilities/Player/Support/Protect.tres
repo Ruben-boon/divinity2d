@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://vnrox5we8dta"]
+[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://di3ekt6k3vxbk"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]

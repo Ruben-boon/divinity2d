@@ -60,7 +60,8 @@
       "Bash(for file in Abilities/TargetingPatterns/AdjacentToEnemyPattern.gd Abilities/TargetingPatterns/ArcPattern.gd Abilities/TargetingPatterns/DirectionalProjectilePattern.gd Abilities/TargetingPatterns/LineProjectilePattern.gd Abilities/TargetingPatterns/SelfTargetPattern.gd Abilities/TargetingPatterns/TeleportPattern.gd)",
       "Bash(do)",
       "mcp__ide__getDiagnostics",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(UI/StatusEffectDisplay.gd.uid)"
     ],
     "deny": [],
     "ask": []

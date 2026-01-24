@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 
 
 ## Sets the damage value and color.
-func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2, is_collision: bool = false, blocked_damage: int = 0) -> void:
+func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_pos: Vector2, is_collision: bool = false, blocked_damage: int = 0, is_protect: bool = false) -> void:
 	viewport = vp
 	world_position = world_pos
 
@@ -57,7 +57,11 @@ func setup(damage: int, is_critical: bool, is_heal: bool, vp: Viewport, world_po
 	var damage_color = "white"
 	var damage_text = str(damage)
 
-	if is_heal:
+	if is_protect:
+		# Protect values in light blue with + prefix (same family as blocked damage)
+		damage_color = "#5599ff"  # Lighter blue
+		damage_text = "+" + str(damage)
+	elif is_heal:
 		damage_color = "green"
 	elif is_collision:
 		damage_color = "yellow"

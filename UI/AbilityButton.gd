@@ -81,7 +81,11 @@ func setup(p_ability: Ability, p_owner: Unit) -> void:
 		tooltip_ap.text = "AP Cost: %d" % ability.action_point_cost
 
 	if tooltip_range:
-		tooltip_range.text = "Range: %d" % ability.range
+		# Show range as "min-max" if there's a minimum, otherwise just "max"
+		if ability.min_range > 0:
+			tooltip_range.text = "Range: %d-%d" % [ability.min_range, ability.range]
+		else:
+			tooltip_range.text = "Range: %d" % ability.range
 
 	# Initial refresh
 	refresh()

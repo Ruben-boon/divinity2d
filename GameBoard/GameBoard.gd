@@ -45,6 +45,9 @@ var collision_system: CollisionSystem
 @onready var _unit_path: UnitPath = $UnitPath
 @onready var _push_pull_preview: PushPullPreview = $PushPullPreview
 
+## Hover cursor sprite (shows Cursor_04.png on hovered tile)
+var _hover_cursor: Sprite2D = null
+
 ## Current mouse position in grid coordinates
 var _current_mouse_cell: Vector2 = Vector2.ZERO
 
@@ -105,6 +108,15 @@ func _ready() -> void:
 	intent_visualizer.name = "IntentVisualizer"
 	intent_visualizer.z_index = -1  # Render below units
 	add_child(intent_visualizer)
+
+	# Create hover cursor (shows Cursor_04.png on current tile)
+	_hover_cursor = Sprite2D.new()
+	_hover_cursor.texture = preload("res://UI Elements/Cursors/Cursor_04.png")
+	_hover_cursor.centered = true
+	_hover_cursor.scale = Vector2(0.64062494, 0.64062494)  # Match ability marker scale
+	_hover_cursor.z_index = 5  # Above tiles, below units
+	_hover_cursor.modulate = Color(1.0, 1.0, 1.0, 0.6)  # Slightly transparent white
+	add_child(_hover_cursor)
 
 	# Get UI reference (it's a sibling node in Main scene)
 	await get_tree().process_frame  # Wait for scene to be fully loaded
@@ -835,6 +847,10 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 func _on_mouse_moved(new_cell: Vector2) -> void:
 	var current_unit = turn_manager.get_current_unit()
 
+	# Update hover cursor position
+	if _hover_cursor and grid.is_within_bounds(new_cell):
+		_hover_cursor.position = grid.calculate_map_position(new_cell)
+
 	# Handle ability targeting AoE preview
 	if _is_targeting_ability and _selected_ability:
 		_update_ability_aoe_preview(new_cell)
@@ -915,9 +931,10 @@ func _on_ability_selected(ability: Ability) -> void:
 
 	# Get effective range (considering relic modifiers)
 	var effective_range = ability._get_effective_range(current_unit)
+	var effective_min_range = ability._get_effective_min_range(current_unit)
 
-	# Show white range circle with red/blue target markers
-	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, _ability_valid_targets, game_state)
+	# Show white range circle with red/blue target markers (donut shape if min_range > 0)
+	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, _ability_valid_targets, game_state, effective_min_range)
 
 	print("[Ability] Targeting ", ability.ability_name, " - Range: ", effective_range, ", ", _ability_valid_targets.size(), " valid targets")
 
@@ -933,6 +950,12 @@ func _on_ability_hovered(ability: Ability) -> void:
 	if _is_targeting_ability:
 		return
 
+	# Skip preview for GustAbility - too many possible targets (any tile)
+	# Preview will show when hovering specific tiles instead
+	if ability.get("push_type") == "gust":
+		print("[AbilityHover] Skipping preview for GustAbility - too many options")
+		return
+
 	# Build game state
 	var game_state = GameState.new(get_all_units(), grid, turn_manager.round_number)
 
@@ -941,9 +964,10 @@ func _on_ability_hovered(ability: Ability) -> void:
 	# This helps players understand the ability's range/targets at all times
 	var valid_targets = ability.get_valid_targets(current_unit, game_state)
 	var effective_range = ability._get_effective_range(current_unit)
+	var effective_min_range = ability._get_effective_min_range(current_unit)
 
-	# Show white range circle with red/blue target markers
-	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, valid_targets, game_state)
+	# Show white range circle with red/blue target markers (donut shape if min_range > 0)
+	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, valid_targets, game_state, effective_min_range)
 
 	# Show push/pull arrows on all valid targets (if ability has push/pull)
 	var push_pull_info = _get_push_pull_info(ability)
@@ -1065,14 +1089,7 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		_push_pull_preview.clear_preview()
 		return
 
-	# Only show if hovering over a unit
-	var target_unit = game_state.get_unit_at(target_cell)
-	if not target_unit:
-		_push_pull_preview.clear_preview()
-		return
-
 	print("[PushPullPreview] Checking ability: ", _selected_ability.ability_name)
-	print("[PushPullPreview] Hovering unit: ", target_unit.unit_name, " at ", target_cell)
 
 	# Check if ability has push/pull effects
 	var push_pull_info = _get_push_pull_info(_selected_ability)
@@ -1084,7 +1101,7 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		return
 
 	# Calculate push/pull paths
-	var paths = _calculate_push_pull_paths(
+	var results = _calculate_push_pull_paths(
 		_selected_ability,
 		caster_cell,
 		target_cell,
@@ -1092,15 +1109,19 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		game_state
 	)
 
-	print("[PushPullPreview] Calculated ", paths.size(), " paths")
+	print("[PushPullPreview] Calculated ", results.size(), " results")
 
 	# Draw arrows on the paths
 	_push_pull_preview.clear_preview()
-	for path in paths:
-		print("[PushPullPreview] Path: ", path)
+
+	for i in range(results.size()):
+		var result = results[i]
+		var path = result["path"]
+		var direction = result["direction"]
+		var is_pull = result["is_pull"]
+
+		print("[PushPullPreview] Result ", i, ": path=", path, " direction=", direction, " is_pull=", is_pull)
 		if not path.is_empty():
-			var direction = _get_push_pull_direction(caster_cell, target_unit.cell, push_pull_info["type"])
-			var is_pull = push_pull_info["type"] == "pull"
 			print("[PushPullPreview] Drawing arrows with direction: ", direction, ", is_pull: ", is_pull)
 			_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
 
@@ -1108,6 +1129,12 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 ## Detects if an ability has push or pull effects.
 ## Returns Dictionary with "type" ("push" or "pull") and "distance" (int), or empty dict if none.
 func _get_push_pull_info(ability: Ability) -> Dictionary:
+	# Check for GustAbility (special case: pushes from center, not from caster)
+	if ability.get("push_type") == "gust":
+		print("\n[GUST-PREVIEW] Detected GustAbility")
+		print("[GUST-PREVIEW] Push distance: %d" % ability.get("push_distance"))
+		return {"type": "gust", "distance": ability.get("push_distance")}
+
 	# Check for custom abilities with push_distance or pull_distance properties
 	var push_dist = ability.get("push_distance")
 	print("[PushPullInfo] Checking push_distance: ", push_dist)
@@ -1146,7 +1173,7 @@ func _get_push_pull_info(ability: Ability) -> Dictionary:
 
 
 ## Calculates the push/pull paths for affected units.
-## Returns Array of Array[Vector2] paths (one path per affected unit).
+## Returns Array of Dictionaries with "path", "direction", and "is_pull" keys.
 func _calculate_push_pull_paths(
 	ability: Ability,
 	caster_cell: Vector2,
@@ -1154,9 +1181,10 @@ func _calculate_push_pull_paths(
 	push_pull_info: Dictionary,
 	game_state: GameState
 ) -> Array:
-	var paths = []
+	var results = []
 	var distance = push_pull_info["distance"]
 	var is_pull = push_pull_info["type"] == "pull"
+	var is_gust = push_pull_info["type"] == "gust"
 
 	print("[CalcPaths] Distance: ", distance, ", Type: ", push_pull_info["type"])
 	print("[CalcPaths] Caster at: ", caster_cell, ", Target at: ", target_cell)
@@ -1180,7 +1208,14 @@ func _calculate_push_pull_paths(
 
 		# Calculate direction
 		var direction: Vector2
-		if is_pull:
+		if is_gust:
+			# Gust: push away from TARGET cell (center), not from caster
+			print("[GUST-PREVIEW] Calculating gust push direction")
+			print("[GUST-PREVIEW]   Center (target): %s" % [target_cell])
+			print("[GUST-PREVIEW]   Unit pos: %s" % [unit.cell])
+			direction = CollisionSystem.get_push_direction(target_cell, unit.cell)
+			print("[GUST-PREVIEW]   Push direction: %s" % [direction])
+		elif is_pull:
 			# Pull: direction to move target TOWARD caster (same param order as push)
 			direction = CollisionSystem.get_pull_direction(caster_cell, unit.cell)
 		else:
@@ -1212,10 +1247,14 @@ func _calculate_push_pull_paths(
 		print("[CalcPaths] Final path: ", path)
 
 		if not path.is_empty():
-			paths.append(path)
+			results.append({
+				"path": path,
+				"direction": direction,
+				"is_pull": is_pull
+			})
 
-	print("[CalcPaths] Total paths: ", paths.size())
-	return paths
+	print("[CalcPaths] Total results: ", results.size())
+	return results
 
 
 ## Returns the direction vector for push/pull.
@@ -1238,7 +1277,7 @@ func _show_push_pull_for_all_targets(
 
 	# Calculate paths for all targets
 	for target_cell in valid_targets:
-		var paths = _calculate_push_pull_paths(
+		var results = _calculate_push_pull_paths(
 			ability,
 			caster_cell,
 			target_cell,
@@ -1246,14 +1285,14 @@ func _show_push_pull_for_all_targets(
 			game_state
 		)
 
-		# Draw arrows for each path
-		for path in paths:
+		# Draw arrows for each result
+		for result in results:
+			var path = result["path"]
+			var direction = result["direction"]
+			var is_pull = result["is_pull"]
+
 			if not path.is_empty():
-				var target_unit = game_state.get_unit_at(target_cell)
-				if target_unit:
-					var direction = _get_push_pull_direction(caster_cell, target_unit.cell, push_pull_info["type"])
-					var is_pull = push_pull_info["type"] == "pull"
-					_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
+				_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
 
 
 ## Executes the selected ability on the target cell.

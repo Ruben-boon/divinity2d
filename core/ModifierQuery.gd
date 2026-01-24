@@ -13,7 +13,8 @@ enum Type {
 
 	# ===== ABILITIES =====
 	ABILITY_COST,        ## Action point cost
-	ABILITY_RANGE,       ## Targeting range
+	ABILITY_RANGE,       ## Targeting range (maximum)
+	ABILITY_MIN_RANGE,   ## Minimum targeting range
 	ABILITY_AOE_SIZE,    ## Area of effect radius
 	ABILITY_COOLDOWN,    ## Cooldown turns
 
@@ -54,6 +55,7 @@ static func get_query_name(query: Type) -> String:
 		Type.RESISTANCE: return "Resistance"
 		Type.ABILITY_COST: return "Ability Cost"
 		Type.ABILITY_RANGE: return "Ability Range"
+		Type.ABILITY_MIN_RANGE: return "Min Range"
 		Type.ABILITY_AOE_SIZE: return "AoE Size"
 		Type.ABILITY_COOLDOWN: return "Cooldown"
 		Type.MAX_HP: return "Max HP"

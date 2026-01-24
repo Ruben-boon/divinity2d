@@ -8,11 +8,11 @@ extends TargetingPattern
 @export var require_empty: bool = true  ## If true, only allows targeting empty cells
 
 
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	var valid_targets: Array[Vector2] = []
 
-	# Get all cells in range
-	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid)
+	# Get all cells in range (respecting min_range)
+	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid, min_range)
 
 	for cell in cells_in_range:
 		# Skip caster's own cell

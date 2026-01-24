@@ -19,7 +19,8 @@ extends Resource
 var current_cooldown: int = 0
 
 ## ===== RANGE & TARGETING =====
-@export var range: int = 1
+@export var min_range: int = 0  ## Minimum range required (0 = no minimum, 1+ = must be at least this far)
+@export var range: int = 1  ## Maximum range
 @export var requires_line_of_sight: bool = false
 @export var targeting_pattern: TargetingPattern = null
 
@@ -82,8 +83,9 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 
 	# Query effective range (relics can modify this!)
 	var effective_range = _get_effective_range(actor)
+	var effective_min_range = _get_effective_min_range(actor)
 
-	return targeting_pattern.get_valid_targets(actor.cell, actor, game_state, effective_range)
+	return targeting_pattern.get_valid_targets(actor.cell, actor, game_state, effective_range, effective_min_range)
 
 
 ## Returns all cells that will be affected when targeting the specified cell.
@@ -259,6 +261,7 @@ func get_preview(actor: Unit, target_cell: Vector2, game_state: GameState) -> Di
 	var effective_cost = _get_effective_cost(actor)
 	var effective_cooldown = _get_effective_cooldown(actor)
 	var effective_range = _get_effective_range(actor)
+	var effective_min_range = _get_effective_min_range(actor)
 
 	var preview = {
 		"ability_name": ability_name,
@@ -270,6 +273,8 @@ func get_preview(actor: Unit, target_cell: Vector2, game_state: GameState) -> Di
 		"current_cooldown": current_cooldown,
 		"range": effective_range,
 		"base_range": range,  # Show base for comparison
+		"min_range": effective_min_range,
+		"base_min_range": min_range,  # Show base for comparison
 		"can_use": can_use(actor, game_state),
 		"affected_cells": get_affected_cells(target_cell, actor.cell, game_state, actor),
 		"effects": []
@@ -320,6 +325,23 @@ func _get_effective_range(actor: Unit) -> int:
 	)
 
 	return int(effective_range)
+
+
+## Returns effective minimum range after applying modifiers from relics.
+func _get_effective_min_range(actor: Unit) -> int:
+	var context = {
+		"owner": actor,
+		"ability": self,
+		"ability_tags": tags
+	}
+
+	var effective_min_range = ModifierSystem.query_value(
+		ModifierQuery.Type.ABILITY_MIN_RANGE,
+		float(min_range),
+		context
+	)
+
+	return max(0, int(effective_min_range))  # Clamp to 0 minimum
 
 
 ## Returns effective action point cost after applying modifiers from relics.

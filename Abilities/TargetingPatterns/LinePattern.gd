@@ -9,7 +9,7 @@ extends TargetingPattern
 @export var eight_directions: bool = false  ## If true, only allows 8 directions (cardinal + diagonal)
 
 
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	var valid_targets: Array[Vector2] = []
 
 	if eight_directions:
@@ -26,8 +26,8 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 		]
 
 		for direction in directions:
-			# Trace line in this direction up to max range
-			for distance in range(1, max_range + 1):
+			# Trace line in this direction, respecting min and max range
+			for distance in range(min_range if min_range > 0 else 1, max_range + 1):
 				var cell = caster_cell + (direction * distance)
 
 				# Check bounds
@@ -36,8 +36,8 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 
 				valid_targets.append(cell)
 	else:
-		# Get all cells in range (any direction allowed)
-		var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid)
+		# Get all cells in range (any direction allowed, respecting min_range)
+		var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid, min_range)
 
 		# Any cell in range is a valid target (we'll calculate line to it)
 		for cell in cells_in_range:

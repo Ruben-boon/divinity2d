@@ -23,9 +23,9 @@ extends TargetingPattern
 
 ## Returns cells in range where the player can target to trigger the arc.
 ## For arc attacks, we allow targeting in any of the 4 cardinal directions.
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	print("  [ArcPattern] Getting valid targets for caster at %s" % caster_cell)
-	print("  [ArcPattern] Max range: %d, Arc range: %d, Arc width: %d" % [max_range, arc_range, arc_width])
+	print("  [ArcPattern] Range: %d-%d, Arc range: %d, Arc width: %d" % [min_range, max_range, arc_range, arc_width])
 
 	var valid_cells: Array[Vector2] = []
 
@@ -39,6 +39,12 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 
 	for direction in directions:
 		var target_cell = caster_cell + (direction * arc_range)
+
+		# Check if arc_range is within min/max range
+		if arc_range < min_range or arc_range > max_range:
+			print("  [ArcPattern]   Direction %s -> cell %s ❌ arc_range %d outside range %d-%d" % [direction, target_cell, arc_range, min_range, max_range])
+			continue
+
 		if game_state.grid.is_within_bounds(target_cell):
 			valid_cells.append(target_cell)
 			print("  [ArcPattern]   Direction %s -> cell %s ✅" % [direction, target_cell])

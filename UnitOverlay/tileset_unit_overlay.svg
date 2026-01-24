@@ -20,20 +20,19 @@
         <dc:format>image/svg+xml</dc:format>
         <dc:type
            rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title></dc:title>
+        <dc:title>Unit Overlay Tile</dc:title>
       </cc:Work>
     </rdf:RDF>
   </metadata>
-  <g
-     id="layer1"
-     transform="translate(0,-11.249975)">
+  <g id="layer1">
+    <!-- Single tile - color will be changed by modulate in code -->
     <rect
-       style="fill:#ffda2e;stroke-width:4.23299;stroke-linecap:round;paint-order:markers stroke fill;stop-color:#000000;fill-opacity:1"
-       id="rect1461"
+       style="fill:#ffffff;fill-opacity:1;stroke-width:4.23299;stroke-linecap:round;paint-order:markers stroke fill;stop-color:#000000"
+       id="tile_overlay"
        width="21.166666"
        height="21.166666"
        x="0"
-       y="11.249975"
-       ry="5.615596e-07" />
+       y="0"
+       ry="0" />
   </g>
 </svg>

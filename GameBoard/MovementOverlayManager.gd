@@ -66,7 +66,8 @@ func show_ability_targets(target_cells: Array[Vector2]) -> void:
 
 
 ## Shows ability range overlay (white) - all cells within ability range.
-func show_ability_range(caster_cell: Vector2, range: int) -> Array[Vector2]:
+## @param min_range: Minimum range required (creates donut shape if > 0)
+func show_ability_range(caster_cell: Vector2, range: int, min_range: int = 0) -> Array[Vector2]:
 	clear()
 	current_mode = OverlayMode.ABILITY_RANGE
 
@@ -85,9 +86,9 @@ func show_ability_range(caster_cell: Vector2, range: int) -> Array[Vector2]:
 			if not grid.is_within_bounds(cell):
 				continue
 
-			# Check if cell is within Manhattan distance range
+			# Check if cell is within Manhattan distance range (supports min_range for donut shapes)
 			var distance = abs(x) + abs(y)
-			if distance <= range and distance > 0:  # Exclude caster's own cell
+			if distance >= min_range and distance <= range and distance > 0:  # Exclude caster's own cell
 				range_cells.append(cell)
 
 	# Draw the range overlay
@@ -105,7 +106,8 @@ func show_ability_range(caster_cell: Vector2, range: int) -> Array[Vector2]:
 
 ## Shows ability range (white) with target markers on valid targets.
 ## @param game_state: GameState for checking unit teams for marker colors
-func show_ability_range_with_targets(caster_cell: Vector2, range: int, target_cells: Array[Vector2], game_state = null) -> void:
+## @param min_range: Minimum range required (creates donut shape if > 0)
+func show_ability_range_with_targets(caster_cell: Vector2, range: int, target_cells: Array[Vector2], game_state = null, min_range: int = 0) -> void:
 	clear()
 	current_mode = OverlayMode.ABILITY_RANGE
 
@@ -124,9 +126,9 @@ func show_ability_range_with_targets(caster_cell: Vector2, range: int, target_ce
 			if not grid.is_within_bounds(cell):
 				continue
 
-			# Check if cell is within Manhattan distance range
+			# Check if cell is within Manhattan distance range (supports min_range for donut shapes)
 			var distance = abs(x) + abs(y)
-			if distance <= range and distance > 0:  # Exclude caster's own cell
+			if distance >= min_range and distance <= range and distance > 0:  # Exclude caster's own cell
 				range_cells.append(cell)
 
 	# Draw range (white) with target markers

@@ -13,7 +13,12 @@ var _terrain_cache: Dictionary = {}  # Vector2 -> TerrainData
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
+		# Visible in editor for painting
+		visible = true
 		return
+
+	# Hide during gameplay (still functional, just invisible)
+	visible = false
 	_rebuild_terrain_cache()
 
 ## Rebuild the terrain data cache from tileset custom data

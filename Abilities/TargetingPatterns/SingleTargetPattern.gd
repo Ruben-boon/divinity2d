@@ -9,15 +9,15 @@ extends TargetingPattern
 @export var check_line_of_sight: bool = false  ## If true, cannot target units behind other units
 
 
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	print("  [SingleTargetPattern] Getting valid targets for caster at %s" % caster_cell)
-	print("  [SingleTargetPattern] Max range: %d" % max_range)
+	print("  [SingleTargetPattern] Range: %d-%d" % [min_range, max_range])
 	print("  [SingleTargetPattern] Filters: require_unit=%s, only_enemies=%s, only_allies=%s, check_los=%s" % [require_unit, only_enemies, only_allies, check_line_of_sight])
 
 	var valid_targets: Array[Vector2] = []
 
-	# Get all cells in range
-	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid)
+	# Get all cells in range (respecting min_range creates a donut shape)
+	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid, min_range)
 	print("  [SingleTargetPattern] Cells in radius: %d" % cells_in_range.size())
 
 	for cell in cells_in_range:

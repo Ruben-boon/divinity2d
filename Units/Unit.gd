@@ -88,6 +88,9 @@ const DamageNumberScene = preload("res://UI/DamageNumber.tscn")
 ## Health bar above the unit
 var health_bar: UnitHealthBar = null
 
+## Status effect display below the health bar
+var status_effect_display: StatusEffectDisplay = null
+
 
 func _ready() -> void:
 	set_process(false)
@@ -109,6 +112,11 @@ func _ready() -> void:
 		health_bar.set_unit(self)
 		health_bar.always_visible = true  # Always show health bar
 		_path_follow.add_child(health_bar)
+
+		# Create status effect display below health bar
+		status_effect_display = StatusEffectDisplay.new()
+		status_effect_display.set_unit(self)
+		_path_follow.add_child(status_effect_display)
 
 		# Start with idle animation (deferred to ensure sprite_frames are set)
 		call_deferred("play_idle")
@@ -362,6 +370,10 @@ func add_status_effect(effect: StatusEffect) -> void:
 		print("  Attack modifier: ", effect.attack_modifier)
 		print("  Total status effects: ", status_effects.size())
 
+	# Update status effect display
+	if status_effect_display:
+		status_effect_display.update_display()
+
 
 ## Removes a status effect by name.
 func remove_status_effect(effect_name: String) -> bool:
@@ -376,6 +388,10 @@ func remove_status_effect(effect_name: String) -> bool:
 					sprite.modulate.a = 1.0
 					if OS.is_debug_build():
 						print("[Unit] Restored ", unit_name, " opacity (stealth removed)")
+
+			# Update status effect display
+			if status_effect_display:
+				status_effect_display.update_display()
 
 			return true
 	return false
@@ -442,9 +458,23 @@ func process_status_effects_end_turn() -> void:
 		print("[Unit] %s removed %d expired status effects" % [unit_name, expired_effects.size()])
 	print("[Unit] %s has %d active status effects remaining" % [unit_name, status_effects.size()])
 
+	# Update status effect display
+	if status_effect_display:
+		status_effect_display.update_display()
+
+
+## Spawns a floating protect number at the unit's center (for defense gained).
+func spawn_protect_number(protect_amount: int) -> void:
+	_spawn_number(protect_amount, false, false, false, 0, true)
+
 
 ## Spawns a floating damage number at the unit's center.
 func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_collision: bool = false, blocked_damage: int = 0) -> void:
+	_spawn_number(damage, is_critical, is_heal, is_collision, blocked_damage, false)
+
+
+## Internal helper to spawn any floating number.
+func _spawn_number(amount: int, is_critical: bool, is_heal: bool, is_collision: bool = false, blocked_damage: int = 0, is_protect: bool = false) -> void:
 	# Get world position centered on the tile
 	var world_pos: Vector2 = grid.calculate_map_position(cell)
 
@@ -466,9 +496,12 @@ func _spawn_damage_number(damage: int, is_critical: bool, is_heal: bool, is_coll
 	canvas_layer.add_child(damage_number)
 
 	# Setup with world position - the label will track it
-	damage_number.setup(damage, is_critical, is_heal, get_viewport(), world_pos, is_collision, blocked_damage)
+	damage_number.setup(amount, is_critical, is_heal, get_viewport(), world_pos, is_collision, blocked_damage, is_protect)
 
-	print("[DamageNumber] Spawned at world pos: ", world_pos)
+	if is_protect:
+		print("[ProtectNumber] Spawned +%d at world pos: %s" % [amount, world_pos])
+	else:
+		print("[DamageNumber] Spawned at world pos: ", world_pos)
 
 
 ## Shakes the unit sprite when hit.

@@ -9,11 +9,11 @@ extends TargetingPattern
 @export var affects_caster: bool = false  ## If true, can affect the caster
 
 
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	var valid_targets: Array[Vector2] = []
 
-	# Get all cells in casting range
-	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid)
+	# Get all cells in casting range (respecting min_range creates a donut shape)
+	var cells_in_range = get_cells_in_radius(caster_cell, max_range, game_state.grid, min_range)
 
 	for cell in cells_in_range:
 		# Skip caster's own cell (unless we can target self)

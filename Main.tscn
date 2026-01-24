@@ -1,12 +1,12 @@
-[gd_scene load_steps=47 format=3 uid="uid://30jb4kc5kf5p"]
+[gd_scene load_steps=45 format=4 uid="uid://30jb4kc5kf5p"]
 
 [ext_resource type="Script" uid="uid://c8re3400476xn" path="res://GameBoard/GameCamera.gd" id="1_camera"]
-[ext_resource type="Texture2D" uid="uid://dkwih7h7k4wh3" path="res://Background/theox_maps/CoastalRuins-Natural1-gridless.jpg" id="1_xrxkg"]
 [ext_resource type="PackedScene" uid="uid://b5sl2un0nrwux" path="res://UI/AbilityBar.tscn" id="2_abilitybar"]
 [ext_resource type="PackedScene" uid="uid://cbge4j2dujtsq" path="res://UI/IntentTooltip.tscn" id="2_intenttooltip"]
 [ext_resource type="PackedScene" uid="uid://c7kc3q1v4h0nj" path="res://UI/TurnOrderUI.tscn" id="2_turnui"]
+[ext_resource type="Texture2D" uid="uid://j48oo2wkbgub" path="res://Background/AbandonedGraveyard-OriginalDay-gridless.jpg" id="2_v8qla"]
 [ext_resource type="Resource" uid="uid://calxe0wehh3q4" path="res://GameBoard/Grid.tres" id="4"]
-[ext_resource type="TileSet" path="res://UnitOverlay/unit_overlay_tileset.tres" id="5_j4qnp"]
+[ext_resource type="TileSet" uid="uid://cb5anlplgonup" path="res://UnitOverlay/unit_overlay_tileset.tres" id="5_j4qnp"]
 [ext_resource type="Script" uid="uid://cxfeoslpx4axl" path="res://UnitOverlay/UnitOverlay.gd" id="6_fpfj3"]
 [ext_resource type="TileSet" uid="uid://dqg14aj86so4a" path="res://GameBoard/unit_path_tileset.tres" id="8_sc1dx"]
 [ext_resource type="Script" uid="uid://r5tuo3vp64ld" path="res://GameBoard/GameBoard.gd" id="9_gameboard"]
@@ -17,37 +17,33 @@
 [ext_resource type="Script" uid="uid://blikb2qkpx8nq" path="res://Units/PlayerUnit.gd" id="11_playerunit"]
 [ext_resource type="Script" uid="uid://c3wj3te36u703" path="res://Units/EnemyUnit.gd" id="12_enemyunit"]
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="12_sqvbp"]
-[ext_resource type="SpriteFrames" uid="uid://cfp8oiaepx3xh" path="res://Units/spriteframes/warrior_spriteframes.tres" id="16_2gh4u"]
-[ext_resource type="Resource" uid="uid://b20syro4tgvol" path="res://Abilities/Player/Movement/PushBack.tres" id="16_gb15f"]
-[ext_resource type="Resource" uid="uid://dwwvfbtltcik2" path="res://Abilities/Player/Melee/Bash.tres" id="16_bash"]
-[ext_resource type="Resource" uid="uid://m44tgvnwv4pw" path="res://Abilities/Player/Melee/ShieldBash.tres" id="17_5mkgo"]
-[ext_resource type="Resource" path="res://Abilities/Player/Support/Defend.tres" id="17_c2s76"]
-[ext_resource type="Resource" uid="uid://nnkcek86foae" path="res://Abilities/Player/Ranged/PiercingArrow.tres" id="18_3ccbu"]
-[ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="18_hhcpw"]
+[ext_resource type="Resource" uid="uid://bu2jkiu33j7fp" path="res://Abilities/Player/Melee/Bash.tres" id="16_bash"]
+[ext_resource type="Resource" uid="uid://dwr0rso7hjomx" path="res://Abilities/Player/Support/Defend.tres" id="17_c2s76"]
+[ext_resource type="Resource" uid="uid://cyqyypnrg5jre" path="res://Abilities/Player/Ranged/DaggerThrow.tres" id="18_dagger"]
+[ext_resource type="SpriteFrames" uid="uid://cfp8oiaepx3xh" path="res://Units/spriteframes/warrior_spriteframes.tres" id="19_jt61w"]
 [ext_resource type="Resource" uid="uid://cvp62ebdc2inl" path="res://Abilities/Player/Movement/GrapplingHook.tres" id="20_5mkgo"]
 [ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
 [ext_resource type="Texture2D" uid="uid://d4e8dne5bma42" path="res://UI Elements/Background/sword_red_bg.png" id="21_gb15f"]
-[ext_resource type="Resource" uid="uid://dpyre75dsbcuy" path="res://Abilities/Player/Support/HealingTouch.tres" id="24_x3yn0"]
+[ext_resource type="SpriteFrames" uid="uid://c8xdvghoi3ptc" path="res://Units/spriteframes/thief_spriteframes.tres" id="24_v8qla"]
 [ext_resource type="Resource" uid="uid://dh2a7e7ul752c" path="res://Abilities/Player/Support/NaturesWrath.tres" id="25_1w2xm"]
 [ext_resource type="Texture2D" uid="uid://dxhweot8yrl1k" path="res://UI Elements/Human Avatars/Avatars_09.png" id="25_5mvff"]
-[ext_resource type="Resource" uid="uid://bfrlkohobg87t" path="res://Abilities/Player/Support/RegenerationAura.tres" id="26_gngx1"]
 [ext_resource type="Texture2D" uid="uid://dsp3shxsw1pin" path="res://Units/Enemy Avatars/Enemy Avatars_06.png" id="26_v8qla"]
 [ext_resource type="Resource" uid="uid://dojnqpqk23jd5" path="res://Abilities/Enemy/Buff/EnragedStance.tres" id="26_vi5kq"]
-[ext_resource type="SpriteFrames" uid="uid://c8xdvghoi3ptc" path="res://Units/spriteframes/thief_spriteframes.tres" id="27_y1tbi"]
-[ext_resource type="Resource" uid="uid://cghjqkn7ipym6" path="res://Abilities/Player/Ranged/QuickShot.tres" id="28_gngx1"]
 [ext_resource type="Texture2D" uid="uid://brmqv2ji4fufa" path="res://Units/Enemy Avatars/Enemy Avatars_14.png" id="29_o7g6l"]
-[ext_resource type="Resource" uid="uid://dqx1hplpwjfgq" path="res://Abilities/Player/Support/Entangle.tres" id="30_c2s76"]
-[ext_resource type="Resource" uid="uid://c8d9e1f2g3h4i5" path="res://Abilities/Player/Support/Protect.tres" id="30_protect"]
+[ext_resource type="SpriteFrames" uid="uid://d2q1y0tu5ycu5" path="res://Units/spriteframes/monk_spriteframes.tres" id="29_y1tbi"]
+[ext_resource type="Resource" uid="uid://ulpmlr6iubjy" path="res://Abilities/Player/Support/Gust.tres" id="30_gust"]
+[ext_resource type="Resource" uid="uid://di3ekt6k3vxbk" path="res://Abilities/Player/Support/Protect.tres" id="30_protect"]
 [ext_resource type="Texture2D" uid="uid://dxy2pd0sk247v" path="res://UI Elements/Background/sword_yellow_bg.png" id="30_sph85"]
-[ext_resource type="Resource" path="res://Abilities/Player/Support/Stealth.tres" id="30_stealth"]
-[ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="31_vi5kq"]
+[ext_resource type="Resource" uid="uid://b5qikf0pstmcp" path="res://Abilities/Player/Support/Stealth.tres" id="30_stealth"]
+[ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="34_c2s76"]
 [ext_resource type="Texture2D" uid="uid://dv3g7o28opg84" path="res://Units/Enemy Avatars/Enemy Avatars_10.png" id="35_ny7u2"]
-[ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="36_x3yn0"]
 [ext_resource type="Texture2D" uid="uid://b1cxqix3c6ep8" path="res://Units/Enemy Avatars/Enemy Avatars_03.png" id="37_1w2xm"]
+[ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="37_f4ese"]
 [ext_resource type="Resource" uid="uid://cjjn1qokp2k53" path="res://Abilities/Enemy/Movement/Dig.tres" id="38_c2s76"]
-[ext_resource type="SpriteFrames" uid="uid://c2pg7eojv3gev" path="res://Units/spriteframes/harppon_fish.tres" id="38_gngx1"]
+[ext_resource type="SpriteFrames" uid="uid://c2pg7eojv3gev" path="res://Units/spriteframes/harppon_fish.tres" id="40_rchyr"]
 [ext_resource type="Resource" uid="uid://cyb6erjftc05a" path="res://Abilities/Enemy/Ranged/Net.tres" id="40_y1tbi"]
 [ext_resource type="Script" uid="uid://c3wxr6ajakeey" path="res://Main.gd" id="main_script"]
+[ext_resource type="PackedScene" path="res://GameBoard/TerrainLayer.tscn" id="terrain_layer"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("main_script")
@@ -56,7 +52,7 @@ script = ExtResource("main_script")
 z_index = -1
 position = Vector2(1, 0)
 scale = Vector2(0.571429, 0.571429)
-texture = ExtResource("1_xrxkg")
+texture = ExtResource("2_v8qla")
 centered = false
 
 [node name="GameCamera" type="Camera2D" parent="."]
@@ -66,11 +62,16 @@ script = ExtResource("1_camera")
 [node name="GameBoard" type="Node2D" parent="."]
 script = ExtResource("9_gameboard")
 grid = ExtResource("4")
+terrain_layer_path = NodePath("TerrainLayer")
+
+[node name="TerrainLayer" parent="GameBoard" instance=ExtResource("terrain_layer")]
+tile_map_data = PackedByteArray("AAAUABcAAAABAAAAAAAUABgAAAABAAAAAAAUABkAAAABAAAAAAAUABoAAAABAAAAAAAUABsAAAABAAAAAAAUABwAAAABAAAAAAAVABwAAAABAAAAAAAWABwAAAABAAAAAAAUAB0AAAABAAAAAAAVABcAAAABAAAAAAAWABcAAAABAAAAAAAWABgAAAABAAAAAAAVABgAAAABAAAAAAAVABkAAAABAAAAAAAVABoAAAABAAAAAAAWABoAAAABAAAAAAAWABkAAAABAAAAAAAWABsAAAABAAAAAAAVABsAAAABAAAAAAAVAB0AAAABAAAAAAAWAB0AAAABAAAAAAAKABoAAAABAAAAAAAIABoAAAABAAAAAAAEABwAAAABAAAAAAAFAB8AAAABAAAAAAAGAB8AAAABAAAAAAALAB8AAAABAAAAAAAMAB8AAAABAAAAAAAFABsAAAABAAAAAAAFABoAAAABAAAAAAAGABoAAAABAAAAAAAGABkAAAABAAAAAAAGABgAAAABAAAAAAAGABcAAAABAAAAAAAHABcAAAABAAAAAAAIABcAAAABAAAAAAAIABYAAAABAAAAAAAJABYAAAABAAAAAAAKABYAAAABAAAAAAALABYAAAABAAAAAAALABUAAAABAAAAAAAMABUAAAABAAAAAAAKABUAAAABAAAAAAAJABUAAAABAAAAAAAIABUAAAABAAAAAAAHABUAAAABAAAAAAAGABUAAAABAAAAAAAFABUAAAABAAAAAAAEABUAAAABAAAAAAADABUAAAABAAAAAAADABYAAAABAAAAAAAEABYAAAABAAAAAAAFABYAAAABAAAAAAAGABYAAAABAAAAAAAHABYAAAABAAAAAAACABYAAAABAAAAAAABABYAAAABAAAAAAAAABYAAAABAAAAAAACABUAAAABAAAAAAAAABUAAAABAAAAAAABABUAAAABAAAAAAAEABcAAAABAAAAAAAFABcAAAABAAAAAAAFABgAAAABAAAAAAAFABkAAAABAAAAAAAEABoAAAABAAAAAAAEABsAAAABAAAAAAADABsAAAABAAAAAAADABwAAAABAAAAAAADAB0AAAABAAAAAAADAB4AAAABAAAAAAACAB4AAAABAAAAAAACAB8AAAABAAAAAAACACAAAAABAAAAAAADAB8AAAABAAAAAAADACAAAAABAAAAAAABAB8AAAABAAAAAAAAAB4AAAABAAAAAAABAB4AAAABAAAAAAABAB0AAAABAAAAAAABABwAAAABAAAAAAACAB0AAAABAAAAAAACABwAAAABAAAAAAACABsAAAABAAAAAAACABoAAAABAAAAAAABABoAAAABAAAAAAABABsAAAABAAAAAAABABkAAAABAAAAAAABABgAAAABAAAAAAABABcAAAABAAAAAAAAAB0AAAABAAAAAAAAABwAAAABAAAAAAAAABsAAAABAAAAAAAAABoAAAABAAAAAAAAABkAAAABAAAAAAAAABgAAAABAAAAAAAAABcAAAABAAAAAAACABcAAAABAAAAAAACABgAAAABAAAAAAADABcAAAABAAAAAAACABkAAAABAAAAAAADABgAAAABAAAAAAAEABgAAAABAAAAAAADABkAAAABAAAAAAADABoAAAABAAAAAAAEABkAAAABAAAAAAAAAB8AAAABAAAAAAAAACAAAAABAAAAAAABACAAAAABAAAAAAAFAC0AAAABAAAAAAA=")
 
 [node name="UnitOverlay" type="TileMapLayer" parent="GameBoard"]
 modulate = Color(1, 1, 1, 0.2901961)
 light_mask = 0
 use_parent_material = true
+tile_map_data = PackedByteArray("AAAEAB0AAAACAAAAAAAFAB0AAAACAAAAAAAFAB4AAAACAAAAAAAEAB4AAAACAAAAAAAEABwAAAACAAAAAAAJAB0AAAACAAAAAAAJABwAAAACAAAAAAAJABsAAAACAAAAAAAKABsAAAACAAAAAAAJAB4AAAACAAAAAAAKAB8AAAACAAAAAAALACAAAAACAAAAAAAJAB8AAAACAAAAAAAKACAAAAACAAAAAAAKAB4AAAACAAAAAAALAB8AAAACAAAAAAAMAB8AAAACAAAAAAANAB8AAAACAAAAAAAOAB8AAAACAAAAAAAPAB8AAAACAAAAAAAQAB8AAAACAAAAAAARAB8AAAACAAAAAAASAB8AAAACAAAAAAATAB8AAAACAAAAAAAUAB8AAAACAAAAAAALABsAAAACAAAAAAAMABsAAAACAAAAAAAMABwAAAACAAAAAAANABwAAAACAAAAAAAOABwAAAACAAAAAAAPABwAAAACAAAAAAAQABwAAAACAAAAAAARABwAAAACAAAAAAASABwAAAACAAAAAAAKABwAAAACAAAAAAALABwAAAACAAAAAAALAB0AAAACAAAAAAAKAB0AAAACAAAAAAALAB4AAAACAAAAAAAMAB4AAAACAAAAAAAMAB0AAAACAAAAAAANAB0AAAACAAAAAAANAB4AAAACAAAAAAAOAB4AAAACAAAAAAAOAB0AAAACAAAAAAAPAB0AAAACAAAAAAAPAB4AAAACAAAAAAAQAB4AAAACAAAAAAAQAB0AAAACAAAAAAARAB0AAAACAAAAAAARAB4AAAACAAAAAAASAB4AAAACAAAAAAASAB0AAAACAAAAAAATAB0AAAACAAAAAAATAB4AAAACAAAAAAAUAB4AAAACAAAAAAAUAB0AAAACAAAAAAATABwAAAACAAAAAAAUABwAAAACAAAAAAAVAB0AAAACAAAAAAAVABwAAAACAAAAAAAVABsAAAACAAAAAAAWABsAAAACAAAAAAAWABoAAAACAAAAAAAWABwAAAACAAAAAAA=")
 tile_set = ExtResource("5_j4qnp")
 script = ExtResource("6_fpfj3")
 
@@ -88,10 +89,10 @@ script = ExtResource("9_pushpull")
 grid = ExtResource("4")
 
 [node name="Knight" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(662, 2503)
+position = Vector2(1092, 2361)
 script = ExtResource("11_playerunit")
 max_action_points = 4
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_gb15f"), ExtResource("16_bash"), ExtResource("17_5mkgo"), ExtResource("17_c2s76")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("16_bash"), ExtResource("17_c2s76")])
 max_ability_slots = 8
 unit_name = "Knight"
 speed = 2
@@ -100,13 +101,13 @@ attack = 2
 move_range = 2
 portrait = ExtResource("20_w3rk5")
 info_background = ExtResource("21_gb15f")
-sprite_frames = ExtResource("16_2gh4u")
+sprite_frames = ExtResource("19_jt61w")
 
 [node name="Rogue" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(584, 2590)
+position = Vector2(995, 2416)
 script = ExtResource("11_playerunit")
 max_action_points = 5
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("28_gngx1"), ExtResource("18_3ccbu"), ExtResource("20_5mkgo"), ExtResource("30_stealth")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("18_dagger"), ExtResource("20_5mkgo"), ExtResource("30_stealth")])
 max_ability_slots = 8
 unit_name = "Rogue"
 speed = 6
@@ -116,13 +117,13 @@ crit_chance = 20
 move_range = 3
 portrait = ExtResource("26_v8qla")
 info_background = ExtResource("21_gb15f")
-sprite_frames = ExtResource("27_y1tbi")
+sprite_frames = ExtResource("24_v8qla")
 
 [node name="Monk" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(729, 2578)
+position = Vector2(1165, 2424)
 script = ExtResource("11_playerunit")
 max_action_points = 4
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("24_x3yn0"), ExtResource("25_1w2xm"), ExtResource("26_gngx1"), ExtResource("30_c2s76"), ExtResource("30_protect")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("25_1w2xm"), ExtResource("30_protect"), ExtResource("30_gust")])
 max_ability_slots = 4
 unit_name = "Monk"
 speed = 4
@@ -131,10 +132,10 @@ attack = 2
 move_range = 2
 portrait = ExtResource("25_5mvff")
 info_background = ExtResource("21_gb15f")
-sprite_frames = ExtResource("18_hhcpw")
+sprite_frames = ExtResource("29_y1tbi")
 
 [node name="E_Melee" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(607, 2307)
+position = Vector2(1088, 2124)
 script = ExtResource("12_enemyunit")
 ai_scorer_type = ""
 attack_range = 1
@@ -150,10 +151,10 @@ attack = 4
 move_range = 3
 portrait = ExtResource("29_o7g6l")
 info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("31_vi5kq")
+sprite_frames = ExtResource("34_c2s76")
 
 [node name="E_R_Projectile" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(688, 2162)
+position = Vector2(1335, 2114)
 script = ExtResource("12_enemyunit")
 ai_scorer_type = ""
 attack_range = 5
@@ -169,10 +170,10 @@ crit_chance = 30
 move_range = 3
 portrait = ExtResource("35_ny7u2")
 info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("36_x3yn0")
+sprite_frames = ExtResource("37_f4ese")
 
 [node name="E_R_Direct" parent="GameBoard" instance=ExtResource("10_unit")]
-position = Vector2(535, 2140)
+position = Vector2(959, 2027)
 script = ExtResource("12_enemyunit")
 ai_scorer_type = ""
 attack_range = 5
@@ -189,7 +190,7 @@ crit_chance = 20
 move_range = 2
 portrait = ExtResource("37_1w2xm")
 info_background = ExtResource("30_sph85")
-sprite_frames = ExtResource("38_gngx1")
+sprite_frames = ExtResource("40_rchyr")
 
 [node name="TurnOrderUI" parent="." instance=ExtResource("2_turnui")]
 

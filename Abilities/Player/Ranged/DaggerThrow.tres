@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=13 format=3 uid="uid://cyqyypnrg5jre"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
+[ext_resource type="Script" uid="uid://batfykkdnoy43" path="res://Abilities/TargetingPatterns/LineProjectilePattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://cini5vhydqfaj" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5"]
+[ext_resource type="Texture2D" uid="uid://7dlfbvvrl2qy" path="res://Abilities/ActionBarIcons/6 (5).png" id="5_icon"]
+[ext_resource type="SpriteFrames" uid="uid://swe1mbam70lu" path="res://Abilities/Spriteframes/arrow.tres" id="6"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 2
+
+[sub_resource type="Resource" id="push_effect"]
+script = ExtResource("4")
+move_type = 4
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Dagger Throw"
+description = "Throw a dagger in a straight line at an enemy for 2 damage and push them back 1 cell. Only fires in cardinal directions."
+icon = ExtResource("5_icon")
+tags = Array[String](["ranged", "physical", "control"])
+min_range = 2
+range = 4
+targeting_pattern = SubResource("targeting_pattern")
+projectile_sprite = ExtResource("6")
+projectile_size = Vector2(30, 30)
+impact_size = Vector2(80, 80)
+effects = Array[ExtResource("2_effect")]([SubResource("damage_effect"), SubResource("push_effect")])
+ai_priority = 45

@@ -27,6 +27,9 @@ func on_applied(unit: Unit) -> void:
 	# Grant defense points
 	unit.current_defense += defense_amount
 
+	# Show floating protect number
+	unit.spawn_protect_number(defense_amount)
+
 	if OS.is_debug_build():
 		print("[DefenseEffect] Granted ", defense_amount, " defense to ", unit.unit_name, " (total defense: ", unit.current_defense, ")")
 

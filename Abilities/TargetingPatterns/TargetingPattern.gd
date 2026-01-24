@@ -10,8 +10,9 @@ extends Resource
 ## @param caster: The unit casting the ability
 ## @param game_state: Current game state snapshot
 ## @param max_range: Maximum range of the ability
+## @param min_range: Minimum range required (default 0)
 ## @return: Array of Vector2 cells that can be targeted
-func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int) -> Array[Vector2]:
+func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
 	push_error("TargetingPattern.get_valid_targets() must be implemented by subclass")
 	return []
 
@@ -59,21 +60,30 @@ func visualize_pattern(caster_cell: Vector2, game_board) -> void:
 
 
 ## Helper: Checks if target is within range (Manhattan distance).
-func is_within_range(from_cell: Vector2, to_cell: Vector2, max_range: int) -> bool:
+## @param from_cell: Starting cell
+## @param to_cell: Target cell
+## @param max_range: Maximum range (inclusive)
+## @param min_range: Minimum range (inclusive, default 0)
+func is_within_range(from_cell: Vector2, to_cell: Vector2, max_range: int, min_range: int = 0) -> bool:
 	var distance = abs(to_cell.x - from_cell.x) + abs(to_cell.y - from_cell.y)
-	return distance <= max_range
+	return distance >= min_range and distance <= max_range
 
 
 ## Helper: Gets all cells in a circle around center (Manhattan distance).
-func get_cells_in_radius(center: Vector2, radius: int, grid: Grid) -> Array[Vector2]:
+## @param center: Center cell
+## @param radius: Maximum radius (Manhattan distance)
+## @param grid: Grid reference for bounds checking
+## @param min_radius: Minimum radius (default 0) - creates a donut shape if > 0
+func get_cells_in_radius(center: Vector2, radius: int, grid: Grid, min_radius: int = 0) -> Array[Vector2]:
 	var cells: Array[Vector2] = []
 
 	for x in range(-radius, radius + 1):
 		for y in range(-radius, radius + 1):
 			var cell = center + Vector2(x, y)
+			var distance = abs(x) + abs(y)
 
-			# Check Manhattan distance
-			if abs(x) + abs(y) <= radius:
+			# Check Manhattan distance (must be >= min_radius and <= radius)
+			if distance >= min_radius and distance <= radius:
 				if grid.is_within_bounds(cell):
 					cells.append(cell)
 
