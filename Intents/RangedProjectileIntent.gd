@@ -257,6 +257,7 @@ func get_preview_info() -> Dictionary:
 	info["blocks_on_hit"] = true
 	info["hits_allies"] = true
 	info["actual_target"] = actual_hit_cell
+	info["is_opportunity_strike"] = true  # Triggers when units walk INTO the path
 	return info
 
 

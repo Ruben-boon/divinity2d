@@ -212,30 +212,23 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 			print("[OpportunityAttack] ", moving_unit.unit_name, " is stealthed - no opportunity attacks triggered")
 		return
 
-	# Find all melee intents targeting the cell the player is leaving
+	# Find all intents that should trigger opportunity attacks
 	var triggered_intents: Array[Intent] = []
 
 	for caster in active_intents.keys():
 		var intent: Intent = active_intents[caster]
 
-		# Check if this is a melee-type intent
-		var is_melee = false
-		if intent is MeleeIntent:
-			is_melee = true
-		elif intent is AbilityIntent:
-			# Melee abilities (range 0-1) also trigger opportunity attacks
-			is_melee = intent.is_melee_ability()
+		# Check intent type and trigger conditions
+		var should_trigger = false
 
-		if not is_melee:
-			continue
-
-		# For regular melee intents, check the single target cell
+		# MELEE INTENTS: Trigger when player moves OUT of target cell
 		if intent is MeleeIntent:
 			# Check if this intent targets the cell being left
-			if intent.target_cell != from_cell:
-				continue
-		# For melee ability intents, check ALL affected cells (e.g., 3-tile arc)
-		elif intent is AbilityIntent:
+			if intent.target_cell == from_cell:
+				should_trigger = true
+
+		# MELEE ABILITY INTENTS: Trigger when player moves OUT of any affected cell
+		elif intent is AbilityIntent and intent.is_melee_ability():
 			# Get all cells this ability will affect
 			var game_state = _build_game_state()
 			var affected_cells = intent.ability.targeting_pattern.get_affected_cells(
@@ -243,8 +236,44 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 			)
 
 			# Check if ANY of the affected cells match the cell being left
-			if not affected_cells.has(from_cell):
-				continue
+			if affected_cells.has(from_cell):
+				should_trigger = true
+
+		# RANGED PROJECTILE INTENTS: Trigger when player moves INTO the projectile path
+		# BUT only if they would actually be hit (calculate with player at NEW position)
+		elif intent is RangedProjectileIntent:
+			# Check if player is moving INTO the projectile path
+			if intent.projectile_path.has(to_cell):
+				# Build a temporary game state with the player at their NEW position
+				# This simulates the world AFTER the movement completes
+				var temp_game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, to_cell)
+
+				# Recalculate projectile path with the NEW positions
+				var temp_path = intent.calculate_projectile_path(temp_game_state)
+
+				# Check who would be hit in the new configuration
+				var first_blocking_cell: Vector2 = Vector2.ZERO
+				for path_cell in temp_path:
+					var unit_at_path = temp_game_state.get_unit_at(path_cell)
+					if unit_at_path:
+						first_blocking_cell = path_cell
+						break
+
+				# Trigger if the moving player would be the first unit hit
+				if first_blocking_cell == to_cell:
+					should_trigger = true
+					if OS.is_debug_build():
+						print("[OpportunityAttack] ", moving_unit.unit_name, " walked INTO ", caster.unit_name, "'s projectile path at ", to_cell, " (would be first hit)")
+				else:
+					if OS.is_debug_build():
+						if first_blocking_cell != Vector2.ZERO:
+							print("[OpportunityAttack] ", moving_unit.unit_name, " walked into path but ", temp_game_state.get_unit_at(first_blocking_cell).unit_name, " at ", first_blocking_cell, " would be hit first")
+						else:
+							print("[OpportunityAttack] ", moving_unit.unit_name, " walked into path but no one would be hit")
+
+		# Check if intent should trigger
+		if not should_trigger:
+			continue
 
 		# Check if intent is still valid and not already executed
 		if not intent.is_valid() or intent.has_been_executed:
@@ -257,11 +286,27 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 	if not triggered_intents.is_empty():
 		print("[OpportunityAttack] ", moving_unit.unit_name, " triggers ", triggered_intents.size(), " opportunity attacks!")
 
-		# Build game state (player is still at from_cell during damage resolution)
-		var game_state = _build_game_state()
-
 		for intent in triggered_intents:
 			print("[OpportunityAttack] ", intent.caster.unit_name, " strikes!")
+
+			# Build game state differently based on intent type
+			var game_state: GameState
+
+			# For melee attacks: player is at from_cell (leaving the threatened square)
+			# For ranged projectiles: player is at to_cell (entered the firing line)
+			if intent is RangedProjectileIntent:
+				# Build game state with player at NEW position (same as check phase)
+				game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, to_cell)
+
+				# Force recalculation of projectile path with player in new position
+				intent.projectile_path = intent.calculate_projectile_path(game_state)
+				intent.cached_game_state = game_state
+
+				if OS.is_debug_build():
+					print("[OpportunityAttack] Recalculated projectile path - new hit cell: ", intent.actual_hit_cell)
+			else:
+				# Melee attacks: use standard game state
+				game_state = _build_game_state()
 
 			# Execute the intent (deals damage, wait for animation)
 			await intent.execute(game_state)
@@ -298,3 +343,30 @@ func _build_game_state() -> GameState:
 	var round_num = game_board.turn_manager.round_number if game_board.turn_manager else 1
 
 	return GameState.new(all_units, grid, round_num)
+
+
+## Helper to build a GameState snapshot with a unit temporarily moved.
+## Used to predict opportunity attacks before movement completes.
+func _build_game_state_with_moved_unit(unit: Unit, from_cell: Vector2, to_cell: Vector2) -> GameState:
+	# Get GameBoard reference
+	var game_board = get_parent() as GameBoard
+	if not game_board:
+		push_error("IntentManager: Cannot find GameBoard parent")
+		return null
+
+	# Get all units from GameBoard
+	var all_units = game_board.get_all_units()
+	var grid = game_board.grid
+	var round_num = game_board.turn_manager.round_number if game_board.turn_manager else 1
+
+	# Create game state - it will use unit.cell for spatial indexing
+	# Temporarily modify the unit's cell to simulate the move
+	var original_cell = unit.cell
+	unit.cell = to_cell
+
+	var temp_state = GameState.new(all_units, grid, round_num)
+
+	# Restore original cell (movement hasn't actually completed yet)
+	unit.cell = original_cell
+
+	return temp_state

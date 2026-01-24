@@ -52,3 +52,5 @@ res://UI/AbilityButton.gd
 res://StatusEffects/DefenseEffect.gd
 res://UI/DamageNumber.gd
 res://Units/Unit.gd
+res://GameBoard/IntentManager.gd
+res://Intents/RangedProjectileIntent.gd
