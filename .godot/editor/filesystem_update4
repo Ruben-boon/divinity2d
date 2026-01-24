@@ -54,3 +54,6 @@ res://UI/DamageNumber.gd
 res://Units/Unit.gd
 res://GameBoard/IntentManager.gd
 res://Intents/RangedProjectileIntent.gd
+res://Abilities/DisengageAbility.gd
+res://autoload/EventBus.gd
+res://Abilities/AbilityEffects/MoveEffect.gd

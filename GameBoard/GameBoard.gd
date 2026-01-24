@@ -342,28 +342,24 @@ func move_unit_to_cell(unit: Unit, target_cell: Vector2, movement_type: String =
 	# STEP 5: Update unit state
 	unit.cell = collision.final_position
 
-	# STEP 6: Emit movement events based on type
+	# STEP 6: Emit movement events
+	# IMPORTANT: Always emit unit_moved for ALL movement types (for IntentManager and other systems)
+	var movement_type_enum = _string_to_movement_type(movement_type)
+	var path = PackedVector2Array([from_cell, collision.final_position])
+	EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, movement_type_enum, path)
+
+	# Also emit specific movement type signals (for legacy compatibility)
 	match movement_type:
 		"push":
 			EventBus.emit_signal("unit_pushed", null, unit, collision.final_position, 1)
-			# ALSO emit unit_moved so IntentManager hears about forced movement
-			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.FORCED)
 		"pull":
 			EventBus.emit_signal("unit_pulled", null, unit, collision.final_position)
-			# ALSO emit unit_moved so IntentManager hears about forced movement
-			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.FORCED)
 		"teleport":
 			EventBus.emit_signal("unit_teleported", unit, from_cell, collision.final_position)
-			# ALSO emit unit_moved for consistency
-			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.ABILITY)
 		"charge":
-			# Charge is a special movement type
-			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.ABILITY)
-		_:  # "walk" or any other type
-			EventBus.emit_signal("unit_moved", unit, from_cell, collision.final_position, MovementType.Type.VOLUNTARY)
+			pass  # Charge signals handled by caller
 
 	# Always emit tile events (using new typed events)
-	var movement_type_enum = _string_to_movement_type(movement_type)
 	var exit_event = MovementEvent.new(unit, from_cell, collision.final_position, movement_type_enum)
 	EventBus.tile_exited.emit(exit_event)
 	var enter_event = MovementEvent.new(unit, from_cell, collision.final_position, movement_type_enum)
@@ -709,7 +705,7 @@ func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array, move
 	await unit.walk_finished
 
 	# Emit movement completed events
-	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell, movement_type)
+	EventBus.emit_signal("unit_moved", unit, from_cell, target_cell, movement_type, _unit_path.current_path)
 	var movement_type_enum = _string_to_movement_type("walk")  # This function always uses voluntary movement
 	var exit_event = MovementEvent.new(unit, from_cell, target_cell, movement_type_enum)
 	EventBus.tile_exited.emit(exit_event)
@@ -806,7 +802,7 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 
 		# Check for opportunity attacks BEFORE moving
 		var from_cell = current_unit.cell
-		await intent_manager._check_opportunity_attacks(current_unit, from_cell, cell)
+		await intent_manager._check_opportunity_attacks(current_unit, from_cell, cell, _unit_path.current_path)
 
 		# If player died from opportunity attacks, end turn immediately
 		if not current_unit.is_alive():

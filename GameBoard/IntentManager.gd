@@ -144,10 +144,10 @@ func get_intents_targeting_cell(cell: Vector2) -> Array[Intent]:
 ## Called when a unit moves - notify all intents to recalculate.
 ## Also checks for opportunity attacks if movement is voluntary.
 ## Async: Waits for opportunity attack animations.
-func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int):
+func _on_unit_moved(unit: Unit, from_cell: Vector2, to_cell: Vector2, movement_type: int, path: PackedVector2Array):
 	# Check for opportunity attacks BEFORE updating intents
 	if movement_type == MovementType.Type.VOLUNTARY:
-		await _check_opportunity_attacks(unit, from_cell, to_cell)
+		await _check_opportunity_attacks(unit, from_cell, to_cell, path)
 
 	# Build current game state for projectile recalculation
 	var game_state = _build_game_state()
@@ -201,7 +201,7 @@ func _on_round_completed(round_number: int) -> void:
 ## Checks if any melee intents should trigger opportunity attacks.
 ## Called when a player unit voluntarily moves.
 ## Async: Waits for each attack animation to complete.
-func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2):
+func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2, path: PackedVector2Array):
 	# Only player units trigger opportunity attacks
 	if moving_unit.team != Unit.Team.PLAYER:
 		return
@@ -214,6 +214,7 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 
 	# Find all intents that should trigger opportunity attacks
 	var triggered_intents: Array[Intent] = []
+	var trigger_cells: Dictionary = {}  # Maps intent -> cell where it triggered
 
 	for caster in active_intents.keys():
 		var intent: Intent = active_intents[caster]
@@ -226,6 +227,7 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 			# Check if this intent targets the cell being left
 			if intent.target_cell == from_cell:
 				should_trigger = true
+				trigger_cells[intent] = from_cell
 
 		# MELEE ABILITY INTENTS: Trigger when player moves OUT of any affected cell
 		elif intent is AbilityIntent and intent.is_melee_ability():
@@ -238,38 +240,44 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 			# Check if ANY of the affected cells match the cell being left
 			if affected_cells.has(from_cell):
 				should_trigger = true
+				trigger_cells[intent] = from_cell
 
-		# RANGED PROJECTILE INTENTS: Trigger when player moves INTO the projectile path
-		# BUT only if they would actually be hit (calculate with player at NEW position)
+		# RANGED PROJECTILE INTENTS: Trigger when player walks THROUGH the projectile path
+		# Check each cell in the movement path for intersection
 		elif intent is RangedProjectileIntent:
-			# Check if player is moving INTO the projectile path
-			if intent.projectile_path.has(to_cell):
-				# Build a temporary game state with the player at their NEW position
-				# This simulates the world AFTER the movement completes
-				var temp_game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, to_cell)
+			# Check each cell in the movement path (skip starting cell)
+			for i in range(1, path.size()):
+				var path_cell = path[i]
 
-				# Recalculate projectile path with the NEW positions
-				var temp_path = intent.calculate_projectile_path(temp_game_state)
+				# Check if this cell is in the projectile path
+				if intent.projectile_path.has(path_cell):
+					# Build a temporary game state with the player at THIS position
+					var temp_game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, path_cell)
 
-				# Check who would be hit in the new configuration
-				var first_blocking_cell: Vector2 = Vector2.ZERO
-				for path_cell in temp_path:
-					var unit_at_path = temp_game_state.get_unit_at(path_cell)
-					if unit_at_path:
-						first_blocking_cell = path_cell
-						break
+					# Recalculate projectile path with the player at this position
+					var temp_path = intent.calculate_projectile_path(temp_game_state)
 
-				# Trigger if the moving player would be the first unit hit
-				if first_blocking_cell == to_cell:
-					should_trigger = true
-					if OS.is_debug_build():
-						print("[OpportunityAttack] ", moving_unit.unit_name, " walked INTO ", caster.unit_name, "'s projectile path at ", to_cell, " (would be first hit)")
-				else:
-					if OS.is_debug_build():
-						if first_blocking_cell != Vector2.ZERO:
-							print("[OpportunityAttack] ", moving_unit.unit_name, " walked into path but ", temp_game_state.get_unit_at(first_blocking_cell).unit_name, " at ", first_blocking_cell, " would be hit first")
-						else:
-							print("[OpportunityAttack] ", moving_unit.unit_name, " walked into path but no one would be hit")
+					# Check who would be hit
+					var first_blocking_cell: Vector2 = Vector2.ZERO
+					for proj_cell in temp_path:
+						var unit_at_path = temp_game_state.get_unit_at(proj_cell)
+						if unit_at_path:
+							first_blocking_cell = proj_cell
+							break
+
+					# Trigger if the moving player would be the first unit hit
+					if first_blocking_cell == path_cell:
+						should_trigger = true
+						trigger_cells[intent] = path_cell
+						if OS.is_debug_build():
+							print("[OpportunityAttack] ", moving_unit.unit_name, " walked THROUGH ", caster.unit_name, "'s projectile path at ", path_cell, " (would be first hit)")
+						break  # Only trigger once per movement
+					else:
+						if OS.is_debug_build():
+							if first_blocking_cell != Vector2.ZERO:
+								print("[OpportunityAttack] ", moving_unit.unit_name, " passed through path at ", path_cell, " but ", temp_game_state.get_unit_at(first_blocking_cell).unit_name, " at ", first_blocking_cell, " would be hit first")
+							else:
+								print("[OpportunityAttack] ", moving_unit.unit_name, " passed through path at ", path_cell, " but no one would be hit")
 
 		# Check if intent should trigger
 		if not should_trigger:
@@ -291,12 +299,13 @@ func _check_opportunity_attacks(moving_unit: Unit, from_cell: Vector2, to_cell: 
 
 			# Build game state differently based on intent type
 			var game_state: GameState
+			var trigger_cell = trigger_cells[intent]
 
 			# For melee attacks: player is at from_cell (leaving the threatened square)
-			# For ranged projectiles: player is at to_cell (entered the firing line)
+			# For ranged projectiles: player is at the intersection cell
 			if intent is RangedProjectileIntent:
-				# Build game state with player at NEW position (same as check phase)
-				game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, to_cell)
+				# Build game state with player at trigger position (same as check phase)
+				game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, trigger_cell)
 
 				# Force recalculation of projectile path with player in new position
 				intent.projectile_path = intent.calculate_projectile_path(game_state)

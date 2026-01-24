@@ -209,7 +209,8 @@ func _execute_move(target: Unit, to_cell: Vector2, game_state: GameState) -> voi
 	target.position = game_state.grid.calculate_map_position(to_cell)
 
 	# Emit movement event (using ABILITY movement type)
-	EventBus.unit_moved.emit(target, _from_cell, to_cell, MovementType.Type.ABILITY)
+	var path = PackedVector2Array([_from_cell, to_cell])
+	EventBus.unit_moved.emit(target, _from_cell, to_cell, MovementType.Type.ABILITY, path)
 
 	if OS.is_debug_build():
 		print("[MoveEffect] ⚠️ LEGACY: Moved ", target.unit_name, " from ", _from_cell, " to ", to_cell)
@@ -228,8 +229,10 @@ func _execute_swap(caster: Unit, target: Unit) -> void:
 	target.position = target.grid.calculate_map_position(caster_cell)
 
 	# Emit movement events
-	EventBus.unit_moved.emit(caster, caster_cell, target_cell, MovementType.Type.ABILITY)
-	EventBus.unit_moved.emit(target, target_cell, caster_cell, MovementType.Type.ABILITY)
+	var caster_path = PackedVector2Array([caster_cell, target_cell])
+	var target_path = PackedVector2Array([target_cell, caster_cell])
+	EventBus.unit_moved.emit(caster, caster_cell, target_cell, MovementType.Type.ABILITY, caster_path)
+	EventBus.unit_moved.emit(target, target_cell, caster_cell, MovementType.Type.ABILITY, target_path)
 
 	if OS.is_debug_build():
 		print("[MoveEffect] Swapped positions: ", caster.unit_name, " ↔ ", target.unit_name)

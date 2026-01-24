@@ -76,7 +76,8 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	actor.cell = target_cell
 
 	# Emit movement event with ABILITY type (no opportunity attacks)
-	EventBus.emit_signal("unit_moved", actor, from_cell, target_cell, MovementType.Type.ABILITY)
+	var path = PackedVector2Array([from_cell, target_cell])
+	EventBus.emit_signal("unit_moved", actor, from_cell, target_cell, MovementType.Type.ABILITY, path)
 
 	# Emit tile events
 	var movement_type_enum = MovementType.Type.ABILITY
