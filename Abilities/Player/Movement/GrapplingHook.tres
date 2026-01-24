@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_tdw5i"]
 [ext_resource type="Script" uid="uid://batfykkdnoy43" path="res://Abilities/TargetingPatterns/LineProjectilePattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_soref"]
-[ext_resource type="Texture2D" uid="uid://di3emko4ff8wp" path="res://Abilities/ActionBarIcons/5 (28).png" id="3_tdw5i"]
+[ext_resource type="Texture2D" uid="uid://brvh3aalhdkud" path="res://Abilities/ActionBarIcons/1 (9).png" id="3_tdw5i"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_6umvh"]
 
 [sub_resource type="Resource" id="targeting_pattern"]

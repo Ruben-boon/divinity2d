@@ -379,3 +379,109 @@ func _build_game_state_with_moved_unit(unit: Unit, from_cell: Vector2, to_cell: 
 	unit.cell = original_cell
 
 	return temp_state
+
+
+# ============================================================================
+# DANGER PREVIEW (For UI)
+# ============================================================================
+
+## Calculates opportunity attack damage for a given path WITHOUT executing attacks.
+## Returns Dictionary of Vector2 -> int (tile -> total damage that will be taken on that tile).
+## Used by the UI to show danger indicators on the movement overlay.
+func calculate_opportunity_damage(moving_unit: Unit, from_cell: Vector2, to_cell: Vector2, path: PackedVector2Array) -> Dictionary:
+	var danger_tiles: Dictionary = {}  # Vector2 -> int (total damage)
+
+	# Only player units trigger opportunity attacks
+	if moving_unit.team != Unit.Team.PLAYER:
+		return danger_tiles
+
+	# Stealthed units do not trigger opportunity attacks
+	if moving_unit.is_stealthed():
+		return danger_tiles
+
+	# Check each active intent for potential triggers
+	for caster in active_intents.keys():
+		var intent: Intent = active_intents[caster]
+
+		# Skip invalid or already executed intents
+		if not intent.is_valid() or intent.has_been_executed:
+			continue
+
+		var trigger_cell: Vector2 = Vector2.ZERO
+		var should_trigger = false
+
+		# MELEE INTENTS: Trigger when player moves OUT of target cell
+		if intent is MeleeIntent:
+			if intent.target_cell == from_cell:
+				should_trigger = true
+				trigger_cell = from_cell
+
+		# MELEE ABILITY INTENTS: Trigger when player moves OUT of any affected cell
+		elif intent is AbilityIntent and intent.is_melee_ability():
+			var game_state = _build_game_state()
+			var affected_cells = intent.ability.targeting_pattern.get_affected_cells(
+				intent.target_cell, caster.cell, game_state
+			)
+
+			if affected_cells.has(from_cell):
+				should_trigger = true
+				trigger_cell = from_cell
+
+		# RANGED PROJECTILE INTENTS: Trigger when player walks THROUGH the projectile path
+		elif intent is RangedProjectileIntent:
+			# Check each cell in the movement path (skip starting cell)
+			for i in range(1, path.size()):
+				var path_cell = path[i]
+
+				# Check if this cell is in the projectile path
+				if intent.projectile_path.has(path_cell):
+					# Build a temporary game state with the player at THIS position
+					var temp_game_state = _build_game_state_with_moved_unit(moving_unit, from_cell, path_cell)
+
+					# Recalculate projectile path with the player at this position
+					var temp_path = intent.calculate_projectile_path(temp_game_state)
+
+					# Check who would be hit
+					var first_blocking_cell: Vector2 = Vector2.ZERO
+					for proj_cell in temp_path:
+						var unit_at_path = temp_game_state.get_unit_at(proj_cell)
+						if unit_at_path:
+							first_blocking_cell = proj_cell
+							break
+
+					# Trigger if the moving player would be the first unit hit
+					if first_blocking_cell == path_cell:
+						should_trigger = true
+						trigger_cell = path_cell
+						break  # Only trigger once per movement
+
+		# If this intent triggers, calculate the damage
+		if should_trigger:
+			var damage = _calculate_intent_damage(intent, moving_unit)
+
+			# Add damage to this tile (sum if multiple attacks hit the same tile)
+			if danger_tiles.has(trigger_cell):
+				danger_tiles[trigger_cell] += damage
+			else:
+				danger_tiles[trigger_cell] = damage
+
+	return danger_tiles
+
+
+## Helper: Calculates the damage an intent would deal to a target unit.
+func _calculate_intent_damage(intent: Intent, target: Unit) -> int:
+	# Get the caster's attack stat (use get() with default value)
+	var attacker = intent.caster
+	var damage = attacker.get("attack") if attacker.get("attack") != null else 0
+
+	# Apply ability modifiers if it's an ability intent
+	if intent is AbilityIntent:
+		# Abilities might have damage modifiers
+		var damage_modifier = intent.ability.get("damage_modifier")
+		if damage_modifier != null:
+			damage = int(damage * damage_modifier)
+
+	# Could add more modifiers here (armor, resistances, etc.)
+	# For now, just return base damage
+
+	return damage

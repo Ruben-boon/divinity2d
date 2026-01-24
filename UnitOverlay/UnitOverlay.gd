@@ -17,6 +17,9 @@ const TARGET_MARKER_FRIENDLY = Color(0.3, 0.5, 1.0, 0.85) # Blue for friendly ta
 ## Cursor texture for target markers
 const CURSOR_TEXTURE = preload("res://UI Elements/Cursors/Cursor_04.png")
 
+## Danger indicator texture (for opportunity attacks)
+const DANGER_TEXTURE = preload("res://UI Elements/Cursors/danger_damage.svg")
+
 ## Label pool for AP cost numbers
 var _ap_labels: Array[Label] = []
 var _active_labels: int = 0
@@ -44,6 +47,16 @@ var _target_markers: Array[Sprite2D] = []
 var _active_target_markers: int = 0
 var _marker_container: Node2D = null
 var _cell_to_marker: Dictionary = {}  # Vector2 -> Sprite2D for quick lookup
+
+## Danger indicator sprites (for opportunity attack warnings)
+var _danger_indicators: Array[Sprite2D] = []
+var _active_danger_indicators: int = 0
+var _danger_container: Node2D = null
+
+## Danger damage labels (show damage numbers on danger tiles)
+var _danger_labels: Array[Label] = []
+var _active_danger_labels: int = 0
+var _danger_label_container: Node2D = null
 
 
 ## Draws overlay with AP cost numbers and color-coded mode.
@@ -195,6 +208,7 @@ func clear_overlay() -> void:
 	_hide_all_borders()
 	_hide_all_aoe_indicators()
 	_hide_all_target_markers()
+	_hide_all_danger_indicators()
 	_cell_to_label.clear()
 	_costs.clear()
 
@@ -463,3 +477,116 @@ func show_marker_at(cell: Vector2) -> bool:
 func hide_all_markers() -> void:
 	for marker in _target_markers:
 		marker.visible = false
+
+
+# ============================================================================
+# DANGER INDICATORS (Opportunity Attack Warnings)
+# ============================================================================
+
+## Draws danger indicators on tiles where opportunity attacks will trigger.
+## Shows danger icon + damage number for each dangerous tile.
+## @param danger_tiles: Dictionary of Vector2 -> int (tile -> total damage)
+func draw_danger_indicators(danger_tiles: Dictionary) -> void:
+	# Clear old indicators first to prevent overlapping
+	_hide_all_danger_indicators()
+
+	# Create containers if needed
+	if not _danger_container:
+		_danger_container = Node2D.new()
+		_danger_container.name = "DangerIndicators"
+		_danger_container.z_index = 15  # Above everything else
+		get_parent().add_child(_danger_container)
+
+	if not _danger_label_container:
+		_danger_label_container = Node2D.new()
+		_danger_label_container.name = "DangerLabels"
+		_danger_label_container.z_index = 16  # Above danger icons
+		get_parent().add_child(_danger_label_container)
+
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	# Draw danger indicator for each dangerous tile
+	for cell in danger_tiles.keys():
+		var damage = danger_tiles[cell]
+
+		# Get or create danger sprite
+		var danger_sprite = _get_or_create_danger_indicator()
+		# Center on cell, move up by 20px
+		danger_sprite.position = cell * cell_size + cell_size / 2 - Vector2(0, 20)
+		danger_sprite.visible = true
+
+		# Get or create damage label
+		var damage_label = _get_or_create_danger_label()
+		# Position label centered, move up by 20px
+		var cell_center = cell * cell_size + cell_size / 2
+		damage_label.position = cell_center - Vector2(30, 20)  # 30 = half of label width (60/2), 20 = move up
+		damage_label.text = str(damage)
+		damage_label.visible = true
+
+
+## Gets or creates a danger indicator sprite from the pool.
+func _get_or_create_danger_indicator() -> Sprite2D:
+	var indicator: Sprite2D = null
+
+	# Reuse existing indicator or create new one
+	if _active_danger_indicators < _danger_indicators.size():
+		indicator = _danger_indicators[_active_danger_indicators]
+	else:
+		indicator = Sprite2D.new()
+		indicator.texture = DANGER_TEXTURE
+		indicator.centered = true
+
+		# Scale to fit nicely on tile (danger icon is bigger than cursor)
+		indicator.scale = Vector2(0.5, 0.5)
+
+		# Add to container
+		if _danger_container:
+			_danger_container.add_child(indicator)
+		else:
+			add_child(indicator)
+		_danger_indicators.append(indicator)
+
+	_active_danger_indicators += 1
+	return indicator
+
+
+## Gets or creates a danger damage label from the pool.
+func _get_or_create_danger_label() -> Label:
+	var label: Label = null
+
+	# Reuse existing label or create new one
+	if _active_danger_labels < _danger_labels.size():
+		label = _danger_labels[_active_danger_labels]
+	else:
+		label = Label.new()
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 32)  # Medium-large font
+		# Match the danger icon color (#E84C4C from danger_damage.svg)
+		label.add_theme_color_override("font_color", Color(0.91, 0.3, 0.3))  # Red matching danger icon
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 8)  # Thick outline
+		label.z_index = 16
+		label.size = Vector2(60, 40)
+
+		# Add to container
+		if _danger_label_container:
+			_danger_label_container.add_child(label)
+		else:
+			add_child(label)
+		_danger_labels.append(label)
+
+	_active_danger_labels += 1
+	return label
+
+
+## Hides all active danger indicators.
+func _hide_all_danger_indicators() -> void:
+	for indicator in _danger_indicators:
+		indicator.visible = false
+	_active_danger_indicators = 0
+
+	for label in _danger_labels:
+		label.visible = false
+	_active_danger_labels = 0

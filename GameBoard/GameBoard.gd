@@ -858,13 +858,33 @@ func _on_mouse_moved(new_cell: Vector2) -> void:
 		if not _has_moved_this_turn:
 			_unit_path.draw(current_unit.cell, new_cell)
 
+			# DANGER INDICATORS: Show opportunity attack warnings on path preview (ONLY for player units)
+			if current_unit.team == Unit.Team.PLAYER and new_cell in _walkable_cells:
+				# Calculate danger tiles for this path
+				var danger_tiles = intent_manager.calculate_opportunity_damage(
+					current_unit,
+					current_unit.cell,
+					new_cell,
+					_unit_path.current_path
+				)
+
+				# Show danger indicators if any exist
+				if not danger_tiles.is_empty():
+					_unit_overlay.draw_danger_indicators(danger_tiles)
+				else:
+					# Clear danger indicators if path is safe
+					_unit_overlay._hide_all_danger_indicators()
+			else:
+				# Not a valid cell or not player unit - clear danger indicators
+				_unit_overlay._hide_all_danger_indicators()
+
 		# Show AP cost label for hovered cell
 		_unit_overlay.show_label_at(new_cell)
 
 		# Cursor state is now default system cursor (no custom cursor changes)
 	else:
-		# No unit selected
-		pass
+		# No unit selected - clear danger indicators
+		_unit_overlay._hide_all_danger_indicators()
 
 
 
@@ -922,8 +942,9 @@ func _on_ability_selected(ability: Ability) -> void:
 	if ability_bar:
 		ability_bar.set_ability_selected(ability, true)
 
-	# Clear movement overlay and show ability range (white) with target markers
+	# Clear movement overlay and danger indicators, show ability range (white) with target markers
 	_unit_path.stop()
+	_unit_overlay._hide_all_danger_indicators()
 
 	# Get effective range (considering relic modifiers)
 	var effective_range = ability._get_effective_range(current_unit)
