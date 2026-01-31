@@ -4,11 +4,11 @@ class_name AbilityButton
 extends Control
 
 ## Emitted when this button is clicked
-signal ability_clicked(ability: Ability)
+signal ability_clicked(ability: Ability, button: AbilityButton)
 ## Emitted when mouse enters this button (for ability range preview)
-signal ability_hovered(ability: Ability)
+signal ability_hovered(ability: Ability, button: AbilityButton)
 ## Emitted when mouse leaves this button
-signal ability_unhovered(ability: Ability)
+signal ability_unhovered(ability: Ability, button: AbilityButton)
 
 ## The ability this button represents
 var ability: Ability = null
@@ -167,7 +167,7 @@ func _on_mouse_entered() -> void:
 
 	# Emit hover signal for ability range preview (only if ability can be used)
 	if ability and owner_unit and icon_button and not icon_button.disabled:
-		emit_signal("ability_hovered", ability)
+		emit_signal("ability_hovered", ability, self)
 
 
 ## Hide tooltip when mouse leaves
@@ -180,13 +180,13 @@ func _on_mouse_exited() -> void:
 
 	# Emit unhover signal to clear ability range preview
 	if ability and owner_unit:
-		emit_signal("ability_unhovered", ability)
+		emit_signal("ability_unhovered", ability, self)
 
 
 ## Called when button is clicked
 func _on_button_pressed() -> void:
 	if ability and owner_unit:
-		emit_signal("ability_clicked", ability)
+		emit_signal("ability_clicked", ability, self)
 
 
 ## Gets current game state (helper for can_use check)

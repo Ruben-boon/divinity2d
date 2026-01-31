@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://c8k2vx4qaj1tn"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_aosij"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://ctfl4ahyxhlj1" path="res://Abilities/ActionBarIcons/1 (4).png" id="4_i4g4k"]
+[ext_resource type="SpriteFrames" uid="uid://civmoit3ysrse" path="res://Abilities/Spriteframes/impact_slash.tres" id="6"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6_4m5oo"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3")
+amount = 2
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2")
+require_unit = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Stab"
+description = "Stab an enemy for 2 damage in melee range"
+icon = ExtResource("4_i4g4k")
+tags = Array[String](["melee", "physical"])
+action_point_cost = 1
+amount = 6
+targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("6")
+impact_size = Vector2(320, 320)
+effects = Array[ExtResource("4")]([SubResource("damage_effect")])

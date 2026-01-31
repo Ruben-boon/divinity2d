@@ -500,6 +500,8 @@ func _test_new_systems(units: Array) -> void:
 
 ## Called when a unit's turn starts.
 func _on_turn_started(unit: Unit) -> void:
+	print("[GameBoard._on_turn_started] CALLED for ", unit.unit_name, " (", unit.team, ")")
+
 	# Reset action tracking for new turn
 	_has_moved_this_turn = false
 
@@ -524,6 +526,8 @@ func _on_turn_started(unit: Unit) -> void:
 		# Enemy turn - execute AI after brief delay for clarity
 		await get_tree().create_timer(0.5).timeout
 		await _execute_ai_turn(unit as EnemyUnit)
+
+	print("[GameBoard._on_turn_started] FINISHED for ", unit.unit_name)
 
 
 ## Called when a unit's turn ends.
@@ -552,12 +556,22 @@ func _on_unit_died(dead_unit: Unit, _killer: Unit) -> void:
 
 ## Executes AI decision for an enemy unit.
 func _execute_ai_turn(enemy: EnemyUnit) -> void:
+	# Safety check: Verify this is still the current unit
+	if turn_manager.get_current_unit() != enemy:
+		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit!")
+		return
+
 	# 1. EXECUTE STORED INTENT (damage resolves first)
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 	if intent_manager.has_intent(enemy):
 		print("[AI] ", enemy.unit_name, " executes intent!")
 		await intent_manager.execute_intent(enemy, game_state)
 		await get_tree().create_timer(0.3).timeout  # Brief delay after attack animation
+
+	# Safety check: Verify unit is still the current unit after intent execution
+	if turn_manager.get_current_unit() != enemy:
+		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit after intent!")
+		return
 
 	# 2. RESET ACTION BUDGET
 	enemy.reset_action_budget()
@@ -579,6 +593,11 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 
 	# Execute actions in sequence
 	for action in actions:
+		# Safety check: Verify unit is still the current unit
+		if turn_manager.get_current_unit() != enemy:
+			print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit during action execution!")
+			return
+
 		# Check if still have actions remaining
 		if not enemy.has_actions_remaining():
 			print("[AI] %s out of actions, stopping" % enemy.unit_name)
@@ -669,7 +688,13 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 			intent_manager.cancel_intent(enemy)
 			print("[AI] ", enemy.unit_name, " is stunned - intent cleared")
 
+	# Final safety check before advancing turn
+	if turn_manager.get_current_unit() != enemy:
+		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit - NOT advancing turn!")
+		return
+
 	# Advance to next turn
+	print("[AI] ", enemy.unit_name, " advancing turn...")
 	turn_manager.advance_turn()
 
 

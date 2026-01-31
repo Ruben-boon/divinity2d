@@ -43,6 +43,11 @@ func initialize(units: Array) -> void:
 	emit_signal("initiative_order_changed", initiative_queue)
 	EventBus.emit_signal("initiative_order_changed", initiative_queue)
 
+	# Emit combat_started event for relics that trigger at combat start
+	EventBus.combat_started.emit()
+	if OS.is_debug_build():
+		print("[TurnManager] Combat started - triggered relic effects")
+
 
 ## Returns the currently active unit.
 func get_current_unit() -> Unit:
@@ -54,9 +59,14 @@ func get_current_unit() -> Unit:
 ## Advances to the next unit's turn.
 ## Wraps around to the start and increments round when queue completes.
 func advance_turn() -> void:
+	print("[TurnManager.advance_turn] CALLED - current_index=", current_unit_index, "/", initiative_queue.size())
 	var previous_unit = get_current_unit()
 
 	if previous_unit:
+		# Discard hand at turn end (PlayerUnit with card deck)
+		if previous_unit is PlayerUnit and previous_unit.card_deck:
+			previous_unit.card_deck.discard_hand()
+
 		# Process status effects at turn end
 		previous_unit.process_status_effects_end_turn()
 
@@ -78,6 +88,8 @@ func advance_turn() -> void:
 
 	# Start new turn
 	var next_unit = get_current_unit()
+	print("[TurnManager.advance_turn] Next unit: ", next_unit.unit_name if next_unit else "NULL", " at index ", current_unit_index)
+
 	if next_unit:
 		# Check if unit is alive (should never happen as dead units are removed, but safety check)
 		if not next_unit.is_alive():
@@ -93,6 +105,11 @@ func advance_turn() -> void:
 			next_unit.restore_action_points()
 			next_unit.tick_ability_cooldowns()
 
+			# Draw cards at turn start (card deck system)
+			if next_unit.card_deck:
+				var cards_to_draw = next_unit.hand_size
+				next_unit.card_deck.draw_cards(cards_to_draw)
+
 		# Check if unit can act (not stunned)
 		if not next_unit.can_act():
 			print("[TurnManager] ", next_unit.unit_name, " is stunned! Skipping turn...")
@@ -107,6 +124,7 @@ func advance_turn() -> void:
 		else:
 			print("[TurnManager] Turn started: ", next_unit.unit_name, " (", team_name, ") - Speed: ", next_unit.speed)
 
+		print("[TurnManager.advance_turn] Emitting turn_started signal for ", next_unit.unit_name)
 		emit_signal("turn_started", next_unit)
 		EventBus.emit_signal("turn_started", next_unit)
 

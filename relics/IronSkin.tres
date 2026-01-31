@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="IronSkin" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="IronSkin" load_steps=2 format=3 uid="uid://b1s8lhfxe8b28"]
 
-[ext_resource type="Script" path="res://relics/IronSkin.gd" id="1"]
+[ext_resource type="Script" uid="uid://fs3hqmay4ljk" path="res://relics/IronSkin.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

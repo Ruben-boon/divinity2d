@@ -14,6 +14,7 @@ script = ExtResource("3")
 amount = 3
 damage_type = "nature"
 can_crit = false
+scales_with_stat = "magic_attack"
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -23,10 +24,10 @@ only_enemies = true
 [resource]
 script = ExtResource("1")
 ability_name = "Lightning strike"
-description = "Channel nature's power to strike any enemy within range from above, dealing 3 nature damage. Artillery-style attack that ignores units in the way."
+description = "Channel nature's power to strike any enemy within range from above, dealing 3 + magic attack nature damage. Artillery-style attack that ignores units in the way."
 icon = ExtResource("4_wgtto")
 tags = Array[String](["ranged", "magical", "nature", "artillery"])
-action_point_cost = 3
+amount = 5
 range = 5
 targeting_pattern = SubResource("targeting_pattern")
 impact_sprite = ExtResource("5_wgtto")

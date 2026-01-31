@@ -16,7 +16,6 @@ ability_name = "Grappling Hook"
 description = "Shoot a hook in a straight line, pull the first unit hit 2 cells toward you. Can hook allies to reposition them."
 icon = ExtResource("3_tdw5i")
 tags = Array[String](["ranged", "control", "movement", "utility"])
-cooldown_turns = 2
 range = 6
 targeting_pattern = SubResource("targeting_pattern")
 ai_priority = 55

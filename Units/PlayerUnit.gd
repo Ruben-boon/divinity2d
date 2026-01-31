@@ -17,12 +17,35 @@ var current_action_points: int = 7
 ## Maximum number of ability slots.
 @export var max_ability_slots: int = 4
 
+@export_group("Relics")
+## Relics equipped to this unit (assigned in editor).
+@export var starting_relics: Array[Relic] = []
+## Maximum number of relic slots.
+@export var max_relic_slots: int = 3
+
+@export_group("Card System")
+## Maximum number of cards in hand (can be increased by upgrades/relics).
+@export var hand_size: int = 5
+
+## Card deck manager (handles draw/hand/discard piles).
+var card_deck: CardDeck = null
+
 
 func _ready() -> void:
 	super._ready()
 
 	# Initialize action points to max
 	current_action_points = max_action_points
+
+	# Equip starting relics
+	for relic in starting_relics:
+		if relic:
+			RelicManager.equip_relic(self, relic)
+
+	# Initialize card deck
+	card_deck = CardDeck.new()
+	card_deck.hand_size = hand_size
+	card_deck.initialize(abilities, self)
 
 
 ## Restores action points to maximum at the start of turn.
@@ -100,3 +123,39 @@ func forget_ability(ability: Ability) -> bool:
 		print("[PlayerUnit] ", unit_name, " forgot ability: ", ability.ability_name)
 
 	return true
+
+
+## ===== RELIC MANAGEMENT =====
+
+## Equips a relic to this unit.
+func equip_relic(relic: Relic) -> bool:
+	if RelicManager.get_relic_count(self) >= max_relic_slots:
+		push_warning("[PlayerUnit] ", unit_name, " cannot equip more relics (max: ", max_relic_slots, ")")
+		return false
+
+	RelicManager.equip_relic(self, relic)
+	return true
+
+
+## Unequips a relic from this unit.
+func unequip_relic(relic: Relic) -> bool:
+	if not RelicManager.has_relic(self, relic):
+		return false
+
+	RelicManager.unequip_relic(self, relic)
+	return true
+
+
+## Gets all relics equipped to this unit.
+func get_relics() -> Array[Relic]:
+	return RelicManager.get_relics(self)
+
+
+## Checks if this unit has a specific relic.
+func has_relic(relic: Relic) -> bool:
+	return RelicManager.has_relic(self, relic)
+
+
+## Checks if this unit has a relic with a specific tag.
+func has_relic_tag(tag: String) -> bool:
+	return RelicManager.has_relic_with_tag(self, tag)

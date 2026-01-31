@@ -6,7 +6,7 @@ extends AbilityEffect
 @export var amount: int = 10
 @export var damage_type: String = "physical"  ## physical, fire, ice, lightning, etc.
 @export var can_crit: bool = true
-@export var scales_with_stat: String = ""  ## Empty = fixed damage, "attack" = scales with caster's attack
+@export var scales_with_stat: String = ""  ## Empty = auto-detect from tags, "attack" = scales with attack, "magic_attack" = scales with magic attack
 
 
 func execute(caster: Unit, target: Unit, game_state: GameState, game_board = null) -> void:
@@ -34,9 +34,22 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	var base_damage = float(amount)
 
 	# Apply stat scaling
-	if scales_with_stat == "attack":
+	var stat_to_scale = scales_with_stat
+
+	# Auto-detect scaling based on ability tags if not explicitly set
+	if stat_to_scale == "":
+		if "magical" in ability_tags:
+			stat_to_scale = "magic_attack"
+		elif "physical" in ability_tags:
+			stat_to_scale = "attack"
+
+	# Apply the scaling
+	if stat_to_scale == "attack":
 		# Use effective attack (includes status effects like buffs/debuffs)
 		base_damage += caster.get_effective_attack()
+	elif stat_to_scale == "magic_attack":
+		# Use effective magic attack (includes status effects like buffs/debuffs)
+		base_damage += caster.get_effective_magic_attack()
 
 	# Query damage modifiers (relics can modify this!)
 	var modified_damage = ModifierSystem.query_value(
@@ -101,7 +114,7 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	damage_event.final_damage = max(0, int(damage_after_defense))  # Clamp to 0 minimum
 
 	# Deal damage (use final_damage from event in case it was modified)
-	target.take_damage(damage_event.final_damage)
+	target.take_damage(damage_event.final_damage, caster, is_crit)
 
 	# Emit AFTER event (relics can react to damage dealt!)
 	EventBus.after_damage_applied.emit(damage_event)
@@ -116,8 +129,15 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 		if abs(modified_damage - base_damage) > 0.1:
 			offense_mod_text = " (base: %.0f)" % base_damage
 		var defense_mod_text = ""
-		if abs(damage_after_defense - final_damage) > 0.1:
-			defense_mod_text = " → %.0f after defense" % damage_after_defense
+		if abs(damage_after_defense - damage_event.final_damage) > 0.1:
+			defense_mod_text = " → %.0f after defense modifiers" % damage_after_defense
+			# Show relic names if target has them
+			var relics = RelicManager.get_relics(target)
+			if not relics.is_empty():
+				var relic_names = []
+				for relic in relics:
+					relic_names.append(relic.relic_name)
+				defense_mod_text += " [Relics: %s]" % ", ".join(relic_names)
 		print("[DamageEffect] %s deals %d %s damage to %s%s%s%s" % [
 			caster.unit_name,
 			damage_event.final_damage,
@@ -136,9 +156,13 @@ func get_preview(caster: Unit, target: Unit, game_state: GameState) -> Dictionar
 	preview["can_crit"] = can_crit
 
 	# Show scaled damage if applicable
-	if scales_with_stat == "attack" and caster:
-		# Use effective attack (includes status effects)
-		preview["damage"] = amount + caster.get_effective_attack()
+	if caster:
+		if scales_with_stat == "attack":
+			# Use effective attack (includes status effects)
+			preview["damage"] = amount + caster.get_effective_attack()
+		elif scales_with_stat == "magic_attack":
+			# Use effective magic attack (includes status effects)
+			preview["damage"] = amount + caster.get_effective_magic_attack()
 
 	return preview
 

@@ -17,7 +17,6 @@ ability_name = "Gust"
 description = "Create a powerful gust of wind at target location. Units on the 4 adjacent tiles are pushed away 1 cell."
 icon = ExtResource("3_enlwp")
 tags = Array[String](["wind", "aoe", "control", "utility"])
-cooldown_turns = 4
 range = 3
 targeting_pattern = SubResource("gust_pattern")
 impact_sprite = ExtResource("6")

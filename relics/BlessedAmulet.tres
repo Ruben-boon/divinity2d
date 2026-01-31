@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BlessedAmulet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/BlessedAmulet.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Blessed Amulet"
+description = "Heal 1 HP at the start of each turn"
+rarity = 1
+tags = Array[String](["healing", "regeneration", "sustain"])

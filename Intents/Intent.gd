@@ -71,19 +71,50 @@ func execute(game_state: GameState):
 		for unit in hit_units:
 			# Roll for critical hit
 			var is_crit = false
-			var final_damage = damage
+			var base_damage_value = float(damage)
 
 			if caster.crit_chance > 0:
 				var crit_roll = randi() % 100
 				if crit_roll < caster.crit_chance:
 					is_crit = true
 					# Apply 1.5x crit multiplier
-					final_damage = int(damage * 1.5)
+					base_damage_value *= 1.5
 					if OS.is_debug_build():
-						print("[Intent] CRITICAL HIT! ", damage, " → ", final_damage, " damage")
+						print("[Intent] CRITICAL HIT! ", damage, " → ", int(base_damage_value), " damage")
+
+			# Query damage reduction from target's perspective (defensive modifiers!)
+			var target_context = {
+				"owner": unit,
+				"caster": caster,
+				"target": unit,
+				"damage_type": "physical",
+				"element": "physical",
+				"is_crit": is_crit
+			}
+
+			var damage_after_defense = ModifierSystem.query_value(
+				ModifierQuery.Type.DAMAGE_TAKEN,
+				base_damage_value,
+				target_context
+			)
+
+			var final_damage = max(0, int(damage_after_defense))  # Clamp to 0 minimum
 
 			unit.take_damage(final_damage, caster, is_crit)
 			EventBus.unit_damaged.emit(unit, final_damage, caster, "physical")
+
+			if OS.is_debug_build():
+				var defense_mod_text = ""
+				if abs(damage_after_defense - base_damage_value) > 0.1:
+					defense_mod_text = " (%.0f → %.0f after defense modifiers)" % [base_damage_value, damage_after_defense]
+					# Show relic names if target has them
+					var relics = RelicManager.get_relics(unit)
+					if not relics.is_empty():
+						var relic_names = []
+						for relic in relics:
+							relic_names.append(relic.relic_name)
+						defense_mod_text += " [Relics: %s]" % ", ".join(relic_names)
+				print("[Intent] ", caster.unit_name, " deals ", final_damage, " physical damage to ", unit.unit_name, defense_mod_text)
 
 		if OS.is_debug_build():
 			print("[Intent] ", caster.unit_name, " intent hits ", hit_units.size(), " target(s) at ", target_cell)

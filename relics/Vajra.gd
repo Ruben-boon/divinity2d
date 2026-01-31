@@ -9,8 +9,12 @@ func _on_activate() -> void:
 
 
 func _on_combat_started() -> void:
-	# Add +1 Attack at combat start
-	add_flat_modifier(ModifierQuery.Type.ATTACK, 1.0)
+	if not owner:
+		return
+
+	# Apply Strength status effect (+1 Attack, permanent for combat)
+	var strength_effect = StrengthEffect.new(1, -1)  # 1 stack, -1 = permanent
+	owner.add_status_effect(strength_effect)
 
 	if OS.is_debug_build():
-		print("[Vajra] %s gains +1 Attack at combat start" % owner.unit_name)
+		print("[Vajra] %s gains Strength (+1 Attack) at combat start" % owner.unit_name)

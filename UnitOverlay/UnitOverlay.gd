@@ -512,15 +512,16 @@ func draw_danger_indicators(danger_tiles: Dictionary) -> void:
 
 		# Get or create danger sprite
 		var danger_sprite = _get_or_create_danger_indicator()
-		# Center on cell, move up by 20px
-		danger_sprite.position = cell * cell_size + cell_size / 2 - Vector2(0, 20)
+		# Center on cell
+		danger_sprite.position = cell * cell_size + cell_size / 2
 		danger_sprite.visible = true
 
 		# Get or create damage label
 		var damage_label = _get_or_create_danger_label()
-		# Position label centered, move up by 20px
+		# Position label centered below the danger icon
+		# Cell center - half label width for horizontal centering, + offset down for vertical
 		var cell_center = cell * cell_size + cell_size / 2
-		damage_label.position = cell_center - Vector2(30, 20)  # 30 = half of label width (60/2), 20 = move up
+		damage_label.position = cell_center - Vector2(30, -25)  # 30 = half of label width (60/2), 25 = offset below icon
 		damage_label.text = str(damage)
 		damage_label.visible = true
 
@@ -539,6 +540,32 @@ func _get_or_create_danger_indicator() -> Sprite2D:
 
 		# Scale to fit nicely on tile (danger icon is bigger than cursor)
 		indicator.scale = Vector2(0.5, 0.5)
+
+		# Add pulsing animation (scale only)
+		var animation_player = AnimationPlayer.new()
+		animation_player.name = "AnimationPlayer"
+		indicator.add_child(animation_player)
+
+		# Create pulsing animation
+		var animation = Animation.new()
+		animation.length = 0.8  # Faster pulse for danger (0.8s cycle)
+		animation.loop_mode = Animation.LOOP_LINEAR
+
+		# Animate scale (grow and shrink)
+		var base_scale = Vector2(0.5, 0.5)
+		var scale_track = animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(scale_track, ".:scale")
+		var small_scale = base_scale * 0.9
+		var large_scale = base_scale * 1.15  # Bigger pulse for attention
+		animation.track_insert_key(scale_track, 0.0, small_scale)
+		animation.track_insert_key(scale_track, 0.4, large_scale)
+		animation.track_insert_key(scale_track, 0.8, small_scale)
+
+		# Add animation to library and play
+		var library = AnimationLibrary.new()
+		library.add_animation("pulse", animation)
+		animation_player.add_animation_library("", library)
+		animation_player.play("pulse")
 
 		# Add to container
 		if _danger_container:

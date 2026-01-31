@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="CloakOfShadows" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://relics/CloakOfShadows.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+relic_name = "Cloak of Shadows"
+description = "Start combat with Stealth (2 turns)"
+rarity = 2
+tags = Array[String](["stealth", "combat_start", "utility"])

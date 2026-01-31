@@ -31,6 +31,8 @@ var current_health: int = 10
 @export_group("Combat Stats")
 ## Physical attack power (used by abilities and AI actions).
 @export var attack: int = 1
+## Magical attack power (used by magical abilities).
+@export var magic_attack: int = 1
 ## Critical hit chance (0-100 percentage).
 @export_range(0, 100) var crit_chance: int = 10
 ## Temporary defense points that absorb damage before HP.
@@ -283,6 +285,26 @@ func get_effective_attack() -> int:
 		print("  → Final effective attack: ", total_attack)
 
 	return max(0, total_attack)
+
+
+## Returns magic attack including status effect modifiers.
+func get_effective_magic_attack() -> int:
+	var total_magic_attack = magic_attack
+
+	if OS.is_debug_build() and not status_effects.is_empty():
+		print("[Unit] ", unit_name, " calculating effective magic attack:")
+		print("  Base magic attack: ", magic_attack)
+
+	for effect in status_effects:
+		if effect.has("magic_attack_modifier") and effect.magic_attack_modifier != 0:
+			total_magic_attack += effect.magic_attack_modifier
+			if OS.is_debug_build():
+				print("  + ", effect.effect_name, ": ", effect.magic_attack_modifier, " (total: ", total_magic_attack, ")")
+
+	if OS.is_debug_build() and not status_effects.is_empty():
+		print("  → Final effective magic attack: ", total_magic_attack)
+
+	return max(0, total_magic_attack)
 
 
 ## Applies damage to the unit.

@@ -149,6 +149,26 @@ signal ability_forgotten(unit: Unit, ability)
 signal ability_modified(unit: Unit, ability, modifier)
 
 # ============================================================================
+# CARD SYSTEM EVENTS (Slay the Spire style)
+# ============================================================================
+
+## Emitted when a card is drawn from the draw pile to hand.
+## Parameters: (unit: Unit, card: Ability)
+signal card_drawn(unit: Unit, card: Ability)
+
+## Emitted when a card is discarded from hand to discard pile.
+## Parameters: (unit: Unit, card: Ability)
+signal card_discarded(unit: Unit, card: Ability)
+
+## Emitted when the discard pile is shuffled back into the draw pile.
+## Parameters: (unit: Unit)
+signal deck_shuffled(unit: Unit)
+
+## Emitted when the hand/deck state changes (for UI updates).
+## Parameters: (unit: Unit, draw_count: int, hand_count: int, discard_count: int)
+signal deck_state_changed(unit: Unit, draw_count: int, hand_count: int, discard_count: int)
+
+# ============================================================================
 # INTENT EVENTS
 # ============================================================================
 
