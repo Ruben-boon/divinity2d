@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MeleeAttackAbility" load_steps=9 format=3 uid="uid://dokp84ufnnpuk"]
+
+[ext_resource type="Script" uid="uid://baoy6fefp50an" path="res://Abilities/MeleeAttackAbility.gd" id="1_ability"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_ev7jx"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_jwkte"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2_targeting"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_ce8sg"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+amount = 3
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Heavy Strike"
+description = "A powerful telegraphed melee attack that deals heavy damage. Triggers opportunity attack if target moves away."
+tags = Array[String](["melee", "physical", "telegraphed"])
+action_point_cost = 1
+cooldown_turns = 3
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("2_jwkte")]([SubResource("damage_effect")])
+ai_priority = 75
+execution_type = 1

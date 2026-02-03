@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://chlqlgfq2pm0u"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1_ability"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_xrdld"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_jv02s"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2_targeting"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+[ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4_status"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_7jmln"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+
+[sub_resource type="Resource" id="status_effect"]
+script = ExtResource("4_status")
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Stunning Blow"
+description = "A powerful strike that deals damage and stuns for 1 turn. Triggers opportunity attack if target moves away."
+tags = Array[String](["melee", "physical", "cc", "control", "telegraphed"])
+action_point_cost = 1
+cooldown_turns = 4
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("2_jv02s")]([SubResource("damage_effect"), SubResource("status_effect")])
+ai_priority = 85
+execution_type = 1

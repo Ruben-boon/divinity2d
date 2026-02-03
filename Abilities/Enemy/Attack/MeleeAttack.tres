@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=4 format=3 uid="uid://basic_melee_attack"]
+
+[ext_resource type="Script" path="res://Abilities/Ability.gd" id="1_melee"]
+[ext_resource type="Resource" path="res://Abilities/TargetingPatterns/AdjacentPattern.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://Abilities/AbilityEffects/DamageEffect.tres" id="3_damage"]
+
+[resource]
+script = ExtResource("1_melee")
+ability_name = "Melee Attack"
+description = "Strike an adjacent enemy with a telegraphed attack. Shows intent and triggers opportunity attacks."
+tags = ["melee", "attack", "damage"]
+action_point_cost = 2
+cooldown_turns = 0
+amount = 1
+min_range = 0
+range = 1
+requires_line_of_sight = false
+targeting_pattern = ExtResource("2_pattern")
+effects = [ExtResource("3_damage")]
+ai_priority = 70
+execution_type = 0

@@ -78,10 +78,12 @@ func start_first_turn() -> void:
 	# Process status effects at turn start
 	first_unit.process_status_effects_start_turn()
 
+	# Tick ability cooldowns for all units (both player and enemy)
+	first_unit.tick_ability_cooldowns()
+
 	# Restore action points (PlayerUnit only)
 	if first_unit is PlayerUnit:
 		first_unit.restore_action_points()
-		first_unit.tick_ability_cooldowns()
 
 	# Check if unit can act (not stunned)
 	if not first_unit.can_act():
@@ -149,10 +151,12 @@ func advance_turn() -> void:
 		# Process status effects at turn start
 		next_unit.process_status_effects_start_turn()
 
+		# Tick ability cooldowns for all units (both player and enemy)
+		next_unit.tick_ability_cooldowns()
+
 		# Restore action points (PlayerUnit only)
 		if next_unit is PlayerUnit:
 			next_unit.restore_action_points()
-			next_unit.tick_ability_cooldowns()
 
 			# NOTE: Cards are now drawn at round start (in round_completed block above)
 			# Not per-unit anymore

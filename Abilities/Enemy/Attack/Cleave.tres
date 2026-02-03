@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="MeleeAttackAbility" load_steps=5 format=3 uid="uid://cleave_attack_melee"]
+
+[ext_resource type="Script" path="res://Abilities/MeleeAttackAbility.gd" id="1_ability"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2_targeting"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+allowed_targets = 2
+aoe_size = 1
+aoe_shape = 1
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+base_damage = 12
+damage_type = 0
+scales_with_attack = true
+attack_multiplier = 1.2
+play_attack_animation = true
+hits_all_in_aoe = true
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Cleave"
+description = "A wide sweeping attack that hits the target and adjacent allies. Triggers opportunity attack if any target moves away."
+tags = ["melee", "physical", "aoe", "telegraphed"]
+action_point_cost = 1
+cooldown_turns = 3
+range = 1
+min_range = 0
+requires_line_of_sight = false
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[Resource]([SubResource("damage_effect")])
+ai_priority = 80
+execution_type = 1

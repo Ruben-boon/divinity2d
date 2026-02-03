@@ -12,9 +12,12 @@ enum AttackType {
 }
 
 @export_group("AI")
-## AI personality scorer (AggressiveScorer, DefensiveScorer, ControlScorer).
-## Set in editor to customize enemy behavior. If null, uses default from GameBoard.
-@export var ai_scorer_type: String = ""  # "Aggressive", "Defensive", "Control"
+## AI configuration placeholder (currently unused).
+## Reserved for future personality/behavior customization.
+@export var ai_scorer_type: String = ""  # Reserved for future use
+
+## Movement pattern determines positioning behavior
+@export var movement_pattern: MovementPattern
 
 @export_group("Attack & Intent")
 ## Attack range in cells (1 = melee, >1 = ranged).
@@ -31,6 +34,12 @@ enum AttackType {
 ## Max ability slots for organization (doesn't limit array).
 @export var max_ability_slots: int = 2
 
+@export_group("Basic Attack")
+## Basic attack that doesn't use intent system or opportunity attacks.
+## Used as fallback when abilities are on cooldown or not in range.
+## Has high priority in AI decision-making.
+@export var basic_attack: BasicAttack
+
 @export_group("Action Budget")
 ## How many actions this enemy can take per turn.
 ## Each action costs 1 point: movement, instant ability, or attack intent.
@@ -44,6 +53,10 @@ enum AttackType {
 var ability_cooldowns: Dictionary = {}
 ## Tracks remaining actions this turn
 var remaining_actions: int = 0
+
+## Ability configurations (priority + conditions)
+var ability_configs: Array = []  # Array of AbilityConfig
+var basic_attack_config = null  # BasicAttackConfig
 
 
 ## Initialize properties.
@@ -60,6 +73,11 @@ func _ready() -> void:
 	if abilities == null:
 		abilities = []
 	_initialize_ability_cooldowns()
+	_initialize_ability_configs()  # NEW: Initialize AI configs
+
+	# Auto-assign default movement pattern if none assigned
+	if not movement_pattern:
+		_auto_assign_default_pattern()
 
 
 ## Set up cooldown tracking for all abilities.
@@ -108,3 +126,89 @@ func consume_action(cost: int = 1) -> bool:
 ## Check if enemy can still take actions.
 func has_actions_remaining() -> bool:
 	return remaining_actions > 0
+
+
+## ============================================================================
+## NEW AI SYSTEM - Configuration
+## ============================================================================
+
+## Helper class for ability configuration
+class AbilityConfig:
+	var priority: int = 50
+	var conditions: Array[Condition] = []
+
+
+## Helper class for basic attack configuration
+class BasicAttackConfig:
+	var priority: int = 50
+
+
+## Initialize ability configurations (call in _ready or setup method).
+## Override this in individual enemy scripts to customize priorities.
+func _initialize_ability_configs() -> void:
+	ability_configs.clear()
+
+	# Default: All abilities have priority 50 with no conditions
+	for i in range(abilities.size()):
+		var config = AbilityConfig.new()
+		config.priority = 50
+		ability_configs.append(config)
+
+	# Default: Basic attack priority 50 (fallback)
+	basic_attack_config = BasicAttackConfig.new()
+	basic_attack_config.priority = 50
+
+
+## Set priority for an ability
+func set_ability_priority(ability_index: int, priority: int) -> void:
+	if ability_index < 0 or ability_index >= ability_configs.size():
+		return
+	ability_configs[ability_index].priority = priority
+
+
+## Add condition to an ability
+func add_ability_condition(ability_index: int, condition: Condition) -> void:
+	if ability_index < 0 or ability_index >= ability_configs.size():
+		return
+	ability_configs[ability_index].conditions.append(condition)
+
+
+## Set basic attack priority
+func set_basic_attack_priority(priority: int) -> void:
+	if not basic_attack_config:
+		basic_attack_config = BasicAttackConfig.new()
+	basic_attack_config.priority = priority
+
+
+## Get ability configuration
+func get_ability_config(ability_index: int):
+	if ability_index < 0 or ability_index >= ability_configs.size():
+		return null
+	return ability_configs[ability_index]
+
+
+## Get basic attack configuration
+func get_basic_attack_config():
+	return basic_attack_config
+
+
+## Auto-assign default movement pattern based on attack_type
+func _auto_assign_default_pattern() -> void:
+	match attack_type:
+		AttackType.MELEE:
+			movement_pattern = load("res://AI/MovementPatterns/ChasePattern.tres")
+			if OS.is_debug_build():
+				print("[EnemyUnit] %s: Auto-assigned ChasePattern (MELEE)" % unit_name)
+
+		AttackType.RANGED_DIRECT:
+			movement_pattern = load("res://AI/MovementPatterns/MaxRangePattern.tres")
+			if OS.is_debug_build():
+				print("[EnemyUnit] %s: Auto-assigned MaxRangePattern (RANGED_DIRECT)" % unit_name)
+
+		AttackType.RANGED_PROJECTILE:
+			movement_pattern = load("res://AI/MovementPatterns/MediumProjectilePattern.tres")
+			if OS.is_debug_build():
+				print("[EnemyUnit] %s: Auto-assigned MediumProjectilePattern (RANGED_PROJECTILE)" % unit_name)
+
+	if not movement_pattern:
+		push_error("[EnemyUnit] %s: Failed to auto-assign movement pattern!" % unit_name)

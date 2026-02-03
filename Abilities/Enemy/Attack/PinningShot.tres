@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="RangedProjectileAttackAbility" load_steps=6 format=3 uid="uid://pinning_shot_ranged"]
+
+[ext_resource type="Script" path="res://Abilities/RangedProjectileAttackAbility.gd" id="1_ability"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/LinePattern.gd" id="2_targeting"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4_status"]
+[ext_resource type="Script" path="res://StatusEffects/RootedEffect.gd" id="5_rooted"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+allowed_targets = 2
+max_line_length = 5
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+base_damage = 12
+damage_type = 0
+scales_with_attack = true
+attack_multiplier = 1.2
+play_attack_animation = false
+use_projectile = true
+
+[sub_resource type="Resource" id="rooted_status"]
+script = ExtResource("5_rooted")
+duration = 2
+
+[sub_resource type="Resource" id="status_effect"]
+script = ExtResource("4_status")
+status_effect_template = SubResource("rooted_status")
+apply_to_enemies = true
+apply_to_allies = false
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Pinning Shot"
+description = "An arrow that roots the target for 2 turns. Triggers opportunity attack if ANY unit crosses the projectile path."
+tags = ["ranged", "projectile", "physical", "cc", "control", "telegraphed"]
+action_point_cost = 1
+cooldown_turns = 5
+range = 5
+min_range = 2
+requires_line_of_sight = true
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[Resource]([SubResource("damage_effect"), SubResource("status_effect")])
+ai_priority = 85
+execution_type = 1

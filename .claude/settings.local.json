@@ -3,7 +3,8 @@
     "allow": [
       "Bash(do if [ \"$file\" != \"Relic.gd\" ])",
       "Bash(fi)",
-      "Bash(while read file)"
+      "Bash(while read file)",
+      "Bash(godot:*)"
     ],
     "deny": [],
     "ask": []

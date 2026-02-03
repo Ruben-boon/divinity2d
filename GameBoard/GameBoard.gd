@@ -1,6 +1,6 @@
 ## Represents and manages the game board. Stores references to entities that are in each cell and
 ## tells whether cells are occupied or not.
-## Orchestrates turn-based gameplay using TurnManager and AIController.
+## Orchestrates turn-based gameplay using TurnManager and AIBrain.
 class_name GameBoard
 extends Node2D
 
@@ -34,7 +34,7 @@ var _selected_ability_button: Control = null  # Track which button is selected f
 
 ## Managers
 var turn_manager: TurnManager
-var ai_controller: AIController
+var ai_brain: AIBrain
 var combat_system: CombatSystem
 var intent_manager: IntentManager
 var intent_visualizer: IntentVisualizer
@@ -87,8 +87,7 @@ func _ready() -> void:
 
 	# Initialize managers
 	turn_manager = TurnManager.new()
-	ai_controller = AIController.new()
-	ai_controller.set_personality(AggressiveScorer.new())  # Default personality
+	ai_brain = AIBrain.new()
 	combat_system = CombatSystem.new()
 	intent_manager = IntentManager.new()
 	movement_overlay_manager = MovementOverlayManager.new()
@@ -226,6 +225,11 @@ func _has_valid_actions_remaining(unit: Unit) -> bool:
 	return false
 
 
+## Get all units for game state construction (used by custom intent abilities)
+func get_all_units() -> Array:
+	return _units.values()
+
+
 ## Returns an array of cells a given unit can walk using pathfinding (accurate, not flood-fill).
 ## For PlayerUnit: Movement is limited by BOTH move_range and remaining action points (1 AP per cell).
 ## For EnemyUnit: Movement is limited by move_range only.
@@ -307,11 +311,6 @@ func _calculate_walkable_cells_no_overlay(start_cell: Vector2, max_ap: int, obst
 			to_visit.append({"cell": neighbor, "cost": new_cost})
 
 	return reachable
-
-
-## Returns all units in the game (helper for Actions/GameState).
-func get_all_units() -> Array:
-	return _units.values()
 
 
 ## Centralized movement function - SINGLE SOURCE OF TRUTH for all unit movement.
@@ -525,6 +524,7 @@ func _on_turn_started(unit: Unit) -> void:
 	elif unit.team == Unit.Team.ENEMY:
 		# Enemy turn - execute AI after brief delay for clarity
 		await get_tree().create_timer(0.5).timeout
+		# USE NEW AI SYSTEM
 		await _execute_ai_turn(unit as EnemyUnit)
 
 	print("[GameBoard._on_turn_started] FINISHED for ", unit.unit_name)
@@ -554,148 +554,161 @@ func _on_unit_died(dead_unit: Unit, _killer: Unit) -> void:
 	# TurnManager.remove_unit() handles advancing to next unit
 
 
-## Executes AI decision for an enemy unit.
+
+## ============================================================================
+## AI SYSTEM - Execute AI turn using AIBrain
+## ============================================================================
 func _execute_ai_turn(enemy: EnemyUnit) -> void:
-	# Safety check: Verify this is still the current unit
+	# Safety check
 	if turn_manager.get_current_unit() != enemy:
-		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit!")
+		print("[AI] ABORT: %s is no longer the current unit!" % enemy.unit_name)
 		return
 
-	# 1. EXECUTE STORED INTENT (damage resolves first)
+	# Validate enemy has movement pattern
+	if not enemy.movement_pattern:
+		print("❌ [AI] ERROR: %s has no movement_pattern assigned!" % enemy.unit_name)
+		print("   → Assign a MovementPattern resource in the Inspector!")
+		print("   → Using ChasePattern.tres, MaxRangePattern.tres, or MediumProjectilePattern.tres")
+		print("   → Skipping turn...")
+		turn_manager.advance_turn()
+		return
+
+	# 1. RESET ACTION BUDGET FIRST
+	enemy.reset_action_budget()
+	print("[AI] %s starts turn with %d action(s)" % [enemy.unit_name, enemy.action_budget])
+
+	# 2. EXECUTE STORED INTENT (costs 1 AP)
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 	if intent_manager.has_intent(enemy):
-		print("[AI] ", enemy.unit_name, " executes intent!")
+		print("[AI] %s executes intent (costs 1 AP)!" % enemy.unit_name)
 		await intent_manager.execute_intent(enemy, game_state)
+		enemy.consume_action(1)  # Intent execution costs 1 AP
+		print("[AI] %s has %d action(s) remaining after intent" % [enemy.unit_name, enemy.remaining_actions])
 		await get_tree().create_timer(0.3).timeout  # Brief delay after attack animation
 
 	# Safety check: Verify unit is still the current unit after intent execution
 	if turn_manager.get_current_unit() != enemy:
-		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit after intent!")
+		print("[AI] ABORT: %s is no longer the current unit after intent!" % enemy.unit_name)
 		return
 
-	# 2. RESET ACTION BUDGET
-	enemy.reset_action_budget()
-	print("[AI] %s starts turn with %d action(s)" % [enemy.unit_name, enemy.action_budget])
-
-	# 3. ACTION EXECUTION PHASE - Execute actions in sequence (simplified system)
+	# 3. ACTION EXECUTION PHASE - Execute actions in sequence
 	# Build fresh game state (units may have died from intent execution)
 	game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# Get all actions for this turn (each costs 1 action)
-	var actions = ai_controller.plan_turn(enemy, game_state, walkable_cells, combat_system, self, intent_manager)
+	# Decide all actions for this turn
+	var actions = ai_brain.decide_turn(enemy, game_state, walkable_cells)
 
-	# Check if AI has any actions (might be empty if all targets are stealthed/invisible)
-	if actions.is_empty():
-		print("[AI] %s has no valid actions (no visible targets)" % enemy.unit_name)
-
-	# Execute actions in sequence
+	# Execute actions in sequence (telegraphed abilities will create intents here)
 	for action in actions:
-		# Safety check: Verify unit is still the current unit
+		# Safety check before each action
 		if turn_manager.get_current_unit() != enemy:
-			print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit during action execution!")
+			print("[AI] ABORT: %s died during action execution!" % enemy.unit_name)
 			return
 
-		# Check if still have actions remaining
-		if not enemy.has_actions_remaining():
-			print("[AI] %s out of actions, stopping" % enemy.unit_name)
-			break
+		await _execute_ai_action(action, enemy, game_state)
 
-		# Rebuild game state before each action (units may have died)
-		game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
-		walkable_cells = get_walkable_cells(enemy)  # Recalculate after position changes
+	# 4. HANDLE STUNNED/DISABLED UNITS
+	# If unit cannot act next turn (stunned/frozen), clear any existing intent
+	if not enemy.can_act():
+		if intent_manager.has_intent(enemy):
+			intent_manager.cancel_intent(enemy)
+			print("[AI] %s is stunned - intent cleared" % enemy.unit_name)
 
-		# Print action type
-		var action_type_str = action.ability.ability_name if action.ability else "MOVE"
-		print("[AI_Execute] %s action %d/%d: %s" % [
-			enemy.unit_name,
-			enemy.action_budget - enemy.remaining_actions + 1,
-			enemy.action_budget,
-			action_type_str
-		])
-
-		# Execute based on type
-		if action.type == ScoredAction.Type.ABILITY:
-			# ABILITY ACTION (costs 1 action)
-			await action.ability.execute(enemy, action.target_cell, self)
-			enemy.set_ability_cooldown(action.ability_index)
-			enemy.consume_action(1)
-			await get_tree().create_timer(0.3).timeout
-
-		elif action.type == ScoredAction.Type.MOVE:
-			# MOVE ACTION (costs 1 action only if actually moving)
-			if action.target_cell != enemy.cell:
-				await _execute_move(enemy, action.target_cell, walkable_cells)
-				enemy.consume_action(1)
-			# If staying put, don't consume action - it's a no-op
-
-			# After moving, replan remaining actions (abilities may now be in range!)
-			if enemy.has_actions_remaining():
-				game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
-				walkable_cells = get_walkable_cells(enemy)
-				var remaining_actions = ai_controller.plan_turn(enemy, game_state, walkable_cells, combat_system, self, intent_manager)
-
-				# Filter out movement actions (already moved) and low-scoring actions
-				var ability_actions = remaining_actions.filter(func(a): return a.type == ScoredAction.Type.ABILITY and a.score > 0)
-
-				if not ability_actions.is_empty():
-					# Execute best ability available
-					var best_ability = ability_actions[0]
-					print("[AI_Replan] %s can now use %s after moving!" % [enemy.unit_name, best_ability.ability.ability_name])
-					await best_ability.ability.execute(enemy, best_ability.target_cell, self)
-					enemy.set_ability_cooldown(best_ability.ability_index)
-					enemy.consume_action(1)
-					await get_tree().create_timer(0.3).timeout
-
+	# Advance turn
 	print("[AI] %s finished turn (%d/%d actions used)" % [
 		enemy.unit_name,
 		enemy.action_budget - enemy.remaining_actions,
 		enemy.action_budget
 	])
-
-	# 4. CREATE NEW INTENT (based on final position after all actions)
-	# Only create intent if unit can act next turn (not stunned/frozen)
-	if enemy.can_act():
-		# Build fresh game state after all actions
-		game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
-		print("[AI] %s at %s - deciding new intent..." % [enemy.unit_name, enemy.cell])
-
-		# TACTICAL AWARENESS: If we just CC'd someone (rooted/stunned), prioritize attacking them!
-		var preferred_target = _find_recently_ccd_target(enemy, game_state)
-		if preferred_target:
-			print("[AI] ", enemy.unit_name, " will target recently CC'd unit: ", preferred_target.unit_name)
-
-		var new_intent = ai_controller.decide_intent(enemy, game_state, combat_system, self)
-
-		# Override intent target if we have a preferred CC'd target
-		if new_intent and preferred_target:
-			var distance = game_state.get_distance(enemy.cell, preferred_target.cell)
-			if distance <= enemy.attack_range:
-				# Target is in range - redirect intent to them
-				new_intent.target_cell = preferred_target.cell
-				print("[AI] Intent redirected to CC'd target at ", preferred_target.cell)
-
-		if new_intent:
-			print("[AI] ", enemy.unit_name, " shows intent at ", new_intent.target_cell)
-			intent_manager.register_intent(enemy, new_intent)
-		else:
-			print("[AI] ", enemy.unit_name, " has no valid intent (no targets in range)")
-	else:
-		# Unit is stunned/frozen - clear any existing intent
-		if intent_manager.has_intent(enemy):
-			intent_manager.cancel_intent(enemy)
-			print("[AI] ", enemy.unit_name, " is stunned - intent cleared")
-
-	# Final safety check before advancing turn
-	if turn_manager.get_current_unit() != enemy:
-		print("[AI] ABORT: ", enemy.unit_name, " is no longer the current unit - NOT advancing turn!")
-		return
-
-	# Advance to next turn
-	print("[AI] ", enemy.unit_name, " advancing turn...")
 	turn_manager.advance_turn()
+
+
+## Execute a single AI action
+func _execute_ai_action(action: AIAction, actor: EnemyUnit, game_state: GameState) -> void:
+	print("[AI_Execute] %s: %s (cost: %d AP)" % [actor.unit_name, action.get_description(), action.cost])
+
+	match action.type:
+		AIAction.Type.MOVE:
+			# Pure movement action
+			if action.move_to_cell != Vector2.INF and action.move_to_cell != actor.cell:
+				var walkable = get_walkable_cells(actor)
+				await _execute_move(actor, action.move_to_cell, walkable)
+				actor.consume_action(action.cost)  # Consume action points
+				await get_tree().create_timer(0.3).timeout
+
+		AIAction.Type.BASIC_ATTACK:
+			# Move first if needed
+			if action.requires_movement():
+				var walkable = get_walkable_cells(actor)
+				await _execute_move(actor, action.move_to_cell, walkable)
+				await get_tree().create_timer(0.2).timeout
+
+			# Execute basic attack
+			if action.basic_attack and action.target_cell != Vector2.INF:
+				# Rebuild game state after movement
+				game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+
+				# Play attack animation
+				await actor.play_attack(action.target_cell)
+
+				# Execute attack
+				await action.basic_attack.execute(actor, action.target_cell, game_state)
+				actor.consume_action(action.cost)  # Consume action points
+				await get_tree().create_timer(0.3).timeout
+
+		AIAction.Type.ABILITY:
+			# Move first if needed
+			if action.requires_movement():
+				var walkable = get_walkable_cells(actor)
+				await _execute_move(actor, action.move_to_cell, walkable)
+				await get_tree().create_timer(0.2).timeout
+
+			# Execute ability
+			if action.ability and action.target_cell != Vector2.INF:
+				# Rebuild game state after movement
+				game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
+
+				# Check if this is a telegraphed ability (creates intent)
+				if action.ability.execution_type == Ability.ExecutionType.MOVEMENT_REPLACEMENT:
+					# This is a telegraphed ability - create intent instead of executing
+					print("[AI] %s sets up telegraphed ability: %s (costs %d AP)" % [
+						actor.unit_name, action.ability.ability_name, action.cost
+					])
+
+					# Create intent for this ability
+					var intent = null
+					if action.ability.has_method("create_intent_for_target") and action.ability.uses_custom_intent():
+						# Ability has custom intent creation (MeleeIntent, RangedProjectileIntent)
+						intent = action.ability.create_intent_for_target(actor, action.target_cell, self)
+					else:
+						# Standard AbilityIntent
+						intent = AbilityIntent.new(actor, action.ability, action.ability_index, action.target_cell, self)
+
+					if intent:
+						intent_manager.register_intent(actor, intent)
+						print("[AI] Intent registered: %s at %s" % [action.ability.ability_name, action.target_cell])
+
+					# Set cooldown (ability is used even though it creates intent)
+					if action.ability_index >= 0:
+						actor.set_ability_cooldown(action.ability_index)
+
+					# Consume action points for setting up the intent
+					actor.consume_action(action.cost)
+				else:
+					# Instant ability - execute immediately
+					await action.ability.execute(actor, action.target_cell, self)
+
+					# Set cooldown
+					if action.ability_index >= 0:
+						actor.set_ability_cooldown(action.ability_index)
+
+					# Consume action points
+					actor.consume_action(action.cost)
+
+				await get_tree().create_timer(0.3).timeout
 
 
 ## Executes a move for any unit.

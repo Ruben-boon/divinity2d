@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="RangedProjectileAttackAbility" load_steps=5 format=3 uid="uid://sniper_shot_ranged"]
+
+[ext_resource type="Script" path="res://Abilities/RangedProjectileAttackAbility.gd" id="1_ability"]
+[ext_resource type="Script" path="res://Abilities/TargetingPatterns/LinePattern.gd" id="2_targeting"]
+[ext_resource type="Script" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+allowed_targets = 2
+max_line_length = 8
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+base_damage = 25
+damage_type = 0
+scales_with_attack = true
+attack_multiplier = 2.0
+play_attack_animation = false
+use_projectile = true
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Sniper Shot"
+description = "A devastating long-range shot. Deals massive damage but requires distance. Triggers opportunity attack if ANY unit crosses the line of fire."
+tags = ["ranged", "projectile", "physical", "telegraphed", "precision"]
+action_point_cost = 1
+cooldown_turns = 4
+range = 8
+min_range = 3
+requires_line_of_sight = true
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[Resource]([SubResource("damage_effect")])
+ai_priority = 80
+execution_type = 1

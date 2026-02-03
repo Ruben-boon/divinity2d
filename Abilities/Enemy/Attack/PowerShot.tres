@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RangedProjectileAttackAbility" load_steps=9 format=3 uid="uid://wj1npu17hbv0"]
+
+[ext_resource type="Script" uid="uid://c0slth4x4tq78" path="res://Abilities/RangedProjectileAttackAbility.gd" id="1_ability"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_jktfo"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_ecepr"]
+[ext_resource type="Script" uid="uid://ds7ftfo1y5alv" path="res://Abilities/TargetingPatterns/LinePattern.gd" id="2_targeting"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3_damage"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_lofiw"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("3_damage")
+amount = 5
+scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("2_targeting")
+
+[resource]
+script = ExtResource("1_ability")
+ability_name = "Power Shot"
+description = "A telegraphed piercing arrow. Deals high damage to the first target hit. Triggers opportunity attack if ANY unit crosses the projectile path."
+tags = Array[String](["ranged", "projectile", "physical", "telegraphed"])
+action_point_cost = 1
+cooldown_turns = 3
+min_range = 2
+range = 6
+requires_line_of_sight = true
+targeting_pattern = SubResource("targeting_pattern")
+effects = Array[ExtResource("2_ecepr")]([SubResource("damage_effect")])
+ai_priority = 75
+execution_type = 1

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BasicAttack" load_steps=2 format=3 uid="uid://basic_ranged_projectile"]
+
+[ext_resource type="Script" path="res://Abilities/BasicAttack.gd" id="1_basic"]
+
+[resource]
+script = ExtResource("1_basic")
+range = 6
+damage_multiplier = 1.0
+attack_type = 2
+min_range = 1

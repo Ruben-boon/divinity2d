@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=4 format=3 uid="uid://basic_ranged_projectile"]
+
+[ext_resource type="Script" path="res://Abilities/Ability.gd" id="1_projectile"]
+[ext_resource type="Resource" path="res://Abilities/TargetingPatterns/LinePattern.tres" id="2_pattern"]
+[ext_resource type="Resource" path="res://Abilities/AbilityEffects/DamageEffect.tres" id="3_damage"]
+
+[resource]
+script = ExtResource("1_projectile")
+ability_name = "Ranged Projectile Attack"
+description = "Fire a projectile that is blocked by the first unit in path. Shows intent and triggers opportunity attacks when units walk into path."
+tags = ["ranged", "attack", "damage", "projectile"]
+action_point_cost = 2
+cooldown_turns = 0
+amount = 1
+min_range = 1
+range = 6
+requires_line_of_sight = false
+targeting_pattern = ExtResource("2_pattern")
+effects = [ExtResource("3_damage")]
+ai_priority = 70
+execution_type = 0

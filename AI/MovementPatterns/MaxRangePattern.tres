@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="MaxRangePattern" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://AI/MovementPatterns/MaxRangePattern.gd" id="1_maxrange"]
+
+[resource]
+script = ExtResource("1_maxrange")
+preferred_range = 5
