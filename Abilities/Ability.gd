@@ -159,8 +159,8 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	# EnemyUnit doesn't use action points
 
 	# Discard card from hand (only for PlayerUnit with card deck)
-	if actor is PlayerUnit and actor.card_deck:
-		actor.card_deck.discard_card(self)
+	if actor is PlayerUnit and actor.team_card_deck:
+		actor.team_card_deck.discard_card(self)
 
 	# Set cooldown (only for PlayerUnit - EnemyUnit cooldowns handled by GameBoard)
 	if actor.has_method("spend_action_points"):  # PlayerUnit

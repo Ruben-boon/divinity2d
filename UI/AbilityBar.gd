@@ -74,8 +74,8 @@ func show_abilities(unit: Unit) -> void:
 	var abilities_to_show: Array[Ability] = []
 
 	# For PlayerUnits with card system, show only hand
-	if unit is PlayerUnit and unit.card_deck:
-		abilities_to_show = unit.card_deck.hand.duplicate()
+	if unit is PlayerUnit and unit.team_card_deck:
+		abilities_to_show = unit.team_card_deck.hand.duplicate()
 		if OS.is_debug_build():
 			print("[AbilityBar] Showing %d cards from hand" % abilities_to_show.size())
 	else:
@@ -304,14 +304,14 @@ func update_deck_counter() -> void:
 		return
 
 	var player_unit = current_unit as PlayerUnit
-	if not player_unit.card_deck:
+	if not player_unit.team_card_deck:
 		if deck_label:
 			deck_label.visible = false
 		if discard_label:
 			discard_label.visible = false
 		return
 
-	var stats = player_unit.card_deck.get_stats()
+	var stats = player_unit.team_card_deck.get_stats()
 
 	# Update deck label (left)
 	if deck_label:
@@ -326,19 +326,22 @@ func update_deck_counter() -> void:
 
 ## Called when a card is drawn
 func _on_card_drawn(unit: Unit, card: Ability) -> void:
-	if unit == current_unit:
+	# With shared team deck, refresh if current unit is on the same team
+	if current_unit and current_unit is PlayerUnit and unit and unit.team == current_unit.team:
 		# Rebuild ability bar to show new hand
-		show_abilities(unit)
+		show_abilities(current_unit)
 
 
 ## Called when a card is discarded
 func _on_card_discarded(unit: Unit, card: Ability) -> void:
-	if unit == current_unit:
+	# With shared team deck, refresh if current unit is on the same team
+	if current_unit and current_unit is PlayerUnit and unit and unit.team == current_unit.team:
 		# Rebuild ability bar to show new hand
-		show_abilities(unit)
+		show_abilities(current_unit)
 
 
 ## Called when deck is shuffled
 func _on_deck_shuffled(unit: Unit) -> void:
-	if unit == current_unit:
+	# With shared team deck, refresh if current unit is on the same team
+	if current_unit and current_unit is PlayerUnit and unit and unit.team == current_unit.team:
 		update_deck_counter()

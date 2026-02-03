@@ -28,6 +28,7 @@ ability_name = "Defend"
 description = "Brace for impact! Gain 3 defense points that absorb damage for 1 turn. If damage exceeds defense, remaining damage hits HP."
 icon = ExtResource("5_icon")
 tags = Array[String](["buff", "self", "defense", "utility"])
+amount = 2
 range = 0
 targeting_pattern = SubResource("self_pattern")
 effects = Array[ExtResource("2_effect")]([SubResource("apply_buff_effect")])

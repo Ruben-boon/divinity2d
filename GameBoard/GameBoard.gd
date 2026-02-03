@@ -446,8 +446,8 @@ func _start_game() -> void:
 	# await get_tree().create_timer(1.0).timeout
 	# _test_new_systems(all_units)  # Disabled for now
 
-	# Start first turn
-	turn_manager.advance_turn()
+	# Start first turn (without ending it)
+	turn_manager.start_first_turn()
 
 
 ## Test the new Phase 1 systems (EventBus, StatusEffects, Actions)

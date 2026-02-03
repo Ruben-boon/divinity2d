@@ -19,6 +19,9 @@ var current_unit_index: int = 0
 ## Current round number (starts at 1).
 var round_number: int = 1
 
+## Shared card decks for each team (team-based card system)
+var team_card_decks: Dictionary = {}  # Unit.Team -> TeamCardDeck
+
 
 ## Initializes the turn manager with all units.
 ## Sorts units by speed and starts the first turn.
@@ -26,6 +29,7 @@ func initialize(units: Array) -> void:
 	initiative_queue.clear()
 	current_unit_index = 0
 	round_number = 1
+	team_card_decks.clear()
 
 	# Add all units to queue
 	for unit in units:
@@ -34,6 +38,12 @@ func initialize(units: Array) -> void:
 
 	# Sort by initiative value (speed), descending
 	_sort_initiative_queue()
+
+	# Initialize shared team card decks
+	_initialize_team_card_decks()
+
+	# Draw initial hands for all teams at combat start
+	_draw_team_hands()
 
 	print("=== Turn Order Initialized ===")
 	print("Round ", round_number)
@@ -56,6 +66,41 @@ func get_current_unit() -> Unit:
 	return initiative_queue[current_unit_index]
 
 
+## Starts the first turn without ending it (called at game start).
+func start_first_turn() -> void:
+	var first_unit = get_current_unit()
+	if not first_unit:
+		return
+
+	if OS.is_debug_build():
+		print("[TurnManager.start_first_turn] Starting first turn for ", first_unit.unit_name)
+
+	# Process status effects at turn start
+	first_unit.process_status_effects_start_turn()
+
+	# Restore action points (PlayerUnit only)
+	if first_unit is PlayerUnit:
+		first_unit.restore_action_points()
+		first_unit.tick_ability_cooldowns()
+
+	# Check if unit can act (not stunned)
+	if not first_unit.can_act():
+		print("[TurnManager] ", first_unit.unit_name, " is stunned! Skipping turn...")
+		advance_turn()  # Skip to next unit
+		return
+
+	var team_name = "PLAYER" if first_unit.team == Unit.Team.PLAYER else "ENEMY"
+
+	# Print with AP info for player units only
+	if first_unit is PlayerUnit:
+		print("[TurnManager] Turn started: ", first_unit.unit_name, " (", team_name, ") - Speed: ", first_unit.speed, " - AP: ", first_unit.current_action_points, "/", first_unit.max_action_points)
+	else:
+		print("[TurnManager] Turn started: ", first_unit.unit_name, " (", team_name, ") - Speed: ", first_unit.speed)
+
+	emit_signal("turn_started", first_unit)
+	EventBus.emit_signal("turn_started", first_unit)
+
+
 ## Advances to the next unit's turn.
 ## Wraps around to the start and increments round when queue completes.
 func advance_turn() -> void:
@@ -63,9 +108,8 @@ func advance_turn() -> void:
 	var previous_unit = get_current_unit()
 
 	if previous_unit:
-		# Discard hand at turn end (PlayerUnit with card deck)
-		if previous_unit is PlayerUnit and previous_unit.card_deck:
-			previous_unit.card_deck.discard_hand()
+		# NOTE: Card discarding now happens at END OF ROUND, not end of turn
+		# (removed per-unit card_deck.discard_hand() call)
 
 		# Process status effects at turn end
 		previous_unit.process_status_effects_end_turn()
@@ -81,6 +125,11 @@ func advance_turn() -> void:
 	if current_unit_index >= initiative_queue.size():
 		current_unit_index = 0
 		round_number += 1
+
+		# Discard all team hands at end of round, then draw new hands
+		_discard_all_team_hands()
+		_draw_team_hands()
+
 		emit_signal("round_completed", round_number)
 		EventBus.emit_signal("round_completed", round_number)
 		print("\n=== Round ", round_number, " ===")
@@ -105,10 +154,8 @@ func advance_turn() -> void:
 			next_unit.restore_action_points()
 			next_unit.tick_ability_cooldowns()
 
-			# Draw cards at turn start (card deck system)
-			if next_unit.card_deck:
-				var cards_to_draw = next_unit.hand_size
-				next_unit.card_deck.draw_cards(cards_to_draw)
+			# NOTE: Cards are now drawn at round start (in round_completed block above)
+			# Not per-unit anymore
 
 		# Check if unit can act (not stunned)
 		if not next_unit.can_act():
@@ -195,3 +242,55 @@ func _print_initiative_order() -> void:
 		var team_name = "PLAYER" if unit.team == Unit.Team.PLAYER else "ENEMY"
 		var marker = " <-- Current" if i == current_unit_index else ""
 		print("  ", i + 1, ". ", unit.unit_name, " (", team_name, ") - Speed: ", unit.speed, marker)
+
+
+## Initializes shared team card decks from player units
+func _initialize_team_card_decks() -> void:
+	# Group units by team
+	var player_units: Array[PlayerUnit] = []
+	var enemy_units: Array[PlayerUnit] = []  # Future: enemy card decks
+
+	for unit in initiative_queue:
+		if unit is PlayerUnit:
+			if unit.team == Unit.Team.PLAYER:
+				player_units.append(unit)
+			else:
+				enemy_units.append(unit)
+
+	# Create shared deck for player team
+	if not player_units.is_empty():
+		var player_deck = TeamCardDeck.new()
+		player_deck.initialize(player_units, Unit.Team.PLAYER)
+		team_card_decks[Unit.Team.PLAYER] = player_deck
+
+		# Link the shared deck to all player units
+		for unit in player_units:
+			unit.team_card_deck = player_deck
+
+		if OS.is_debug_build():
+			print("[TurnManager] Created shared card deck for PLAYER team with %d units" % player_units.size())
+
+	# Future: Create shared deck for enemy team if needed
+	# if not enemy_units.is_empty():
+	#     var enemy_deck = TeamCardDeck.new()
+	#     enemy_deck.initialize(enemy_units, Unit.Team.ENEMY)
+	#     team_card_decks[Unit.Team.ENEMY] = enemy_deck
+
+
+## Draws cards for all teams at the start of a round
+func _draw_team_hands() -> void:
+	if OS.is_debug_build():
+		print("[TurnManager._draw_team_hands] Drawing cards for %d teams" % team_card_decks.size())
+
+	for team in team_card_decks:
+		var deck: TeamCardDeck = team_card_decks[team]
+		if OS.is_debug_build():
+			print("[TurnManager._draw_team_hands] Drawing %d cards for team %s" % [deck.hand_size, "PLAYER" if team == Unit.Team.PLAYER else "ENEMY"])
+		deck.draw_cards(deck.hand_size)
+
+
+## Discards all cards for all teams at the end of a round
+func _discard_all_team_hands() -> void:
+	for team in team_card_decks:
+		var deck: TeamCardDeck = team_card_decks[team]
+		deck.discard_hand()
