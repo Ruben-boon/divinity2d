@@ -598,7 +598,7 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# Calculate walkable cells
 	var walkable_cells = get_walkable_cells(enemy)
 
-	# Decide all actions for this turn
+	# Decide all actions for this turn (use remaining_actions, not action_budget)
 	var actions = ai_brain.decide_turn(enemy, game_state, walkable_cells)
 
 	# Execute actions in sequence (telegraphed abilities will create intents here)

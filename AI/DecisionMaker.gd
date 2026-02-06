@@ -12,11 +12,13 @@ func _init():
 
 ## Select the next best action for the actor.
 ## Returns null if no valid actions remain.
+## used_ability_indices: Array of ability indices already selected this turn (prevents duplicates)
 func select_next_action(
 	actor: EnemyUnit,
 	game_state: GameState,
 	walkable_cells: Array,
-	budget: ActionBudgetSystem
+	budget: ActionBudgetSystem,
+	used_ability_indices: Array = []
 ) -> AIAction:
 
 	# Build action pool (abilities + basic attack)
@@ -34,6 +36,12 @@ func select_next_action(
 
 	# Try each action in priority order (greedy)
 	for action_data in action_pool:
+		# Check if ability already used this turn
+		if action_data.type == AIAction.Type.ABILITY and action_data.ability_index in used_ability_indices:
+			if OS.is_debug_build():
+				print("  ✗ %s - Already used this turn" % action_data.get_description())
+			continue
+
 		# Check budget constraints
 		if not _can_afford_action(action_data, budget):
 			if OS.is_debug_build():
@@ -200,18 +208,70 @@ func _try_execute_ability(
 
 	# Check if can use NOW (without moving)
 	var valid_targets = ability.get_valid_targets(actor, game_state)
-	if target.cell in valid_targets:
-		# For projectile abilities, check if path is clear of friendlies
+	var can_use_now = target.cell in valid_targets
+
+	if can_use_now:
+		# For projectile abilities, verify projectile will actually hit target
 		if ability is RangedProjectileAttackAbility:
+			# Calculate projectile path from current position
+			var direction = (target.cell - actor.cell).normalized()
+			var step_x = round(direction.x)
+			var step_y = round(direction.y)
+			var step_direction = Vector2(step_x, step_y)
+
+			var current_cell = actor.cell
+			var will_hit_target = false
+			var effective_range = ability._get_effective_range(actor)
+
+			for i in range(effective_range):
+				current_cell = current_cell + step_direction
+
+				if not game_state.grid.is_within_bounds(current_cell):
+					break
+
+				# Check if we hit the target
+				if current_cell == target.cell:
+					will_hit_target = true
+					break
+
+				# Check if blocked by any unit
+				var unit_at_cell = game_state.get_unit_at(current_cell)
+				if unit_at_cell:
+					break  # Blocked before reaching target
+
+			if not will_hit_target:
+				if OS.is_debug_build():
+					print("  ✗ %s - Projectile won't hit target at %s from %s" % [
+						ability.ability_name, target.cell, actor.cell
+					])
+				return null
+
+			# Also check if friendlies are in the path
 			if _is_projectile_path_blocked_by_friendlies(actor, target.cell, ability, game_state):
 				if OS.is_debug_build():
 					print("  ✗ %s - Friendly blocking projectile path to %s" % [
 						ability.ability_name, target.cell
 					])
-				# Can't shoot through friendlies - skip this
 				return null
 
-		# Can execute immediately!
+		# Check if we should reposition first to maintain ideal distance
+		var ideal_position = movement_pattern.calculate_ideal_position(
+			actor.cell, target.cell, walkable_cells, game_state
+		)
+
+		# If movement pattern wants us elsewhere AND we can afford to move
+		if ideal_position != actor.cell and budget.can_afford(2):
+			# Try to move and use ability from better position
+			var exec_cell = tactical_pathfinder.find_execution_position(
+				actor, ability, target, walkable_cells, game_state, movement_pattern
+			)
+			# Only move if we found a valid better position
+			if exec_cell != Vector2.INF and exec_cell != actor.cell:
+				# Verify target is still reachable from that position
+				if _can_reach_target_from_position(exec_cell, target.cell, ability, actor, game_state):
+					return _create_action(AIAction.Type.ABILITY, action, target.cell, 2, exec_cell)
+
+		# Either at ideal position, can't afford to move, or no better position - use ability now
 		return _create_action(AIAction.Type.ABILITY, action, target.cell, 1, actor.cell)
 
 	# Can't use now, try after moving
@@ -220,6 +280,14 @@ func _try_execute_ability(
 			actor, ability, target, walkable_cells, game_state, movement_pattern
 		)
 		if exec_cell != Vector2.INF and exec_cell != actor.cell:
+			return _create_action(AIAction.Type.ABILITY, action, target.cell, 2, exec_cell)
+
+		# Pathfinder couldn't find ideal position, try relaxed search
+		# Find ANY position where we can execute the attack, ignoring ideal distance
+		exec_cell = _find_any_attack_position(actor, ability, target, walkable_cells, game_state)
+		if exec_cell != Vector2.INF and exec_cell != actor.cell:
+			if OS.is_debug_build():
+				print("  → Using relaxed search: attack from %s (not ideal, but works)" % exec_cell)
 			return _create_action(AIAction.Type.ABILITY, action, target.cell, 2, exec_cell)
 
 	# Can't execute this turn, try moving closer
@@ -239,19 +307,69 @@ func _try_execute_basic_attack(
 
 	var basic_attack = action.basic_attack
 
+	if OS.is_debug_build():
+		print("  [BasicAttack] Evaluating from %s to %s" % [actor.cell, target.cell])
+
 	# Check if can attack NOW (without moving)
-	if basic_attack.can_target(actor.cell, target.cell, game_state):
+	var can_attack_now = basic_attack.can_target(actor.cell, target.cell, game_state)
+
+	if OS.is_debug_build():
+		print("  [BasicAttack] Can attack now: %s" % can_attack_now)
+
+	if can_attack_now:
+		# Check if we should reposition first to maintain ideal distance
+		var ideal_position = movement_pattern.calculate_ideal_position(
+			actor.cell, target.cell, walkable_cells, game_state
+		)
+
+		# If movement pattern wants us elsewhere AND we can afford to move
+		if ideal_position != actor.cell and budget.can_afford(2):
+			# Try to move and attack from better position
+			var exec_cell = tactical_pathfinder.find_basic_attack_position(
+				actor, basic_attack, target, walkable_cells, game_state, movement_pattern
+			)
+			# Only move if we found a valid better position
+			if exec_cell != Vector2.INF and exec_cell != actor.cell:
+				# Verify we can actually attack from that position
+				if basic_attack.can_target(exec_cell, target.cell, game_state):
+					return _create_action(AIAction.Type.BASIC_ATTACK, action, target.cell, 2, exec_cell)
+
+		# Either at ideal position, can't afford to move, or no better position - attack now
 		return _create_action(AIAction.Type.BASIC_ATTACK, action, target.cell, 1, actor.cell)
 
 	# Can't attack now, try after moving
+	if OS.is_debug_build():
+		print("  [BasicAttack] Can't attack now, trying after movement (budget: %s)" % budget.can_afford(2))
+
 	if budget.can_afford(2):
 		var exec_cell = tactical_pathfinder.find_basic_attack_position(
 			actor, basic_attack, target, walkable_cells, game_state, movement_pattern
 		)
+		if OS.is_debug_build():
+			print("  [BasicAttack] Pathfinder returned: %s" % exec_cell)
+
 		if exec_cell != Vector2.INF and exec_cell != actor.cell:
+			if OS.is_debug_build():
+				print("  [BasicAttack] ✓ Found position via pathfinder: %s" % exec_cell)
+			return _create_action(AIAction.Type.BASIC_ATTACK, action, target.cell, 2, exec_cell)
+
+		# Pathfinder couldn't find ideal position, try relaxed search
+		# Find ANY position where we can attack, ignoring ideal distance
+		if OS.is_debug_build():
+			print("  [BasicAttack] Pathfinder failed, trying relaxed search...")
+
+		exec_cell = _find_any_basic_attack_position(actor, basic_attack, target, walkable_cells, game_state)
+		if OS.is_debug_build():
+			print("  [BasicAttack] Relaxed search returned: %s" % exec_cell)
+
+		if exec_cell != Vector2.INF and exec_cell != actor.cell:
+			if OS.is_debug_build():
+				print("  [BasicAttack] ✓ Using relaxed search: attack from %s (not ideal, but works)" % exec_cell)
 			return _create_action(AIAction.Type.BASIC_ATTACK, action, target.cell, 2, exec_cell)
 
 	# Can't attack this turn, try moving closer
+	if OS.is_debug_build():
+		print("  [BasicAttack] No attack position found, falling back to movement")
 	return _try_fallback_movement(action, actor, target, walkable_cells, budget, game_state, movement_pattern)
 
 
@@ -301,6 +419,7 @@ func _try_fallback_movement(
 		actor.cell, target.cell, walkable_cells, game_state
 	)
 
+	# If ideal position is different from current, move there
 	if ideal_cell != Vector2.INF and ideal_cell != actor.cell:
 		var move_action = AIAction.new()
 		move_action.type = AIAction.Type.MOVE
@@ -309,7 +428,165 @@ func _try_fallback_movement(
 		move_action.move_to_cell = ideal_cell
 		return move_action
 
+	# If movement pattern says stay put, but we still can't execute action,
+	# just move closer to target as last resort
+	if not walkable_cells.is_empty():
+		var closest_cell = _get_closest_to_target(walkable_cells, target.cell, game_state)
+		if closest_cell != Vector2.INF and closest_cell != actor.cell:
+			var move_action = AIAction.new()
+			move_action.type = AIAction.Type.MOVE
+			move_action.priority = action.priority - 20  # Even lower priority (desperate move)
+			move_action.cost = 1
+			move_action.move_to_cell = closest_cell
+			return move_action
+
 	return null
+
+
+## Helper: Get closest cell to target from a list
+func _get_closest_to_target(
+	cells: Array,
+	target_cell: Vector2,
+	game_state: GameState
+) -> Vector2:
+	if cells.is_empty():
+		return Vector2.INF
+
+	var best_cell = cells[0]
+	var best_distance = game_state.get_distance(best_cell, target_cell)
+
+	for cell in cells:
+		var distance = game_state.get_distance(cell, target_cell)
+		if distance < best_distance:
+			best_distance = distance
+			best_cell = cell
+
+	return best_cell
+
+
+## Helper: Check if an ability can reach target from a specific position.
+## Similar to projectile validation but simpler - just checks if ability would work.
+func _can_reach_target_from_position(
+	from_cell: Vector2,
+	target_cell: Vector2,
+	ability: Ability,
+	actor: Unit,
+	game_state: GameState
+) -> bool:
+	# For projectile abilities, verify the projectile will hit
+	if ability is RangedProjectileAttackAbility:
+		var direction = (target_cell - from_cell).normalized()
+		var step_x = round(direction.x)
+		var step_y = round(direction.y)
+		var step_direction = Vector2(step_x, step_y)
+
+		var current_cell = from_cell
+		var effective_range = ability._get_effective_range(actor)
+
+		for i in range(effective_range):
+			current_cell = current_cell + step_direction
+
+			if not game_state.grid.is_within_bounds(current_cell):
+				return false
+
+			if current_cell == target_cell:
+				return true  # Projectile hits target
+
+			var unit_at_cell = game_state.get_unit_at(current_cell)
+			if unit_at_cell:
+				return false  # Blocked before reaching target
+
+		return false  # Didn't hit target
+
+	# For other abilities, just check range
+	var distance = game_state.get_distance(from_cell, target_cell)
+	var effective_range = ability._get_effective_range(actor)
+	var effective_min_range = ability._get_effective_min_range(actor)
+	return distance >= effective_min_range and distance <= effective_range
+
+
+## Find ANY position where we can execute an ability, ignoring movement pattern preferences.
+## This is a relaxed search that prioritizes "can attack at all" over "ideal positioning".
+func _find_any_attack_position(
+	actor: Unit,
+	ability: Ability,
+	target: Unit,
+	walkable_cells: Array,
+	game_state: GameState
+) -> Vector2:
+
+	var target_cell = target.cell
+	var best_cell = Vector2.INF
+	var best_score = -INF
+
+	# Try all walkable cells
+	for cell in walkable_cells:
+		# Can we use ability from this cell?
+		if not _can_reach_target_from_position(cell, target_cell, ability, actor, game_state):
+			continue
+
+		var distance = game_state.get_distance(cell, target_cell)
+		var score = 0.0
+
+		# For projectile abilities, prefer moderate distances (not adjacent)
+		if ability is RangedProjectileAttackAbility:
+			if distance == 1:
+				score = 20.0  # Adjacent is viable but not preferred
+			elif distance >= 2 and distance <= 4:
+				score = 100.0 - abs(distance - 3) * 10  # Prefer distance 3, then 2/4
+			else:
+				score = 50.0  # Far is okay
+		else:
+			# For non-projectile abilities, closer is fine
+			score = 100.0 - distance
+
+		if score > best_score:
+			best_score = score
+			best_cell = cell
+
+	return best_cell
+
+
+## Find ANY position where we can execute a basic attack, ignoring movement pattern preferences.
+## This is a relaxed search that prioritizes "can attack at all" over "ideal positioning".
+func _find_any_basic_attack_position(
+	actor: Unit,
+	basic_attack: BasicAttack,
+	target: Unit,
+	walkable_cells: Array,
+	game_state: GameState
+) -> Vector2:
+
+	var target_cell = target.cell
+	var best_cell = Vector2.INF
+	var best_score = -INF
+
+	# Try all walkable cells
+	for cell in walkable_cells:
+		# Can we attack from this cell?
+		if not basic_attack.can_target(cell, target_cell, game_state):
+			continue
+
+		var distance = game_state.get_distance(cell, target_cell)
+		var score = 0.0
+
+		# For ranged projectile attacks, prefer moderate distances (not adjacent)
+		if basic_attack.attack_type == BasicAttack.AttackType.RANGED_PROJECTILE:
+			if distance == 1:
+				score = 20.0  # Adjacent is viable but not preferred
+			elif distance >= 2 and distance <= 4:
+				score = 100.0 - abs(distance - 3) * 10  # Prefer distance 3, then 2/4
+			else:
+				score = 50.0  # Far is okay
+		else:
+			# For melee/direct attacks, closer is fine
+			score = 100.0 - distance
+
+		if score > best_score:
+			best_score = score
+			best_cell = cell
+
+	return best_cell
 
 
 ## Check if a projectile path is blocked by friendly units.

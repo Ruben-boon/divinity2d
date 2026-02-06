@@ -22,24 +22,29 @@ func decide_turn(
 
 	if OS.is_debug_build():
 		print("\n═══════════════════════════════════════════")
-		print("  AI TURN: %s (Budget: %d)" % [actor.unit_name, actor.action_budget])
+		print("  AI TURN: %s (Budget: %d)" % [actor.unit_name, actor.remaining_actions])
 		print("═══════════════════════════════════════════")
 
-	# Initialize budget
-	budget_system.reset(actor.action_budget)
+	# Initialize budget with remaining actions (may be less than full budget if intent was executed)
+	budget_system.reset(actor.remaining_actions)
 
 	# Select actions greedily
 	var selected_actions: Array[AIAction] = []
+	var used_ability_indices: Array = []  # Track abilities selected this turn
 
 	while budget_system.has_remaining():
 		var action = decision_maker.select_next_action(
-			actor, game_state, walkable_cells, budget_system
+			actor, game_state, walkable_cells, budget_system, used_ability_indices
 		)
 
 		if not action:
 			break  # No more valid actions
 
 		selected_actions.append(action)
+
+		# Track ability usage to prevent duplicates
+		if action.type == AIAction.Type.ABILITY and action.ability_index >= 0:
+			used_ability_indices.append(action.ability_index)
 
 		# Consume budget based on ACTUAL cost (may be 2 if action requires movement)
 		match action.type:
