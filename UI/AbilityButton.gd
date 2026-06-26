@@ -22,6 +22,7 @@ var is_selected: bool = false
 @onready var placeholder_color: ColorRect = $PlaceholderColor
 @onready var placeholder_label: Label = $PlaceholderColor/PlaceholderLabel
 @onready var icon_button: TextureButton = $IconButton
+@onready var hotkey_label: Label = $HotkeyLabel
 @onready var cooldown_overlay: Panel = $IconButton/CooldownOverlay
 @onready var cooldown_number: Label = $IconButton/CooldownOverlay/CooldownLabel
 @onready var tooltip: PanelContainer = $Tooltip
@@ -89,6 +90,15 @@ func setup(p_ability: Ability, p_owner: Unit) -> void:
 
 	# Initial refresh
 	refresh()
+
+
+## Sets the number-key hotkey label shown on this button.
+## An empty string hides the label (for slots beyond the hotkey range).
+func set_hotkey(hotkey: String) -> void:
+	if not hotkey_label:
+		return
+	hotkey_label.text = hotkey
+	hotkey_label.visible = hotkey != ""
 
 
 ## Refreshes button state (enabled/disabled, cooldown display)
@@ -187,6 +197,14 @@ func _on_mouse_exited() -> void:
 func _on_button_pressed() -> void:
 	if ability and owner_unit:
 		emit_signal("ability_clicked", ability, self)
+
+
+## Triggers this ability as if the button were clicked (used by number-key hotkeys).
+## Ignored when the button is disabled (on cooldown / not enough AP / unusable).
+func trigger() -> void:
+	if icon_button and icon_button.disabled:
+		return
+	_on_button_pressed()
 
 
 ## Gets current game state (helper for can_use check)

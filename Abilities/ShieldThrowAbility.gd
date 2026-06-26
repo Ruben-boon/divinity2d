@@ -18,30 +18,31 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
 		return
 
-	# Primary target must be an enemy at the targeted cell.
+	# The shield can be thrown at any cell. If a unit is there it gets hit; the
+	# projectile still flies and impacts even on an empty cell.
 	var primary = game_state.get_unit_at(target_cell)
-	if not primary or primary.team == actor.team:
-		EventBus.ability_failed.emit(actor, self, "Must target an enemy")
-		return
 
-	# Pay costs (only after validation passes).
+	# Pay costs.
 	if actor.has_method("spend_action_points"):
 		actor.spend_action_points(_get_effective_cost(actor))
 		current_cooldown = _get_effective_cooldown(actor)
 
-	# Wind-up animation (face the primary target). The projectile itself is
+	# Wind-up animation (face the targeted cell). The projectile itself is
 	# spawned separately so we control the caster -> primary -> secondary path.
 	await actor.play_attack(target_cell)
 
-	# --- First throw: caster -> primary ---
-	await _throw_projectile(actor.cell, primary.cell, game_board)
-	await _spawn_impact_effect(primary.cell, [primary.cell], game_board)
+	# --- First throw: caster -> target cell ---
+	await _throw_projectile(actor.cell, target_cell, game_board)
+	await _spawn_impact_effect(target_cell, [target_cell], game_board)
 
-	var hit_units: Array[Unit] = [primary]
-	_apply_effects(actor, primary, game_state, game_board)
+	var hit_units: Array[Unit] = []
+	if primary:
+		hit_units.append(primary)
+		_apply_effects(actor, primary, game_state, game_board)
 
 	# --- Find the ricochet target: nearest other enemy within radius ---
-	var secondary := _find_ricochet_target(actor, primary, game_state)
+	# Ricochet only happens when the shield actually struck a unit to bounce off.
+	var secondary: Unit = _find_ricochet_target(actor, primary, game_state) if primary else null
 
 	if secondary:
 		# Slight delay before the shield bounces onward.

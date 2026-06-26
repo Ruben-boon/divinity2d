@@ -172,10 +172,11 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 			actor.play_idle()
 		# If no defend animation, fall through to flash animation below
 	elif not is_self_buff:
-		# Only play unit's attack animation if ability doesn't have its own projectile
-		# (to avoid double projectiles)
-		if not projectile_sprite:
-			await actor.play_attack(actor.cell if needs_movement else target_cell)
+		# Always play the caster's attack (wind-up) animation when activating an
+		# ability, even when it also has its own projectile. play_attack() only
+		# animates the "attack" sprite - it does not spawn a projectile - so there
+		# is no double-projectile risk here.
+		await actor.play_attack(actor.cell if needs_movement else target_cell)
 
 	# Get all affected cells
 	# For movement-based abilities: actor has moved to target_cell, so use actor.cell for both

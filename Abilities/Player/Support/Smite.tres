@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="Ability" load_steps=10 format=3 uid="uid://csmite5m1te0h"]
+
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="2"]
+[ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="3"]
+[ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
+[ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="5"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6"]
+[ext_resource type="Texture2D" uid="uid://cbuw3ymy52ttg" path="res://Abilities/SkillIcons/lightning_strike.png" id="7"]
+[ext_resource type="SpriteFrames" uid="uid://c1dn44i0hijnd" path="res://Abilities/Spriteframes/holy_beam.tres" id="8"]
+
+[sub_resource type="Resource" id="damage_effect"]
+script = ExtResource("5")
+amount = 3
+damage_type = "holy"
+can_crit = false
+scales_with_stat = "magic_attack"
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("3")
+require_unit = true
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Smite"
+description = "Call down a pillar of holy light onto any enemy within range, dealing 3 + magic attack holy damage. Strikes from above, ignoring units in the way."
+icon = ExtResource("7")
+tags = Array[String](["ranged", "magical", "holy", "artillery"])
+range = 5
+targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("8")
+impact_size = Vector2(256, 320)
+effects = Array[ExtResource("4")]([SubResource("damage_effect")])
+ai_priority = 45

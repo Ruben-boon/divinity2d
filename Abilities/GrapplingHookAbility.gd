@@ -28,9 +28,10 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		push_error("[GrapplingHook] Invalid targeting pattern - must be LineProjectilePattern!")
 		return
 
-	# Find the first unit hit in the line
+	# Find the first unit hit in the line (any team - friend or foe can be hooked).
 	var target = line_pattern.get_first_unit_in_line(actor.cell, target_cell, actor, game_state, range)
 
+	# A hook needs something to grab - if the line is empty there's nothing to pull.
 	if not target:
 		EventBus.ability_failed.emit(actor, self, "No target hit by grappling hook")
 		return

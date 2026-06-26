@@ -19,13 +19,13 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 		if cell == caster_cell:
 			continue
 
-		# If require_empty, skip occupied cells
+		# If require_empty, skip occupied cells (caster physically moves here)
 		if require_empty and game_state.is_cell_occupied(cell):
 			continue
 
-		# Check if this cell is adjacent to at least one enemy
-		if _is_adjacent_to_enemy(cell, caster, game_state):
-			valid_targets.append(cell)
+		# NOTE: only_enemies / adjacency requirement intentionally ignored.
+		# Any reachable (empty) cell in range is a valid landing spot.
+		valid_targets.append(cell)
 
 	return valid_targets
 

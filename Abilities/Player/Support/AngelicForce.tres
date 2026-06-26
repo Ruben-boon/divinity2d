@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="AngelicForceAbility" load_steps=7 format=3 uid="uid://can6elf0rce01"]
+
+[ext_resource type="Script" path="res://Abilities/AngelicForceAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="2"]
+[ext_resource type="Script" uid="uid://cdgb2mrgw43vl" path="res://Abilities/TargetingPatterns/CircleAoEPattern.gd" id="3"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://cpvom7b7ktb32" path="res://Abilities/SkillIcons/push_back.png" id="5"]
+[ext_resource type="SpriteFrames" uid="uid://dcp5uqwjpj8sl" path="res://Abilities/Spriteframes/angelic_wings.tres" id="6"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("3")
+aoe_radius = 1
+require_unit_at_center = false
+only_enemies = false
+
+[resource]
+script = ExtResource("1")
+ability_name = "Angelic Force"
+description = "Smite a plus-shaped area with holy power, dealing 3 holy damage to every enemy caught. Enemies on the outer arms of the plus are also shoved 1 cell outward; an enemy hit dead-center is struck but stays put."
+icon = ExtResource("5")
+tags = Array[String](["holy", "ranged", "support", "movement"])
+action_point_cost = 2
+range = 4
+targeting_pattern = SubResource("targeting_pattern")
+impact_sprite = ExtResource("6")
+impact_size = Vector2(256, 256)
+ai_priority = 50

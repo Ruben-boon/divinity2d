@@ -8,7 +8,7 @@ const COLOR_MOVEMENT = Color(1.0, 1.0, 1.0, 0.2)      # White - movement range
 const COLOR_ABILITY = Color(1.0, 0.9, 0.3, 0.4)       # Yellow - ability targets
 const COLOR_AOE = Color(1.0, 0.5, 0.0, 0.6)           # Orange - AoE preview
 const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
-const COLOR_ABILITY_RANGE = Color(1.0, 1.0, 1.0, 0.3) # White - ability range circle
+const COLOR_ABILITY_RANGE = Color(1.0, 0.2, 0.2, 0.35) # Red - ability range / targetable cells
 
 ## Target marker colors
 const TARGET_MARKER_ENEMY = Color(1.0, 0.0, 0.0, 0.85)   # Red for enemy targets
@@ -130,10 +130,11 @@ func draw(cells: Array) -> void:
 	_draw_borders(cells)
 
 
-## Draws ability range (white) with target markers on valid targets.
-## Shows cursor markers (red for enemies, blue for friendlies) on targetable units.
-## @param range_cells: All cells within ability range
-## @param target_cells: Valid targetable cells
+## Draws the targetable cells (red) with target markers on units that can be hit.
+## Only the cells the ability is actually allowed to hit are tinted, so direction-
+## restricted abilities (e.g. diagonal-only) show just their valid tiles.
+## @param range_cells: All cells within ability range (kept for API compatibility; unused for the tint)
+## @param target_cells: Valid targetable cells (what gets drawn)
 ## @param game_state: GameState for checking unit teams
 func draw_ability_range_with_targets(range_cells: Array[Vector2], target_cells: Array[Vector2], game_state = null) -> void:
 	clear_overlay()
@@ -145,23 +146,24 @@ func draw_ability_range_with_targets(range_cells: Array[Vector2], target_cells: 
 		_marker_container.z_index = 10  # Above everything
 		get_parent().add_child(_marker_container)
 
-	# Set white color for all range tiles
+	# Set red color for the targetable tiles
 	modulate = COLOR_ABILITY_RANGE
 
-	# Draw all range cells in white
-	for cell in range_cells:
+	# Draw only the cells the ability can actually target
+	for cell in target_cells:
 		set_cell(cell, 0, Vector2i(0, 0))
 
 	# Draw target markers on valid targets
 	if game_state:
 		_draw_target_markers(target_cells, game_state)
 
-	# Draw borders around the full range area
-	_draw_borders(range_cells)
+	# Draw borders around the targetable area
+	_draw_borders(target_cells)
 
 
-## Draws AoE preview with range circle (white) and target markers.
-## Shows white range, with cursor markers on valid targets.
+## Draws AoE preview with the targetable cells (red) and target markers.
+## Only the cells the ability can actually target are tinted, matching
+## draw_ability_range_with_targets so direction-restricted abilities read correctly.
 func draw_aoe_with_range_and_targets(range_cells: Array[Vector2], target_cells: Array[Vector2], aoe_cells: Array[Vector2], game_state = null) -> void:
 	clear_overlay()
 
@@ -172,19 +174,19 @@ func draw_aoe_with_range_and_targets(range_cells: Array[Vector2], target_cells: 
 		_marker_container.z_index = 10  # Above everything
 		get_parent().add_child(_marker_container)
 
-	# Set white color for all range tiles
+	# Set red color for the targetable tiles
 	modulate = COLOR_ABILITY_RANGE
 
-	# Draw all range cells in white
-	for cell in range_cells:
+	# Draw only the cells the ability can actually target
+	for cell in target_cells:
 		set_cell(cell, 0, Vector2i(0, 0))
 
 	# Draw target markers on valid targets
 	if game_state:
 		_draw_target_markers(target_cells, game_state)
 
-	# Draw borders around the full range area
-	_draw_borders(range_cells)
+	# Draw borders around the targetable area
+	_draw_borders(target_cells)
 
 
 ## Draws AoE preview with valid targets (yellow) and AoE explosion area (orange overlay).

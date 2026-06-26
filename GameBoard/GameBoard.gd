@@ -13,7 +13,7 @@ const DIRECTIONS = [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 @export var terrain_layer_path: NodePath
 
 ## Auto-targeting: Automatically cast abilities when only 1 valid target exists
-@export var enable_auto_targeting: bool = true
+@export var enable_auto_targeting: bool = false
 
 var terrain_layer: TerrainLayer
 
@@ -133,6 +133,7 @@ func _ready() -> void:
 		ability_bar.ability_selected.connect(_on_ability_selected)
 		ability_bar.ability_hovered.connect(_on_ability_hovered)
 		ability_bar.ability_unhovered.connect(_on_ability_unhovered)
+		ability_bar.movement_selected.connect(_on_movement_selected)
 
 	# Initialize game
 	_reinitialize()
@@ -872,6 +873,31 @@ func _on_mouse_moved(new_cell: Vector2) -> void:
 # ABILITY TARGETING SYSTEM
 # ============================================================================
 
+## Called when player clicks the Movement button (or presses R).
+## Cancels any ability targeting and (re)shows the walkable-cell overlay so the
+## player can click a cell to move.
+func _on_movement_selected() -> void:
+	var current_unit = turn_manager.get_current_unit()
+
+	if not current_unit or current_unit.team != Unit.Team.PLAYER:
+		return
+	if not current_unit.is_selected:
+		return
+
+	# Leave ability targeting if active.
+	if _is_targeting_ability:
+		_cancel_ability_targeting()
+
+	# Already moved this turn - nothing to re-enter.
+	if _has_moved_this_turn:
+		return
+
+	# Show the movement overlay (get_walkable_cells draws it for player units).
+	_walkable_cells = get_walkable_cells(current_unit)
+	if not _walkable_cells.is_empty():
+		_unit_path.initialize(_walkable_cells)
+
+
 ## Called when player clicks an ability button in the AbilityBar.
 func _on_ability_selected(ability: Ability) -> void:
 	var current_unit = turn_manager.get_current_unit()
@@ -1072,6 +1098,23 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 	# Only show if hovering over a VALID target cell
 	if target_cell not in _ability_valid_targets:
 		_push_pull_preview.clear_preview()
+		return
+
+	# Angelic Force: plus-shaped AoE that shoves arm-cell units outward. Draw an
+	# outward arrow on each of the four arm cells (the center has no push).
+	if _selected_ability is AngelicForceAbility:
+		_push_pull_preview.clear_preview()
+		var caster_unit = turn_manager.get_current_unit()
+		for offset in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var arm_cell: Vector2 = target_cell + offset
+			if not grid.is_within_bounds(arm_cell):
+				continue
+			# Only show the outward arrow where it would actually push something:
+			# skip cells holding an ally (Angelic Force never affects friendlies).
+			var unit_on_arm = game_state.get_unit_at(arm_cell)
+			if unit_on_arm and caster_unit and unit_on_arm.team == caster_unit.team:
+				continue
+			_push_pull_preview.draw_push_pull_path([arm_cell], offset, false)
 		return
 
 	# Check if ability has push/pull effects

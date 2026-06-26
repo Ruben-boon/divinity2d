@@ -31,29 +31,9 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 			if not game_state.grid.is_within_bounds(cell):
 				break  # Out of bounds, stop this direction
 
-			# Check if there's a unit here
-			var unit_at_cell = game_state.get_unit_at(cell)
-
-			if unit_at_cell:
-				# Found a unit - this is a potential target
-				var is_valid = true
-
-				# Check team restrictions
-				if only_enemies and unit_at_cell.team == caster.team:
-					is_valid = false
-				if only_allies and unit_at_cell.team != caster.team:
-					is_valid = false
-
-				# Add to valid targets if passes checks
-				if is_valid:
-					valid_targets.append(cell)
-
-				# Unit blocks further projectile travel - stop this direction
-				break
-
-			# If require_unit, we can only target cells with units
-			# So don't add empty cells to valid targets
-			# Just continue tracing to find the first unit
+			# NOTE: require_unit / only_enemies / only_allies are intentionally ignored.
+			# Every in-range cell along the line is targetable (empty or occupied).
+			valid_targets.append(cell)
 
 	return valid_targets
 

@@ -26,32 +26,30 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
 		return
 
-	# Get target unit
-	var target = game_state.get_unit_at(target_cell)
-	if not target:
-		EventBus.ability_failed.emit(actor, self, "No target at cell")
-		return
-
 	# Pay costs
 	actor.spend_action_points(action_point_cost)
 	current_cooldown = cooldown_turns
 
-	# Face target and play attack animation
+	# Face target and play attack animation (always plays, even on an empty cell)
 	await actor.play_attack(target_cell)
 
-	# Deal damage after attack animation
-	target.take_damage(base_damage, actor)
-	EventBus.attack_hit.emit(actor, target, base_damage, false)
+	# Apply damage + push only if there's actually a unit on the targeted cell.
+	var target = game_state.get_unit_at(target_cell)
+	var hit_units: Array[Unit] = []
+	if target:
+		target.take_damage(base_damage, actor)
+		EventBus.attack_hit.emit(actor, target, base_damage, false)
 
-	# Then push (if target still alive) - centralized move handles collision damage + spatial sync
-	if target.is_alive():
-		var destination = CollisionSystem.calculate_push_destination(actor.cell, target_cell, push_distance)
-		await game_board.move_unit_to_cell(target, destination, "push", true, false)
+		# Then push (if target still alive) - centralized move handles collision damage + spatial sync
+		if target.is_alive():
+			var destination = CollisionSystem.calculate_push_destination(actor.cell, target_cell, push_distance)
+			await game_board.move_unit_to_cell(target, destination, "push", true, false)
+
+		hit_units.append(target)
+		print("[ShieldBash] ", actor.unit_name, " bashed ", target.unit_name, " for ", base_damage, " damage and pushed!")
 
 	# Emit event
-	EventBus.ability_used.emit(actor, self, [target])
-
-	print("[ShieldBash] ", actor.unit_name, " bashed ", target.unit_name, " for ", base_damage, " damage and pushed!")
+	EventBus.ability_used.emit(actor, self, hit_units)
 
 
 func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
@@ -62,14 +60,14 @@ func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:
 		for y in range(-range, range + 1):
 			var cell = actor.cell + Vector2(x, y)
 
-			# Must be in bounds
+			# Must be in bounds and not the caster's own cell
 			if not game_state.grid.is_within_bounds(cell):
 				continue
+			if cell == actor.cell:
+				continue
 
-			# Must have an enemy unit
-			var unit = game_state.get_unit_at(cell)
-			if unit and unit.team != actor.team and unit.is_alive():
-				targets.append(cell)
+			# Any cell in range is targetable (empty, friendly, or enemy).
+			targets.append(cell)
 
 	return targets
 

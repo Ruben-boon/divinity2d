@@ -19,12 +19,8 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 		if cell == caster_cell and not affects_caster:
 			continue
 
-		# Check if requires unit at center
-		if require_unit_at_center:
-			var unit_at_cell = game_state.get_unit_at(cell)
-			if not unit_at_cell:
-				continue
-
+		# NOTE: require_unit_at_center is intentionally ignored.
+		# Any cell within range can be the gust center.
 		valid_targets.append(cell)
 
 	return valid_targets

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BullRushAbility" load_steps=7 format=3 uid="uid://b8ullru5hch4r"]
+
+[ext_resource type="Script" path="res://Abilities/BullRushAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="2"]
+[ext_resource type="Script" uid="uid://batfykkdnoy43" path="res://Abilities/TargetingPatterns/LineProjectilePattern.gd" id="3"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4"]
+[ext_resource type="Texture2D" uid="uid://bb6nbrtx60nsb" path="res://Abilities/SkillIcons/dash_strike.png" id="5"]
+
+[sub_resource type="Resource" id="targeting_pattern"]
+script = ExtResource("3")
+only_enemies = true
+
+[resource]
+script = ExtResource("1")
+ability_name = "Bull Rush"
+description = "Charge forward up to 3 cells into the first enemy, dealing 3 damage and knocking them back 1 cell."
+icon = ExtResource("5")
+tags = Array[String](["melee", "physical", "movement"])
+action_point_cost = 3
+range = 3
+cooldown_turns = 3
+targeting_pattern = SubResource("targeting_pattern")
+ai_priority = 70

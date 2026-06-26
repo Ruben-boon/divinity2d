@@ -3,10 +3,16 @@
 class_name SingleTargetPattern
 extends TargetingPattern
 
+## Restricts which directions away from the caster are targetable.
+## ANY = every in-range cell. DIAGONAL = only the 4 diagonal lines (|dx| == |dy|).
+## ORTHOGONAL = only the 4 cardinal lines (dx == 0 or dy == 0).
+enum AllowedDirections { ANY, DIAGONAL, ORTHOGONAL }
+
 @export var require_unit: bool = false  ## If true, can only target cells with units
 @export var only_enemies: bool = false  ## If true, can only target enemy units
 @export var only_allies: bool = false   ## If true, can only target allied units
 @export var check_line_of_sight: bool = false  ## If true, cannot target units behind other units
+@export var allowed_directions: AllowedDirections = AllowedDirections.ANY  ## Restricts targeting to diagonal/orthogonal lines from the caster
 
 
 func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState, max_range: int, min_range: int = 0) -> Array[Vector2]:
@@ -31,29 +37,29 @@ func get_valid_targets(caster_cell: Vector2, caster: Unit, game_state: GameState
 				print("  [SingleTargetPattern]   Cell %s: ❌ blocked by unit" % cell)
 				continue
 
-		# Check if requires unit
-		if require_unit:
-			var unit_at_cell = game_state.get_unit_at(cell)
-			if not unit_at_cell:
-				continue
+		# Restrict to allowed directions (diagonal / orthogonal) from the caster.
+		if not _is_direction_allowed(caster_cell, cell):
+			continue
 
-			var unit_team = "PLAYER" if unit_at_cell.team == Unit.Team.PLAYER else "ENEMY"
-			var caster_team = "PLAYER" if caster.team == Unit.Team.PLAYER else "ENEMY"
-
-			# Check team restrictions
-			if only_enemies and unit_at_cell.team == caster.team:
-				print("  [SingleTargetPattern]   Cell %s: ❌ same team - %s (caster: %s)" % [cell, unit_team, caster_team])
-				continue
-			if only_allies and unit_at_cell.team != caster.team:
-				print("  [SingleTargetPattern]   Cell %s: ❌ different team - %s (caster: %s)" % [cell, unit_team, caster_team])
-				continue
-
-			print("  [SingleTargetPattern]   Cell %s: ✅ unit '%s' (team: %s)" % [cell, unit_at_cell.unit_name, unit_team])
-
+		# NOTE: require_unit / only_enemies / only_allies are intentionally ignored.
+		# Any cell within range is targetable (empty, friendly, enemy, water, etc).
 		valid_targets.append(cell)
 
 	print("  [SingleTargetPattern] Total valid targets: %d" % valid_targets.size())
 	return valid_targets
+
+
+## Helper: Returns true if the line from caster to cell satisfies the direction
+## restriction. ANY always passes; DIAGONAL requires |dx| == |dy|; ORTHOGONAL
+## requires the cell to share a row or column with the caster.
+func _is_direction_allowed(caster_cell: Vector2, cell: Vector2) -> bool:
+	match allowed_directions:
+		AllowedDirections.DIAGONAL:
+			return abs(cell.x - caster_cell.x) == abs(cell.y - caster_cell.y)
+		AllowedDirections.ORTHOGONAL:
+			return cell.x == caster_cell.x or cell.y == caster_cell.y
+		_:
+			return true
 
 
 ## Helper: Checks if there's a unit blocking the line of sight from 'from_cell' to 'to_cell'.

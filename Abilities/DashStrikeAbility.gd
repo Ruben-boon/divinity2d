@@ -22,60 +22,63 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		EventBus.ability_failed.emit(actor, self, "Cannot use ability")
 		return
 
-	# Get the targeting pattern
-	var line_pattern = targeting_pattern as LineProjectilePattern
-	if not line_pattern:
-		push_error("[DashStrike] Invalid targeting pattern - must be LineProjectilePattern!")
+	if target_cell == actor.cell:
+		EventBus.ability_failed.emit(actor, self, "Cannot dash onto own cell")
 		return
 
-	# Find the first unit hit in the line
-	var target = line_pattern.get_first_unit_in_line(actor.cell, target_cell, actor, game_state, range)
+	# Rush toward the targeted cell along a cardinal line. We charge as far as the
+	# path allows: if a unit blocks the way we stop adjacent to it and strike it;
+	# otherwise we rush all the way to the targeted (empty) cell.
+	var dash_direction = CollisionSystem.get_push_direction(actor.cell, target_cell)
+	var requested_distance = int(abs(target_cell.x - actor.cell.x) + abs(target_cell.y - actor.cell.y))
+	var max_distance = min(requested_distance, range)
 
-	if not target:
-		EventBus.ability_failed.emit(actor, self, "No target hit by dash")
-		return
-
-	# Check team (should only hit enemies)
-	if target.team == actor.team:
-		EventBus.ability_failed.emit(actor, self, "Cannot dash to allies")
-		return
-
-	# Calculate current distance to target
-	var current_distance = int(abs(target.cell.x - actor.cell.x) + abs(target.cell.y - actor.cell.y))
-
-	# If target is already adjacent (distance 1), can't dash
-	if current_distance <= 1:
-		EventBus.ability_failed.emit(actor, self, "Target is too close for dash")
-		print("[DashStrike] Target is already adjacent, can't dash")
-		return
+	# Walk the line outward to find where the charge ends and whom (if anyone) it hits.
+	var destination = actor.cell
+	var target: Unit = null
+	for step in range(1, max_distance + 1):
+		var cell = actor.cell + dash_direction * step
+		if not game_state.grid.is_within_bounds(cell):
+			break
+		var unit_at_cell = game_state.get_unit_at(cell)
+		if unit_at_cell:
+			# Stop adjacent to the first unit hit and strike it.
+			target = unit_at_cell
+			break
+		# Clear cell - keep rushing through it.
+		destination = cell
 
 	# Pay costs (only after validation passes)
 	actor.spend_action_points(action_point_cost)
 	current_cooldown = cooldown_turns
 
-	# Face target and play attack animation
-	await actor.play_attack(target.cell)
+	# Face the destination and play attack animation
+	await actor.play_attack(target.cell if target else target_cell)
 
-	# Dash to enemy - move caster adjacent to target
-	var dash_direction = CollisionSystem.get_push_direction(actor.cell, target.cell)
+	# Charge to the destination (using charge movement type for visual flair)
+	if destination != actor.cell:
+		print("[DashStrike] Charging ", actor.unit_name, " from ", actor.cell, " to ", destination)
+		await game_board.move_unit_to_cell(actor, destination, "charge", false, false)
 
-	# Move to cell adjacent to target (distance 1), not ON TOP of target
-	var destination = target.cell - dash_direction
+	# Deal damage to the struck unit, if any
+	var hit_units: Array[Unit] = []
+	if target and target.is_alive():
+		target.take_damage(damage_amount)
+		EventBus.unit_damaged.emit(target, damage_amount, actor, "physical")
+		hit_units.append(target)
+		if OS.is_debug_build():
+			print("[DashStrike] ", actor.unit_name, " deals ", damage_amount, " damage to ", target.unit_name)
 
-	print("[DashStrike] Dashing ", actor.unit_name, " from ", actor.cell, " to ", destination, " (adjacent to ", target.unit_name, ")")
+	# Hook for subclasses (e.g. Bull Rush knockback) to react after the hit lands.
+	await _on_dash_hit(actor, target, game_board)
 
-	# Move the caster (using charge movement type for visual flair)
-	await game_board.move_unit_to_cell(actor, destination, "charge", false, false)
+	EventBus.ability_used.emit(actor, self, hit_units)
+	print("[DashStrike] ", actor.unit_name, " charged to ", destination)
 
-	# Deal damage to target
-	target.take_damage(damage_amount)
-	EventBus.unit_damaged.emit(target, damage_amount, actor, "physical")
 
-	if OS.is_debug_build():
-		print("[DashStrike] ", actor.unit_name, " deals ", damage_amount, " damage to ", target.unit_name)
-
-	EventBus.ability_used.emit(actor, self, [target])
-	print("[DashStrike] ", actor.unit_name, " dashed to ", target.unit_name, " and struck them!")
+## Override point called right after the dash damage is applied. Base does nothing.
+func _on_dash_hit(_actor: Unit, _target: Unit, _game_board) -> void:
+	pass
 
 
 func get_valid_targets(actor: Unit, game_state: GameState) -> Array[Vector2]:

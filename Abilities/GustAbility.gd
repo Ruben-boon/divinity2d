@@ -39,6 +39,9 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		current_cooldown = effective_cooldown
 		print("[GUST] Set cooldown to %d turns" % effective_cooldown)
 
+	# Play the caster's attack animation toward the targeted area.
+	await actor.play_attack(target_cell)
+
 	# Play impact animation at center
 	if impact_sprite:
 		print("[GUST] Playing impact animation at center")

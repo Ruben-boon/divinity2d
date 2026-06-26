@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="ShieldThrowAbility" load_steps=11 format=3 uid="uid://c5h1ldsh1twvb"]
+[gd_resource type="Resource" script_class="ShieldThrowAbility" load_steps=12 format=3 uid="uid://c5h1ldsh1twvb"]
 
 [ext_resource type="Script" path="res://Abilities/ShieldThrowAbility.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
 [ext_resource type="Texture2D" uid="uid://cvsvq8f1exoex" path="res://Abilities/SkillIcons/shield_throw.png" id="5"]
 [ext_resource type="SpriteFrames" uid="uid://cwfo5mf40jivt" path="res://Abilities/Spriteframes/placeholder_circle.tres" id="6"]
+[ext_resource type="SpriteFrames" uid="uid://kvn75aaxwmru" path="res://Abilities/Spriteframes/holy_shield.tres" id="7"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="8"]
 
 [sub_resource type="Resource" id="damage_effect"]
@@ -18,6 +19,7 @@ scales_with_stat = "attack"
 script = ExtResource("2")
 require_unit = true
 only_enemies = true
+allowed_directions = 1
 
 [resource]
 script = ExtResource("1")
@@ -27,7 +29,8 @@ icon = ExtResource("5")
 tags = Array[String](["ranged", "physical"])
 range = 4
 targeting_pattern = SubResource("targeting_pattern")
-projectile_sprite = ExtResource("6")
+projectile_sprite = ExtResource("7")
+projectile_size = Vector2(96, 96)
 impact_sprite = ExtResource("6")
 impact_size = Vector2(96, 96)
 effects = Array[ExtResource("3")]([SubResource("damage_effect")])

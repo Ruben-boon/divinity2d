@@ -515,5 +515,41 @@ var needs_movement = pattern.requires_movement_to(target_cell, caster.cell)
 
 ---
 
+# Custom-Scripted Abilities (override `execute()`)
+
+Most abilities are pure data: an `Ability.tres` composed of a TargetingPattern +
+AbilityEffects. When an ability's logic doesn't fit that composition (it moves the
+caster, hits a hand-rolled set of cells, ricochets, etc.) write a small `Ability`
+subclass that overrides `execute(actor, target_cell, game_board)` and wire the
+`.tres` to it via `script_class`.
+
+Existing examples (all under `Abilities/`):
+
+| Script | Ability | Why it's custom |
+|---|---|---|
+| `ShieldThrowAbility.gd` | Shield Throw (Warrior) | Projectile travels caster→target, then ricochets to the nearest other enemy |
+| `DashStrikeAbility.gd` | Dash Strike | Caster charges to the first enemy in a line, then strikes. Exposes an `_on_dash_hit()` hook |
+| `BullRushAbility.gd` | Bull Rush (Warrior) | `extends DashStrikeAbility`, capped to a 3-cell rush; uses `_on_dash_hit()` to shove the target back 1 |
+| `AngelicForceAbility.gd` | Angelic Force (Monk) | Plus-shaped AoE: holy damage to every enemy in the plus; arm-cell enemies are shoved 1 cell outward, the center enemy isn't |
+
+**Contract when overriding `execute()`:** you take over the whole flow, so you must
+do what the base does — `can_use()` check, pay AP / set cooldown (PlayerUnit only),
+play the attack animation, spawn projectile/impact VFX, apply effects, and emit
+`EventBus.ability_used` (or `ability_failed`). All forced movement must go through
+`game_board.move_unit_to_cell(...)` so the spatial index and collision damage stay
+correct — never mutate `unit.cell` directly.
+
+**Subclass over duplicate:** Bull Rush reuses Dash Strike by extending it and only
+overriding the post-hit hook. Prefer that to copy-pasting an `execute()`.
+
+**Hover preview is not automatic.** AoE/displacement previews live in
+`GameBoard.gd`. Angelic Force's plus-with-outward-arrows is drawn by a dedicated
+`if _selected_ability is AngelicForceAbility` branch in
+`_update_push_pull_preview()` (the generic `_get_push_pull_info()` path only
+handles radial push/pull from the caster). A new custom displacement ability needs
+its own preview branch there if it wants arrows.
+
+---
+
 **Architecture Version**: 2.0
 **Last Updated**: January 19, 2026

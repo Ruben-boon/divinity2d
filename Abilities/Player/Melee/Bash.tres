@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=11 format=3 uid="uid://bu2jkiu33j7fp"]
+[gd_resource type="Resource" script_class="Ability" load_steps=12 format=3 uid="uid://bu2jkiu33j7fp"]
 
 [ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_aosij"]
@@ -8,11 +8,16 @@
 [ext_resource type="Texture2D" uid="uid://cuhaibqb1483q" path="res://Abilities/SkillIcons/bash.png" id="5"]
 [ext_resource type="SpriteFrames" uid="uid://civmoit3ysrse" path="res://Abilities/Spriteframes/impact_slash.tres" id="6"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="6_4m5oo"]
+[ext_resource type="Script" uid="uid://cini5vhydqfaj" path="res://Abilities/AbilityEffects/MoveEffect.gd" id="7"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")
 amount = 2
 scales_with_stat = "attack"
+
+[sub_resource type="Resource" id="push_effect"]
+script = ExtResource("7")
+move_type = 4
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
@@ -21,11 +26,11 @@ require_unit = true
 [resource]
 script = ExtResource("1")
 ability_name = "Bash"
-description = "Strike an enemy for 2 damage in melee range"
+description = "Strike an enemy for 2 damage and shove them back 1 cell. No cooldown."
 icon = ExtResource("5")
 tags = Array[String](["melee", "physical"])
 action_point_cost = 1
 targeting_pattern = SubResource("targeting_pattern")
 impact_sprite = ExtResource("6")
 impact_size = Vector2(320, 320)
-effects = Array[ExtResource("4")]([SubResource("damage_effect")])
+effects = Array[ExtResource("4")]([SubResource("damage_effect"), SubResource("push_effect")])

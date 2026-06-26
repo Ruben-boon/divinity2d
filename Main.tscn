@@ -22,6 +22,10 @@
 [ext_resource type="Resource" uid="uid://c5h1ldsh1twvb" path="res://Abilities/Player/Melee/ShieldThrow.tres" id="18_1w2xm"]
 [ext_resource type="Script" uid="uid://cbt5iarw1kbs8" path="res://relics/Relic.gd" id="18_c2s76"]
 [ext_resource type="Resource" uid="uid://bu2jkiu33j7fp" path="res://Abilities/Player/Melee/Bash.tres" id="19_5mkgo"]
+[ext_resource type="Resource" uid="uid://b8ullru5hch4r" path="res://Abilities/Player/Melee/BullRush.tres" id="19_bullrush"]
+[ext_resource type="Resource" uid="uid://bga6lc6l2n2vr" path="res://Abilities/Player/Support/Shackle.tres" id="26_shackle"]
+[ext_resource type="Resource" uid="uid://csmite5m1te0h" path="res://Abilities/Player/Support/Smite.tres" id="27_smite"]
+[ext_resource type="Resource" uid="uid://can6elf0rce01" path="res://Abilities/Player/Support/AngelicForce.tres" id="28_angelic"]
 [ext_resource type="SpriteFrames" uid="uid://cfp8oiaepx3xh" path="res://Units/spriteframes/warrior_spriteframes.tres" id="19_jt61w"]
 [ext_resource type="Resource" path="res://relics/BlessedAmulet.tres" id="19_y1tbi"]
 [ext_resource type="Texture2D" uid="uid://cnem1ynoomhja" path="res://UI Elements/Human Avatars/Avatars_06.png" id="20_w3rk5"]
@@ -106,7 +110,7 @@ grid = ExtResource("4")
 position = Vector2(983, 1957)
 script = ExtResource("11_playerunit")
 max_action_points = 5
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("17_c2s76"), ExtResource("17_5mkgo"), ExtResource("18_1w2xm"), ExtResource("19_5mkgo")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("19_5mkgo"), ExtResource("18_1w2xm"), ExtResource("19_bullrush")])
 max_ability_slots = 8
 starting_relics = Array[ExtResource("18_c2s76")]([ExtResource("19_y1tbi")])
 max_relic_slots = 3
@@ -122,7 +126,7 @@ sprite_frames = ExtResource("19_jt61w")
 position = Vector2(1180, 1868)
 script = ExtResource("11_playerunit")
 max_action_points = 5
-abilities = Array[ExtResource("12_sqvbp")]([ExtResource("25_jt61w"), ExtResource("26_v8qla"), ExtResource("27_y1tbi"), ExtResource("28_c2s76")])
+abilities = Array[ExtResource("12_sqvbp")]([ExtResource("26_shackle"), ExtResource("27_smite"), ExtResource("28_angelic")])
 max_ability_slots = 8
 starting_relics = Array[ExtResource("18_c2s76")]([])
 max_relic_slots = 3

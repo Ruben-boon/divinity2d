@@ -71,40 +71,14 @@ func get_affected_cells(target_cell: Vector2, caster_cell: Vector2, game_state: 
 	print("  [ArcPattern] Arc cells generated: %s (%d total)" % [arc_cells, arc_cells.size()])
 	print("  [ArcPattern] Filters: require_unit=%s, only_enemies=%s, only_allies=%s" % [require_unit, only_enemies, only_allies])
 
-	# Filter based on unit requirements
+	# NOTE: require_unit / only_enemies / only_allies are intentionally ignored.
+	# Every cell in the arc is affected (empty, friendly, or enemy).
 	for cell in arc_cells:
 		if not game_state.grid.is_within_bounds(cell):
 			print("  [ArcPattern]   Cell %s: ❌ out of bounds" % cell)
 			continue
 
-		var unit_at_cell = game_state.get_unit_at(cell)
-		var unit_name = unit_at_cell.unit_name if unit_at_cell else "none"
-		var unit_team = ("PLAYER" if unit_at_cell.team == Unit.Team.PLAYER else "ENEMY") if unit_at_cell else "N/A"
-
-		# Check unit requirements
-		if require_unit and unit_at_cell == null:
-			print("  [ArcPattern]   Cell %s: ❌ no unit (required)" % cell)
-			continue
-
-		if unit_at_cell != null:
-			if only_enemies and unit_at_cell.team == Unit.Team.PLAYER:
-				affected.append(cell)
-				print("  [ArcPattern]   Cell %s: ✅ enemy player unit '%s' (team: %s)" % [cell, unit_name, unit_team])
-			elif only_allies and unit_at_cell.team == Unit.Team.ENEMY:
-				affected.append(cell)
-				print("  [ArcPattern]   Cell %s: ✅ ally enemy unit '%s' (team: %s)" % [cell, unit_name, unit_team])
-			elif not only_enemies and not only_allies:
-				affected.append(cell)
-				print("  [ArcPattern]   Cell %s: ✅ any unit '%s' (team: %s)" % [cell, unit_name, unit_team])
-			else:
-				print("  [ArcPattern]   Cell %s: ❌ wrong team - unit '%s' (team: %s)" % [cell, unit_name, unit_team])
-		else:
-			# No unit at cell, include if we don't require units
-			if not require_unit:
-				affected.append(cell)
-				print("  [ArcPattern]   Cell %s: ✅ empty cell (allowed)" % cell)
-			else:
-				print("  [ArcPattern]   Cell %s: ❌ empty cell (unit required)" % cell)
+		affected.append(cell)
 
 	print("  [ArcPattern] Final affected cells: %s (%d total)" % [affected, affected.size()])
 	return affected

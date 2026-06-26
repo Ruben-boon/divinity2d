@@ -42,7 +42,7 @@ unit index and delegates to these managers (all instantiated in GameBoard):
 
 ### Abilities (data-driven, `Abilities/`)
 An `Ability` (`Abilities/Ability.gd`) is a `Resource` composed of:
-- **TargetingPattern** (`Abilities/TargetingPatterns/`) — valid + affected cells (single, line, arc, AoE, gust…).
+- **TargetingPattern** (`Abilities/TargetingPatterns/`) — valid + affected cells (single, line, arc, AoE, gust…). Abilities can target **any** in-range tile (empty/friendly/enemy/water); range/min-range/LoS/shape still apply, but unit/team filters are ignored. Self-relocation moves still need an empty destination.
 - **AbilityEffect** (`Abilities/AbilityEffects/`) — what it does (damage, heal, push, status…).
 - **AbilityCondition** (`Abilities/AbilityConditions/`) — usage gating.
 - **AbilityModifier** (`Abilities/AbilityModifiers/`) — relic/buff hooks via `ModifierSystem`.
