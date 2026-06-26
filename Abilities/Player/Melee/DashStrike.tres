@@ -1,16 +1,18 @@
-[gd_resource type="Resource" script_class="Ability" load_steps=7 format=3 uid="uid://cgcuheiejhi5m"]
+[gd_resource type="Resource" script_class="Ability" load_steps=8 format=3 uid="uid://cgcuheiejhi5m"]
 
 [ext_resource type="Script" uid="uid://d1a0msjs8c8vu" path="res://Abilities/DashStrikeAbility.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_lki17"]
 [ext_resource type="Script" uid="uid://batfykkdnoy43" path="res://Abilities/TargetingPatterns/LineProjectilePattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_yffom"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_yffom"]
+[ext_resource type="Texture2D" uid="uid://bb6nbrtx60nsb" path="res://Abilities/SkillIcons/dash_strike.png" id="5_icon"]
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")
 
 [resource]
 script = ExtResource("1")
+icon = ExtResource("5_icon")
 tags = Array[String](["melee", "physical", "movement"])
 range = 8
 targeting_pattern = SubResource("targeting_pattern")

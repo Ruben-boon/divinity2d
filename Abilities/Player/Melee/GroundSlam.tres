@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_bsyhk"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_bsyhk"]
-[ext_resource type="Texture2D" uid="uid://byecuqtdp1v60" path="res://Abilities/ActionBarIcons/8 (2).png" id="4_eswo5"]
+[ext_resource type="Texture2D" uid="uid://uw655hgnhcj1" path="res://Abilities/SkillIcons/ground_slam.png" id="4_eswo5"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")

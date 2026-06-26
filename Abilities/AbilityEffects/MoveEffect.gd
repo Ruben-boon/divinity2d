@@ -80,7 +80,8 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 		match move_type:
 			MoveType.PUSH_AWAY, MoveType.PULL_TOWARD:
 				# For push/pull, trace path to find actual stopping point
-				actual_destination = game_board.collision_system.trace_movement_path(target.cell, to_cell, game_board._units)
+				var reserved_check = game_board.is_cell_reserved if game_board.has_method("is_cell_reserved") else Callable()
+				actual_destination = game_board.collision_system.trace_movement_path(target.cell, to_cell, game_board._units, reserved_check)
 
 				if move_type == MoveType.PUSH_AWAY:
 					movement_type = "push"

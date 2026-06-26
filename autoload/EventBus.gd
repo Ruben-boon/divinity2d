@@ -224,6 +224,18 @@ signal player_victory()
 signal player_defeat()
 
 # ============================================================================
+# WAVE / SPAWN EVENTS
+# ============================================================================
+
+## Emitted when a spawn cell is telegraphed (marker shown, cell reserved) one round ahead.
+## Parameters: (cell: Vector2, round_number: int) where round_number is when the enemy spawns.
+signal wave_telegraphed(cell: Vector2, round_number: int)
+
+## Emitted when a waved enemy actually spawns on the board.
+## Parameters: (unit: Unit, cell: Vector2)
+signal enemy_spawned(unit: Unit, cell: Vector2)
+
+# ============================================================================
 # UI EVENTS
 # ============================================================================
 

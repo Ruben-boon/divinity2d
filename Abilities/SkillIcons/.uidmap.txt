@@ -1,0 +1,17 @@
+bash uid://cug9ibqb1483q res://Abilities/SkillIcons/bash.png
+dagger_throw uid://a3xpnxhb7bhxu res://Abilities/SkillIcons/dagger_throw.png
+defend uid://1t5b2e2gzxa15 res://Abilities/SkillIcons/defend.png
+defensive_stance uid://g81511zpq7kk8 res://Abilities/SkillIcons/defensive_stance.png
+entangle uid://3ry23k53aupmu res://Abilities/SkillIcons/entangle.png
+ground_slam uid://qckojd5gwatk3 res://Abilities/SkillIcons/ground_slam.png
+gust uid://5rf1r0wlqyep1 res://Abilities/SkillIcons/gust.png
+healing_touch uid://w3zch76bn4jnd res://Abilities/SkillIcons/healing_touch.png
+lightning_strike uid://4dpz8d2q4hx4s res://Abilities/SkillIcons/lightning_strike.png
+piercing_arrow uid://j3weuifv2qm0b res://Abilities/SkillIcons/piercing_arrow.png
+protect uid://zbmvm439t0v72 res://Abilities/SkillIcons/protect.png
+quick_shot uid://wwydgdxmfs8cm res://Abilities/SkillIcons/quick_shot.png
+regeneration_aura uid://4e0fn4qi58cq8 res://Abilities/SkillIcons/regeneration_aura.png
+shield_bash uid://5zfkoq0wcdtcx res://Abilities/SkillIcons/shield_bash.png
+shield_throw uid://gq7rdbdax5j5p res://Abilities/SkillIcons/shield_throw.png
+stab uid://u4akz8xhm80ko res://Abilities/SkillIcons/stab.png
+stealth uid://uktjuzpe4z5r2 res://Abilities/SkillIcons/stealth.png

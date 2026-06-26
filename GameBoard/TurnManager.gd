@@ -27,9 +27,9 @@ func initialize(units: Array) -> void:
 	current_unit_index = 0
 	round_number = 1
 
-	# Add all units to queue
+	# Add all units to queue (skip passive structures like the tower that never take a turn)
 	for unit in units:
-		if unit is Unit:
+		if unit is Unit and unit.acts_in_turn_order():
 			initiative_queue.append(unit)
 
 	# Sort by initiative value (speed), descending

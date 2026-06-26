@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bmvpd5gf7q06r" path="res://StatusEffects/RegenerationEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="4_ns0s4"]
-[ext_resource type="Texture2D" uid="uid://bpsv0aaswt0cg" path="res://Abilities/ActionBarIcons/4 (25).png" id="5_1k6qr"]
+[ext_resource type="Texture2D" uid="uid://cc5cjqbq7s7gv" path="res://Abilities/SkillIcons/regeneration_aura.png" id="5_1k6qr"]
 
 [sub_resource type="Resource" id="regen_status"]
 script = ExtResource("3")

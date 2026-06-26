@@ -7,7 +7,7 @@
 [ext_resource type="SpriteFrames" uid="uid://g682en36tf0i" path="res://Units/spriteframes/gnoll_spriteframes.tres" id="2_arrow"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_6r2ew"]
-[ext_resource type="Texture2D" uid="uid://bf5k6825s0nvj" path="res://Abilities/ActionBarIcons/6 (6).png" id="4_ko2jw"]
+[ext_resource type="Texture2D" uid="uid://cd3noelexcvhr" path="res://Abilities/SkillIcons/piercing_arrow.png" id="4_ko2jw"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("3")

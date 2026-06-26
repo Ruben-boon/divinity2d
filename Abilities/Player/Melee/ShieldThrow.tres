@@ -1,16 +1,17 @@
-[gd_resource type="Resource" script_class="ShieldThrowAbility" load_steps=10 format=3 uid="uid://c5h1ldsh1twvb"]
+[gd_resource type="Resource" script_class="ShieldThrowAbility" load_steps=11 format=3 uid="uid://c5h1ldsh1twvb"]
 
-[ext_resource type="Script" uid="uid://b8sh3trw0kn2y" path="res://Abilities/ShieldThrowAbility.gd" id="1"]
+[ext_resource type="Script" path="res://Abilities/ShieldThrowAbility.gd" id="1"]
+[ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
 [ext_resource type="Script" uid="uid://uidsj35mox8y" path="res://Abilities/TargetingPatterns/SingleTargetPattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="4"]
-[ext_resource type="Texture2D" uid="uid://brvh3aalhdkud" path="res://Abilities/ActionBarIcons/1 (9).png" id="5"]
-[ext_resource type="SpriteFrames" uid="uid://dkq7y3h2v8wln" path="res://Abilities/Spriteframes/placeholder_circle.tres" id="6"]
+[ext_resource type="Texture2D" uid="uid://cvsvq8f1exoex" path="res://Abilities/SkillIcons/shield_throw.png" id="5"]
+[ext_resource type="SpriteFrames" uid="uid://cwfo5mf40jivt" path="res://Abilities/Spriteframes/placeholder_circle.tres" id="6"]
+[ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="8"]
 
 [sub_resource type="Resource" id="damage_effect"]
 script = ExtResource("4")
 amount = 2
-damage_type = "physical"
 scales_with_stat = "attack"
 
 [sub_resource type="Resource" id="targeting_pattern"]
@@ -27,10 +28,7 @@ tags = Array[String](["ranged", "physical"])
 range = 4
 targeting_pattern = SubResource("targeting_pattern")
 projectile_sprite = ExtResource("6")
-projectile_size = Vector2(64, 64)
 impact_sprite = ExtResource("6")
 impact_size = Vector2(96, 96)
 effects = Array[ExtResource("3")]([SubResource("damage_effect")])
-ricochet_radius = 3
-ricochet_delay = 0.25
 ai_priority = 55

@@ -4,7 +4,7 @@ class_name UnitOverlay
 extends TileMapLayer
 
 ## Color modulation for different overlay modes
-const COLOR_MOVEMENT = Color(0.3, 0.5, 1.0, 0.4)      # Blue - movement range
+const COLOR_MOVEMENT = Color(1.0, 1.0, 1.0, 0.2)      # White - movement range
 const COLOR_ABILITY = Color(1.0, 0.9, 0.3, 0.4)       # Yellow - ability targets
 const COLOR_AOE = Color(1.0, 0.5, 0.0, 0.6)           # Orange - AoE preview
 const COLOR_FRIENDLY = Color(0.3, 1.0, 0.3, 0.4)      # Green - friendly targets
@@ -57,6 +57,25 @@ var _danger_container: Node2D = null
 var _danger_labels: Array[Label] = []
 var _active_danger_labels: int = 0
 var _danger_label_container: Node2D = null
+
+## Spawn-telegraph markers (persist across overlay redraws; cleared only by draw_spawn_markers).
+var _spawn_markers: Array[Sprite2D] = []
+var _active_spawn_markers: int = 0
+var _spawn_marker_container: Node2D = null
+
+## Color used to tint spawn-telegraph markers (purple = "enemy incoming here").
+const COLOR_SPAWN_MARKER = Color(0.8, 0.3, 1.0, 0.85)
+
+## Persistent terrain-surface tints (fire/water/oil). Drawn once at setup and
+## kept in their own container so normal overlay redraws never clear them.
+var _terrain_indicators: Array[ColorRect] = []
+var _active_terrain_indicators: int = 0
+var _terrain_container: Node2D = null
+
+## Per-surface tint colors (semi-transparent so the background reads through).
+const COLOR_SURFACE_FIRE = Color(1.0, 0.35, 0.1, 0.5)   # Orange-red
+const COLOR_SURFACE_WATER = Color(0.25, 0.5, 1.0, 0.45) # Blue
+const COLOR_SURFACE_OIL = Color(0.15, 0.12, 0.18, 0.55) # Dark slick
 
 
 ## Draws overlay with AP cost numbers and color-coded mode.
@@ -617,3 +636,134 @@ func _hide_all_danger_indicators() -> void:
 	for label in _danger_labels:
 		label.visible = false
 	_active_danger_labels = 0
+
+
+# ============================================================================
+# SPAWN TELEGRAPH MARKERS (Wave System)
+# ============================================================================
+
+## Draws spawn-telegraph markers on cells where enemies will appear next round.
+## These persist across normal overlay redraws (their own container, not cleared by
+## clear_overlay). Call again to refresh the full set.
+func draw_spawn_markers(cells: Array) -> void:
+	# Hide the previous set first (full refresh each call).
+	for marker in _spawn_markers:
+		marker.visible = false
+	_active_spawn_markers = 0
+
+	if not _spawn_marker_container:
+		_spawn_marker_container = Node2D.new()
+		_spawn_marker_container.name = "SpawnMarkers"
+		_spawn_marker_container.z_index = 14  # Above tiles, near danger indicators
+		get_parent().add_child(_spawn_marker_container)
+
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	for cell in cells:
+		var marker = _get_or_create_spawn_marker()
+		marker.position = cell * cell_size + cell_size / 2
+		marker.modulate = COLOR_SPAWN_MARKER
+		marker.visible = true
+
+
+## Gets or creates a spawn marker sprite from the pool.
+func _get_or_create_spawn_marker() -> Sprite2D:
+	var marker: Sprite2D = null
+
+	if _active_spawn_markers < _spawn_markers.size():
+		marker = _spawn_markers[_active_spawn_markers]
+	else:
+		marker = Sprite2D.new()
+		marker.texture = CURSOR_TEXTURE
+		marker.centered = true
+		marker.scale = Vector2(0.64062494, 0.64062494)
+
+		# Pulsing animation to read as an imminent threat.
+		var animation_player = AnimationPlayer.new()
+		animation_player.name = "AnimationPlayer"
+		marker.add_child(animation_player)
+
+		var animation = Animation.new()
+		animation.length = 1.0
+		animation.loop_mode = Animation.LOOP_LINEAR
+		var base_scale = Vector2(0.64062494, 0.64062494)
+		var scale_track = animation.add_track(Animation.TYPE_VALUE)
+		animation.track_set_path(scale_track, ".:scale")
+		animation.track_insert_key(scale_track, 0.0, base_scale * 0.85)
+		animation.track_insert_key(scale_track, 0.5, base_scale * 1.15)
+		animation.track_insert_key(scale_track, 1.0, base_scale * 0.85)
+
+		var library = AnimationLibrary.new()
+		library.add_animation("pulse", animation)
+		animation_player.add_animation_library("", library)
+		animation_player.play("pulse")
+
+		if _spawn_marker_container:
+			_spawn_marker_container.add_child(marker)
+		else:
+			add_child(marker)
+		_spawn_markers.append(marker)
+
+	_active_spawn_markers += 1
+	return marker
+
+
+# ============================================================================
+# TERRAIN SURFACE TINTS (fire / water / oil)
+# ============================================================================
+
+## Draws persistent colored tints on surface cells so the player can see which
+## tiles are on fire, wet, or oiled. Cells are grouped by surface type; pass the
+## cell arrays from GameBoard (read from the TerrainLayer). Call again to refresh
+## if terrain ever changes at runtime.
+func draw_terrain_surfaces(fire_cells: Array, water_cells: Array, oil_cells: Array) -> void:
+	# Hide the previous set (full refresh each call).
+	for indicator in _terrain_indicators:
+		indicator.visible = false
+	_active_terrain_indicators = 0
+
+	if not _terrain_container:
+		_terrain_container = Node2D.new()
+		_terrain_container.name = "TerrainSurfaces"
+		# Below units (which sit at z 0) but above the background, matching the
+		# intent visualizer's "render below units" convention.
+		_terrain_container.z_index = -1
+		get_parent().add_child(_terrain_container)
+
+	_draw_surface_group(fire_cells, COLOR_SURFACE_FIRE)
+	_draw_surface_group(water_cells, COLOR_SURFACE_WATER)
+	_draw_surface_group(oil_cells, COLOR_SURFACE_OIL)
+
+
+## Tints one group of cells with a single color.
+func _draw_surface_group(cells: Array, color: Color) -> void:
+	var cell_size_i = tile_set.tile_size if tile_set else Vector2i(80, 80)
+	var cell_size = Vector2(cell_size_i)
+
+	for cell in cells:
+		var indicator = _get_or_create_terrain_indicator()
+		indicator.position = cell * cell_size
+		indicator.size = cell_size
+		indicator.color = color
+		indicator.visible = true
+
+
+## Gets or creates a terrain-surface ColorRect from the pool.
+func _get_or_create_terrain_indicator() -> ColorRect:
+	var indicator: ColorRect = null
+
+	if _active_terrain_indicators < _terrain_indicators.size():
+		indicator = _terrain_indicators[_active_terrain_indicators]
+	else:
+		indicator = ColorRect.new()
+		indicator.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Don't block input
+
+		if _terrain_container:
+			_terrain_container.add_child(indicator)
+		else:
+			add_child(indicator)
+		_terrain_indicators.append(indicator)
+
+	_active_terrain_indicators += 1
+	return indicator

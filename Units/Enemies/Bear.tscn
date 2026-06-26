@@ -1,0 +1,31 @@
+[gd_scene load_steps=10 format=3 uid="uid://cbear0enemy0001"]
+
+[ext_resource type="PackedScene" uid="uid://d4mhjq651egt" path="res://Units/Unit.tscn" id="1_base"]
+[ext_resource type="Script" uid="uid://c3wj3te36u703" path="res://Units/EnemyUnit.gd" id="2_script"]
+[ext_resource type="Resource" path="res://AI/MovementPatterns/MediumProjectilePattern.tres" id="3_pattern"]
+[ext_resource type="Script" uid="uid://d4j58k2f38s22" path="res://Abilities/Ability.gd" id="4_ability"]
+[ext_resource type="Resource" uid="uid://dokp84ufnnpuk" path="res://Abilities/Enemy/Attack/HeavyStrike.tres" id="5_heavystrike"]
+[ext_resource type="Resource" uid="uid://dduiw6ou3076c" path="res://Abilities/BasicAttacks/RangedProjectileBasicAttack.tres" id="6_basic"]
+[ext_resource type="Texture2D" uid="uid://brmqv2ji4fufa" path="res://Units/Enemy Avatars/Enemy Avatars_14.png" id="7_portrait"]
+[ext_resource type="Texture2D" uid="uid://dxy2pd0sk247v" path="res://UI Elements/Background/sword_yellow_bg.png" id="8_infobg"]
+[ext_resource type="SpriteFrames" uid="uid://bidejawqu8ytq" path="res://Units/spriteframes/bear_spriteframes.tres" id="9_frames"]
+
+[node name="Bear" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
+ai_scorer_type = ""
+movement_pattern = ExtResource("3_pattern")
+tower_focus = 6.0
+attack_range = 5
+attack_type = 0
+abilities = Array[ExtResource("4_ability")]([ExtResource("5_heavystrike")])
+max_ability_slots = 2
+basic_attack = ExtResource("6_basic")
+action_budget = 2
+team = 1
+unit_name = "Bear"
+max_health = 20
+crit_chance = 30
+move_range = 3
+portrait = ExtResource("7_portrait")
+info_background = ExtResource("8_infobg")
+sprite_frames = ExtResource("9_frames")

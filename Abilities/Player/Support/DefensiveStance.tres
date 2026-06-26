@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://b54odom5pv5jm" path="res://StatusEffects/DefensiveStanceEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5"]
-[ext_resource type="Texture2D" uid="uid://cglg40ix1sf2b" path="res://Abilities/ActionBarIcons/8 (26).png" id="5_bwjbs"]
+[ext_resource type="Texture2D" uid="uid://denbgy3g60oth" path="res://Abilities/SkillIcons/defensive_stance.png" id="5_bwjbs"]
 
 [sub_resource type="Resource" id="defensive_stance_buff"]
 script = ExtResource("3")

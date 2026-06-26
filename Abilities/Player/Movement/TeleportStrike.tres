@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://bpd8qwv7hn6wa" path="res://Abilities/TargetingPatterns/AdjacentToEnemyPattern.gd" id="2"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
-[ext_resource type="Texture2D" uid="uid://b0nfvysvvubm3" path="res://Abilities/ActionBarIcons/3 (27).png" id="5_icon"]
+[ext_resource type="Texture2D" uid="uid://dxfolw3a2t880" path="res://Abilities/SkillIcons/teleport_strike.png" id="5_icon"]
 
 [sub_resource type="Resource" id="targeting_pattern"]
 script = ExtResource("2")

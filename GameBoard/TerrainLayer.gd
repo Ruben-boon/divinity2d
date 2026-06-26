@@ -61,6 +61,22 @@ func get_movement_cost(cell: Vector2) -> int:
 	var int_cell = Vector2(int(cell.x), int(cell.y))
 	return get_terrain_at(int_cell).movement_cost
 
+## Check if a cell is currently on fire (units standing here should burn).
+func is_on_fire(cell: Vector2) -> bool:
+	var int_cell = Vector2(int(cell.x), int(cell.y))
+	return get_terrain_at(int_cell).is_on_fire
+
+## Check if a cell extinguishes fire (water or otherwise wet surface).
+func is_wet(cell: Vector2) -> bool:
+	var int_cell = Vector2(int(cell.x), int(cell.y))
+	var terrain = get_terrain_at(int_cell)
+	return terrain.is_wet or terrain.terrain_type == "water"
+
+## Check if a cell is covered in oil (slick, flammable surface).
+func is_oiled(cell: Vector2) -> bool:
+	var int_cell = Vector2(int(cell.x), int(cell.y))
+	return get_terrain_at(int_cell).is_oiled
+
 ## Create TerrainData from tile custom data
 func _create_terrain_data_from_tile(tile_data: TileData) -> TerrainData:
 	var terrain = TerrainData.new()
@@ -74,6 +90,8 @@ func _create_terrain_data_from_tile(tile_data: TileData) -> TerrainData:
 	var wettable = tile_data.get_custom_data_by_layer_id(4) if tile_data else false
 	var flammable = tile_data.get_custom_data_by_layer_id(5) if tile_data else false
 	var oilable = tile_data.get_custom_data_by_layer_id(6) if tile_data else false
+	var on_fire = tile_data.get_custom_data_by_layer_id(7) if tile_data else false
+	var oiled = tile_data.get_custom_data_by_layer_id(8) if tile_data else false
 
 	terrain.is_walkable = walkable
 	terrain.blocks_line_of_sight = blocks_los
@@ -82,8 +100,30 @@ func _create_terrain_data_from_tile(tile_data: TileData) -> TerrainData:
 	terrain.is_wettable = wettable
 	terrain.is_flammable = flammable
 	terrain.is_oilable = oilable
+	terrain.is_on_fire = on_fire
+	terrain.is_oiled = oiled
 
 	return terrain
+
+## Returns all painted cells whose terrain matches a surface predicate.
+## Used to draw persistent surface tints (fire/water/oil) in the overlay.
+func get_cells_on_fire() -> Array[Vector2]:
+	return _collect_cells(func(t): return t.is_on_fire)
+
+func get_wet_cells() -> Array[Vector2]:
+	return _collect_cells(func(t): return t.is_wet or t.terrain_type == "water")
+
+func get_oiled_cells() -> Array[Vector2]:
+	return _collect_cells(func(t): return t.is_oiled)
+
+## Collects cached cells whose TerrainData satisfies `predicate`.
+func _collect_cells(predicate: Callable) -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for cell in _terrain_cache.keys():
+		if predicate.call(_terrain_cache[cell]):
+			result.append(cell)
+	return result
+
 
 ## Get all walkable cells within bounds (helper for GameBoard)
 func get_all_walkable_cells() -> Array[Vector2]:

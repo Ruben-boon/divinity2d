@@ -20,7 +20,7 @@ config/icon="res://icon.png"
 EventBus="*res://autoload/EventBus.gd"
 ModifierSystem="*res://autoload/ModifierSystem.gd"
 RelicManager="*res://autoload/RelicManager.gd"
-#CursorManager="*res://autoload/CursorManager.gd"
+CursorManager="*res://autoload/CursorManager.gd"
 
 [display]
 

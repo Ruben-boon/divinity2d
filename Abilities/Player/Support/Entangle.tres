@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://bw0pp7i6l8csb" path="res://Abilities/AbilityEffects/ApplyStatusEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="4"]
 [ext_resource type="Script" uid="uid://bqdpe3dj6xv37" path="res://StatusEffects/RootedEffect.gd" id="5"]
-[ext_resource type="Texture2D" uid="uid://i4c4uwlxsnw5" path="res://Abilities/ActionBarIcons/4 (4).png" id="5_6y0fl"]
+[ext_resource type="Texture2D" uid="uid://bp4yx6qccglci" path="res://Abilities/SkillIcons/entangle.png" id="5_6y0fl"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="5_whshb"]
 [ext_resource type="SpriteFrames" uid="uid://b8vogflsvrqcq" path="res://Abilities/Spriteframes/web.tres" id="6_web"]
 

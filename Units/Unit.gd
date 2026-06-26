@@ -400,6 +400,18 @@ func can_act() -> bool:
 	return true
 
 
+## Returns whether this unit participates in the initiative/turn order.
+## Most units do; passive structures (e.g. the defendable tower) override this to false.
+func acts_in_turn_order() -> bool:
+	return true
+
+
+## Returns whether this unit can be moved by forced movement (push/pull).
+## Structures like the tower override this to true to stay put.
+func is_immovable() -> bool:
+	return false
+
+
 ## Returns whether unit is stealthed (hidden from enemy AI targeting).
 func is_stealthed() -> bool:
 	return has_status_effect("Stealth")

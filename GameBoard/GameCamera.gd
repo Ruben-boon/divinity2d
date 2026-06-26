@@ -51,13 +51,14 @@ func _ready() -> void:
 
 	
 
-	# Start centered on the background
-	position = Vector2(background_width / 2.0, background_height / 2.0)
-	
-
-	# Set initial zoom
-	current_zoom = clamp(current_zoom, min_zoom, max_zoom)
+	# Start fully zoomed out (min_zoom = most area visible)
+	current_zoom = clamp(min_zoom, min_zoom, max_zoom)
 	zoom = Vector2(current_zoom, current_zoom)
+
+	# Start at the bottom of the map, horizontally centered.
+	# Clamp Y to the lowest valid position for the current zoom so the bottom edge is visible.
+	var half_viewport_height = (viewport_size.y / 2.0) / current_zoom
+	position = Vector2(background_width / 2.0, background_height - half_viewport_height)
 	
 
 

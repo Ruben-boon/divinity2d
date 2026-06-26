@@ -3,6 +3,10 @@
 class_name DecisionMaker
 extends RefCounted
 
+## Extra target-score bonus applied to the tower when no player unit is adjacent to it.
+## Makes enemies lunge at an exposed tower, punishing the player for stepping away.
+const TOWER_EXPOSURE_BONUS := 4.0
+
 var tactical_pathfinder: TacticalPathfinder
 
 
@@ -632,14 +636,40 @@ func _find_best_target(action: AIAction, actor: Unit, game_state: GameState) -> 
 			print("  → No valid targets (all dead or stealthed)")
 		return null
 
-	# Find closest valid target
-	var best_target = valid_targets[0]
-	var best_distance = game_state.get_distance(actor.cell, best_target.cell)
+	# Score each candidate. Base score favors closer targets; the defendable Tower
+	# gets a per-enemy bias (tower_focus) plus an exposure bonus when undefended,
+	# so enemies lean toward sieging the tower without ignoring nearby/blocking players.
+	var best_target = null
+	var best_score = -INF
 
 	for enemy in valid_targets:
 		var distance = game_state.get_distance(actor.cell, enemy.cell)
-		if distance < best_distance:
-			best_distance = distance
+		var score = -float(distance)  # Closer = higher
+
+		if enemy is TowerUnit:
+			score += _get_tower_focus(actor)
+			if _is_tower_undefended(enemy, game_state):
+				score += TOWER_EXPOSURE_BONUS
+
+		if score > best_score:
+			best_score = score
 			best_target = enemy
 
 	return best_target
+
+
+## Returns how strongly this actor prefers the tower (0.0 for non-EnemyUnit actors).
+func _get_tower_focus(actor: Unit) -> float:
+	if actor is EnemyUnit:
+		return (actor as EnemyUnit).tower_focus
+	return 0.0
+
+
+## A tower is "undefended" when no living player unit is adjacent to it (not body-blocking).
+## Undefended towers score higher, so enemies lunge when the player steps away.
+func _is_tower_undefended(tower: Unit, game_state: GameState) -> bool:
+	for dir in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var adjacent = game_state.get_unit_at(tower.cell + dir)
+		if adjacent and adjacent is PlayerUnit and adjacent.is_alive():
+			return false
+	return true

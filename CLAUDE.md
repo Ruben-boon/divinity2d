@@ -25,7 +25,9 @@ unit index and delegates to these managers (all instantiated in GameBoard):
 | Combat | `CombatSystem` (`Combat/CombatSystem.gd`) | Damage/heal resolution |
 | Intents | `IntentManager` / `IntentVisualizer` (`GameBoard/`); intent types in `Intents/` | Telegraphs enemy actions |
 | Collision/forced move | `CollisionSystem` (`GameBoard/CollisionSystem.gd`) | Push/pull, wall slams |
-| Movement overlay | `MovementOverlayManager` | Walkable-cell highlight |
+| Movement overlay | `MovementOverlayManager` | Walkable-cell highlight (terrain-cost weighted) |
+| Terrain | `TerrainLayer` (`GameBoard/TerrainLayer.gd`) + `TerrainData` | Per-cell properties: walkable, sight, move cost, elemental surfaces (fire/water/oil). See `docs/TERRAIN_SURFACE_SYSTEM.md` |
+| Waves | `WaveManager` (`GameBoard/WaveManager.gd`) + `WaveEntry` | Timed enemy spawns; telegraphs/reserves spawn cells one round ahead |
 
 **Autoloads** (`project.godot` → `[autoload]`):
 - `EventBus` (`autoload/EventBus.gd`) — game-wide signal bus (combat, movement, abilities, turns, intents).
@@ -35,7 +37,8 @@ unit index and delegates to these managers (all instantiated in GameBoard):
 ### Units
 - `Unit` (`Units/Unit.gd`) — base: grid position, stats (health, attack, defense, speed), movement, animation.
 - `PlayerUnit` (`Units/PlayerUnit.gd`) — adds **action points** + an `abilities` list. Each ability is gated by AP cost and cooldown. *(No card system — removed; abilities are used directly.)*
-- `EnemyUnit` (`Units/EnemyUnit.gd`) — AI-controlled, uses intents instead of AP.
+- `EnemyUnit` (`Units/EnemyUnit.gd`) — AI-controlled, uses intents instead of AP. Has `tower_focus` weighting how strongly it targets the tower. Spawnable enemies live as standalone scenes (e.g. `Units/Enemies/Bear.tscn`).
+- `TowerUnit` (`Units/TowerUnit.gd`) — passive friendly structure the player defends. Takes no turn, immovable, status-immune. If it dies → defeat. See `docs/TOWER_DEFENSE_MECHANIC.md`.
 
 ### Abilities (data-driven, `Abilities/`)
 An `Ability` (`Abilities/Ability.gd`) is a `Resource` composed of:
@@ -47,6 +50,7 @@ An `Ability` (`Abilities/Ability.gd`) is a `Resource` composed of:
 Concrete abilities are `.tres` resources under `Abilities/Player/…` and `Abilities/Enemy/…`.
 
 ### Other systems
+- **Waves & objective** — enemies arrive in timed waves (`WaveManager`) at authored cells, telegraphed one round ahead (cell reserved as a temporary wall). Win = clear all enemies with no waves pending; lose = the `TowerUnit` is destroyed. See `docs/WAVE_SPAWN_SYSTEM.md`, `docs/TOWER_DEFENSE_MECHANIC.md`.
 - **Status effects** — `StatusEffects/` (poison, haste, stun, regen, stealth, rooted, vulnerable…), processed by `TurnManager` at turn start/end.
 - **Relics** — `relics/` (`.gd` + `.tres`), driven by `ModifierSystem` + `RelicManager`.
 - **UI** — `UI/` (`AbilityBar`, `TurnOrderUI`, `UnitPortrait`, `UnitHealthBar`, intent tooltips).
@@ -94,12 +98,15 @@ reference, and verify against code if something looks stale.)*
 - **AI & enemies:** `AI_SYSTEM_ANALYSIS.md`, `AI_IMPLEMENTATION_PLAN.md`, `AI_LOGGING_GUIDE.md`, `ENEMY_SYSTEM.md`, `HOW_TO_ASSIGN_ENEMY_ABILITIES.md`, `TEST_NEW_AI.md`
 - **Intents:** `ABILITY_INTENT_SYSTEM.md`, `INTENT_COLOR_SYSTEM.md`
 - **Turns & movement:** `TURN_SYSTEM.md`, `FORCED_MOVEMENT_GUIDE.md`
+- **Controls & input:** `CONTROLS.md` (ability hotkeys, camera, auto-targeting toggle)
+- **Terrain:** `TERRAIN_SURFACE_SYSTEM.md`
+- **Waves & objective:** `WAVE_SPAWN_SYSTEM.md`, `TOWER_DEFENSE_MECHANIC.md`
 - **Relics:** `RELIC_SYSTEM_ENHANCEMENTS.md`, `COMBAT_START_RELICS_IMPLEMENTATION.md`, `SLAY_THE_SPIRE_RELIC_ANALYSIS.md`
 - **Units:** ~~`SQUIRREL_RANGED_UNIT.md`~~ (obsolete — the Squirrel unit was removed; ranged combat is now ability-driven)
 - **Project meta:** `PROJECT_STATUS.md`, `QUICK_START.md`, `LAUNCH_CHECKLIST.md`, `TODO.md`, `SCALABILITY_ANALYSIS.md`
 - **Archive:** `ARCHIVE_CLAUDE_OLD.md` — the old (outdated) CLAUDE.md, kept for reference only. Do not trust it; do not link new readers to it.
 
-System-local docs also live next to their code (e.g. `AI/README.md`, `Abilities/Enemy/Attack/README.md`).
+System-local docs also live next to their code (e.g. `AI/README.md`, `Abilities/Enemy/Attack/README.md`, `Abilities/SkillIcons/README.md`).
 
 ---
 

@@ -151,7 +151,9 @@ static func calculate_pull_destination(puller_cell: Vector2, target_cell: Vector
 
 ## Traces a path from start to end, returning the first blocked cell or the destination.
 ## Used for pull/push to check collisions along the path (not just at destination).
-func trace_movement_path(start_cell: Vector2, end_cell: Vector2, units_dict: Dictionary) -> Vector2:
+## `is_reserved` is an optional Callable(cell: Vector2) -> bool used to treat reserved
+## spawn cells as temporary walls (push/pull stops short of them).
+func trace_movement_path(start_cell: Vector2, end_cell: Vector2, units_dict: Dictionary, is_reserved: Callable = Callable()) -> Vector2:
 	# Calculate direction
 	var direction = end_cell - start_cell
 	var step_direction = Vector2.ZERO
@@ -176,6 +178,10 @@ func trace_movement_path(start_cell: Vector2, end_cell: Vector2, units_dict: Dic
 		# Check terrain
 		if terrain_layer and not terrain_layer.is_walkable(next_cell):
 			return current_cell  # Stop before hitting wall
+
+		# Check reserved spawn cell (temporary wall)
+		if is_reserved.is_valid() and is_reserved.call(next_cell):
+			return current_cell  # Stop before entering a reserved spawn cell
 
 		# Check unit collision
 		if units_dict.has(next_cell):

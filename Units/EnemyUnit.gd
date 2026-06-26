@@ -19,6 +19,12 @@ enum AttackType {
 ## Movement pattern determines positioning behavior
 @export var movement_pattern: MovementPattern
 
+## How strongly this enemy prefers attacking the defendable Tower over player units.
+## Added as a bonus to the tower's target score in DecisionMaker._find_best_target.
+## 0.0 = pure player-hunter (ignores the tower unless it's the only target);
+## higher = leans toward the tower (siege archetype).
+@export var tower_focus: float = 6.0
+
 @export_group("Attack & Intent")
 ## Attack range in cells (1 = melee, >1 = ranged).
 @export var attack_range: int = 1

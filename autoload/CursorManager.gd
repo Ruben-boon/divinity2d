@@ -1,73 +1,41 @@
-## Global cursor manager that handles custom cursor display
-## Uses a software cursor for reliable cursor changes with proper focus handling
-extends CanvasLayer
+## Global cursor manager. Sets a single custom hardware mouse cursor for the
+## whole game. It does not react to anything under the mouse.
+##
+## The cursor image is imported as a CompressedTexture2D, which
+## Input.set_custom_mouse_cursor handles unreliably, so we rebuild a plain
+## ImageTexture from its pixel data once at startup and feed that instead.
+extends Node
 
-## Cursor textures
-const CURSOR_DEFAULT = preload("res://UI Elements/Cursors/Cursor_01.png")
-const CURSOR_POINTER = preload("res://UI Elements/Cursors/Cursor_02.png")
-const CURSOR_ERROR = preload("res://UI Elements/Cursors/Cursor_03.png")
+## Source cursor image (64x64).
+const CURSOR_PATH := "res://UI Elements/Cursors/Cursor_01.png"
 
-## Current cursor state
-enum CursorState { DEFAULT, POINTER, ERROR }
-var current_state: CursorState = CursorState.DEFAULT
+## Display size for the cursor in pixels (source art is 64x64, far too big as a
+## live cursor). The image is scaled down to this before being handed to the OS.
+const CURSOR_SIZE := 48
 
-## Cursor sprite node
-var cursor_sprite: Sprite2D
+## Where the actual "click point" sits inside the (scaled) image, top-left origin.
+const HOTSPOT := Vector2(3, 2)
 
-## Hotspot offset for each cursor type (where the "click point" is on the image)
-var cursor_offset: Vector2 = Vector2(-16, -16)
 
 func _ready() -> void:
-	# DISABLED - CursorManager is no longer used
-	# Using default system cursor instead
-	return
-
-	# Set layer to always be on top
-	layer = 100
-
-	# Hide the hardware cursor and use only the custom cursor
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
-
-	# Create software cursor sprite
-	cursor_sprite = Sprite2D.new()
-	cursor_sprite.texture = CURSOR_DEFAULT
-	cursor_sprite.centered = false  # Position from top-left
-	add_child(cursor_sprite)
-
-	print("[CursorManager] Software cursor initialized - hardware cursor remains visible")
+	var tex := _build_cursor_texture(CURSOR_PATH)
+	if tex:
+		Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, HOTSPOT)
 
 
-func _process(_delta: float) -> void:
-	# DISABLED - CursorManager is no longer used
-	return
-
-	# Update cursor position to follow mouse with offset
-	if cursor_sprite:
-		cursor_sprite.position = get_viewport().get_mouse_position() + cursor_offset
-
-
-## Set cursor to default state
-func set_default() -> void:
-	_set_cursor(CursorState.DEFAULT, CURSOR_DEFAULT)
-
-
-## Set cursor to pointer state (clickable)
-func set_pointer() -> void:
-	_set_cursor(CursorState.POINTER, CURSOR_POINTER)
-
-
-## Set cursor to error state (invalid)
-func set_error() -> void:
-	_set_cursor(CursorState.ERROR, CURSOR_ERROR)
-
-
-## Internal function to change cursor
-func _set_cursor(state: CursorState, texture: Texture2D) -> void:
-	if current_state == state:
-		return  # Already in this state
-
-	current_state = state
-
-	if cursor_sprite:
-		cursor_sprite.texture = texture
-		print("[CursorManager] Cursor changed to: ", state)
+## Loads the cursor image from disk, scales it to CURSOR_SIZE, and wraps it in a
+## fresh ImageTexture suitable for Input.set_custom_mouse_cursor.
+func _build_cursor_texture(path: String) -> ImageTexture:
+	var src: Texture2D = load(path)
+	if src == null:
+		push_warning("[CursorManager] Failed to load cursor: " + path)
+		return null
+	var img: Image = src.get_image()
+	if img == null:
+		push_warning("[CursorManager] Cursor has no image data: " + path)
+		return null
+	# Decompress if needed so resizing works on plain RGBA8 pixels.
+	if img.is_compressed():
+		img.decompress()
+	img.resize(CURSOR_SIZE, CURSOR_SIZE, Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(img)

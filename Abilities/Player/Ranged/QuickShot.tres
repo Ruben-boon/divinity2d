@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://ct21tjwy4sm2v" path="res://Abilities/AbilityEffects/AbilityEffect.gd" id="2_6lggw"]
 [ext_resource type="Script" uid="uid://dai4qvqaft3fb" path="res://Abilities/AbilityEffects/DamageEffect.gd" id="3"]
 [ext_resource type="Script" uid="uid://dlm01h5432yho" path="res://Abilities/AbilityModifiers/AbilityModifier.gd" id="3_xrrr7"]
-[ext_resource type="Texture2D" uid="uid://7dlfbvvrl2qy" path="res://Abilities/ActionBarIcons/6 (5).png" id="4_vtd3s"]
+[ext_resource type="Texture2D" uid="uid://dlw0h3ddlsujs" path="res://Abilities/SkillIcons/quick_shot.png" id="4_vtd3s"]
 [ext_resource type="SpriteFrames" uid="uid://swe1mbam70lu" path="res://Abilities/Spriteframes/arrow.tres" id="6_2fcek"]
 
 [sub_resource type="Resource" id="damage_effect"]

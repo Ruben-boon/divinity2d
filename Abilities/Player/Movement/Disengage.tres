@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://Abilities/DisengageAbility.gd" id="1"]
 [ext_resource type="Script" uid="uid://d3ck1f7p023k5" path="res://Abilities/AbilityConditions/AbilityCondition.gd" id="1_cond"]
-[ext_resource type="Texture2D" uid="uid://bj81x42e4uxyj" path="res://Abilities/ActionBarIcons/5 (15).png" id="2_icon"]
+[ext_resource type="Texture2D" uid="uid://cgdf2uwl357c3" path="res://Abilities/SkillIcons/disengage.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1")

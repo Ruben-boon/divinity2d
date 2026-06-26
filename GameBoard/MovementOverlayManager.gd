@@ -17,6 +17,7 @@ enum OverlayMode {
 ## References
 var grid: Resource = null
 var unit_overlay: TileMapLayer = null
+var terrain_layer: TerrainLayer = null
 
 ## Current state
 var current_mode: OverlayMode = OverlayMode.NONE
@@ -25,9 +26,10 @@ var displayed_cells: Array[Vector2] = []
 
 
 ## Initializes the manager with references to grid and overlay.
-func initialize(p_grid: Resource, p_unit_overlay: TileMapLayer) -> void:
+func initialize(p_grid: Resource, p_unit_overlay: TileMapLayer, p_terrain_layer: TerrainLayer = null) -> void:
 	grid = p_grid
 	unit_overlay = p_unit_overlay
+	terrain_layer = p_terrain_layer
 
 
 ## Shows movement overlay with AP costs using pathfinding-based reachable tiles.
@@ -226,8 +228,9 @@ func _calculate_reachable_cells_pathfinding(start_cell: Vector2, max_ap: int, ob
 			if neighbor in obstacles:
 				continue
 
-			# Calculate cost to reach neighbor (1 AP per cell for now)
-			var move_cost = 1
+			# Calculate cost to reach neighbor. Terrain may raise this (e.g. oil
+			# slows). Walls/water are passed in via obstacles and skipped above.
+			var move_cost = terrain_layer.get_movement_cost(neighbor) if terrain_layer else 1
 			var new_cost = current_cost + move_cost
 
 			# Skip if too expensive or already visited with cheaper path
