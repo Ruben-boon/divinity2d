@@ -22,6 +22,10 @@ extends Resource
 @export var speed_modifier: int = 0
 ## Attack modifier (added to unit's attack stat).
 @export var attack_modifier: int = 0
+## Magic attack modifier (added to unit's magic_attack stat).
+@export var magic_attack_modifier: int = 0
+## Defense modifier (added to unit's defense stat).
+@export var defense_modifier: int = 0
 ## Movement range modifier (added to unit's move_range).
 @export var movement_modifier: int = 0
 

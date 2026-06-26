@@ -18,13 +18,26 @@ func find_execution_position(
 	var actor_cell = actor.cell
 	var target_cell = target.cell
 
+	if OS.is_debug_build():
+		print("    [TacticalPathfinder] Finding execution position for %s" % ability.ability_name)
+		print("      Actor: %s, Target: %s (%s)" % [actor_cell, target_cell, target.unit_name])
+
 	# Calculate ideal position based on movement pattern FIRST
 	var ideal_cell = movement_pattern.calculate_ideal_position(
-		actor_cell, target_cell, walkable_cells, game_state
+		actor_cell, target_cell, walkable_cells, game_state, actor, ability, null
 	)
+
+	if OS.is_debug_build():
+		var pattern_name = movement_pattern.get_class()
+		AILogger.log_movement_decision(
+			actor, target, actor_cell, target_cell, ideal_cell,
+			walkable_cells, game_state, pattern_name
+		)
 
 	# If already at ideal position, stay here
 	if ideal_cell == actor_cell:
+		if OS.is_debug_build():
+			print("      → Staying at current position (already ideal)")
 		return actor_cell
 
 	# Check if target is reachable from ideal position
@@ -34,17 +47,23 @@ func find_execution_position(
 	)
 
 	if can_reach_from_ideal:
+		if OS.is_debug_build():
+			print("      → Using ideal position: %s" % ideal_cell)
 		return ideal_cell
+	elif OS.is_debug_build():
+		print("      → Ideal position can't reach target, searching alternatives...")
 
 	# Ideal position doesn't work, try all walkable cells
 	# Find the one that gets us closest to ideal while still being able to attack
 	var best_cell: Vector2 = Vector2.INF
 	var best_score: float = -INF
 
+	if OS.is_debug_build():
+		print("      Scoring %d walkable cells:" % walkable_cells.size())
+
 	for cell in walkable_cells:
 		# Can we attack target from this cell?
-		if not _can_reach_target_from_cell(cell, target_cell, ability, actor, game_state):
-			continue
+		var can_attack = _can_reach_target_from_cell(cell, target_cell, ability, actor, game_state)
 
 		var distance_to_target = game_state.get_distance(cell, target_cell)
 		var distance_to_ideal = game_state.get_distance(cell, ideal_cell)
@@ -62,9 +81,24 @@ func find_execution_position(
 			# For other abilities, just prefer closer to ideal
 			score = 100.0 - distance_to_ideal
 
+		if OS.is_debug_build() and can_attack:
+			var reason = "Projectile ideal" if ability is RangedProjectileAttackAbility and distance_to_target >= 2 and distance_to_target <= 4 else ""
+			if distance_to_target == 1 and ability is RangedProjectileAttackAbility:
+				reason = "Too close (adjacent)"
+			AILogger.log_tactical_scoring(cell, can_attack, distance_to_target, distance_to_ideal, score, reason)
+
+		if not can_attack:
+			continue
+
 		if score > best_score:
 			best_score = score
 			best_cell = cell
+
+	if OS.is_debug_build():
+		if best_cell != Vector2.INF:
+			print("      → Best alternative: %s (score: %.1f)" % [best_cell, best_score])
+		else:
+			print("      → No valid attack positions found")
 
 	# Only return a cell if we actually found one that can attack
 	# Don't fall back to closest cell - let caller handle that
@@ -86,7 +120,7 @@ func find_basic_attack_position(
 
 	# Calculate ideal position based on movement pattern FIRST
 	var ideal_cell = movement_pattern.calculate_ideal_position(
-		actor_cell, target_cell, walkable_cells, game_state
+		actor_cell, target_cell, walkable_cells, game_state, actor, null, basic_attack
 	)
 
 	# If already at ideal position, stay here
@@ -102,13 +136,21 @@ func find_basic_attack_position(
 	var best_score: float = -INF
 
 	if OS.is_debug_build():
-		print("[TacticalPathfinder] Searching %d walkable cells for basic attack position" % walkable_cells.size())
-		print("[TacticalPathfinder] Attack type: %s, Ideal cell: %s" % [basic_attack.attack_type, ideal_cell])
+		print("    [TacticalPathfinder] Finding basic attack position")
+		print("      Attack type: %s, Range: %d" % [
+			"MELEE" if basic_attack.attack_type == BasicAttack.AttackType.MELEE else "RANGED_PROJECTILE",
+			basic_attack.range
+		])
+		var pattern_name = movement_pattern.get_class()
+		AILogger.log_movement_decision(
+			actor, target, actor_cell, target_cell, ideal_cell,
+			walkable_cells, game_state, pattern_name
+		)
+		print("      Scoring %d walkable cells:" % walkable_cells.size())
 
 	for cell in walkable_cells:
 		# Can we attack from this cell?
-		if not basic_attack.can_target(cell, target_cell, game_state):
-			continue
+		var can_attack = basic_attack.can_target(cell, target_cell, game_state)
 
 		var distance_to_target = game_state.get_distance(cell, target_cell)
 		var distance_to_ideal = game_state.get_distance(cell, ideal_cell)
@@ -126,15 +168,24 @@ func find_basic_attack_position(
 			# For melee/direct attacks, just prefer closer to ideal
 			score = 100.0 - distance_to_ideal
 
-		if OS.is_debug_build():
-			print("  Cell %s: dist_to_target=%d, dist_to_ideal=%d, score=%.1f" % [cell, distance_to_target, distance_to_ideal, score])
+		if OS.is_debug_build() and can_attack:
+			var reason = "Melee range" if basic_attack.attack_type == BasicAttack.AttackType.MELEE else "Projectile ideal"
+			if distance_to_target == 1 and basic_attack.attack_type == BasicAttack.AttackType.RANGED_PROJECTILE:
+				reason = "Too close (adjacent)"
+			AILogger.log_tactical_scoring(cell, can_attack, distance_to_target, distance_to_ideal, score, reason)
+
+		if not can_attack:
+			continue
 
 		if score > best_score:
 			best_score = score
 			best_cell = cell
 
 	if OS.is_debug_build():
-		print("[TacticalPathfinder] Best cell: %s (score: %.1f)" % [best_cell, best_score])
+		if best_cell != Vector2.INF:
+			print("      → Best position: %s (score: %.1f)" % [best_cell, best_score])
+		else:
+			print("      → No valid attack positions found")
 
 	# Only return a cell if we actually found one that can attack
 	# Don't fall back to closest cell - let caller handle that

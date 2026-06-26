@@ -129,7 +129,7 @@ The AI builds a priority list of ALL possible actions (abilities + movement), so
 
 ## Implementation Details
 
-### AIController Simplified System (`GameBoard/AIController.gd`)
+### DecisionMaker Simplified System (`AI/DecisionMaker.gd`)
 
 ```gdscript
 func decide_actions(enemy: EnemyUnit, ...) -> Array[Dictionary]:

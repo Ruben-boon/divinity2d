@@ -418,7 +418,7 @@ Add ability to enemy's `abilities` array - **that's it!**
 
 **No code changes needed in**:
 - Ability.gd (movement handling is generic)
-- AIController.gd (uses explicit interface)
+- DecisionMaker.gd (uses explicit interface)
 - AbilityIntent.gd (uses explicit interface)
 - GameBoard.gd (delegates to Ability.execute)
 
@@ -508,7 +508,7 @@ var needs_movement = pattern.requires_movement_to(target_cell, caster.cell)
 1. `TargetingPattern.gd` - Added interface methods
 2. `SwipePattern.gd` - Implemented `returns_positions()`
 3. `Ability.gd` - Replaced heuristic with explicit check
-4. `AIController.gd` - Replaced heuristics (2 locations)
+4. `AI/DecisionMaker.gd` - Replaced heuristics (2 locations)
 5. `AbilityIntent.gd` - Replaced heuristic in visualization
 
 **Lines changed**: ~35 total (net positive due to better clarity)

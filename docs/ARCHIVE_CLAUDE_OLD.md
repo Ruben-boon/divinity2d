@@ -1,4 +1,4 @@
-# Tactical RPG Movement - Godot Project Documentation
+<!-- # Tactical RPG Movement - Godot Project Documentation
 
 ## Project Overview
 
@@ -1086,4 +1086,4 @@ Future developers should focus on adding:
 2. Combat system
 3. AI for enemy units
 4. Additional unit types and abilities
-5. Level progression and win conditions
+5. Level progression and win conditions -->

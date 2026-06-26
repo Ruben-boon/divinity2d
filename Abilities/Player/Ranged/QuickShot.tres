@@ -24,7 +24,6 @@ script = ExtResource("1")
 ability_name = "Quick Shot"
 description = "Fire a quick arrow in a straight or diagonal line at an enemy for 2 damage. Fires in 8 directions (cardinal + diagonal)."
 icon = ExtResource("4_vtd3s")
-amount = 2
 range = 6
 targeting_pattern = SubResource("targeting_pattern")
 projectile_sprite = ExtResource("6_2fcek")

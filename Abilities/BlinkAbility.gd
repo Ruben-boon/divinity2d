@@ -30,9 +30,8 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 
 	print("[Blink] ", actor.unit_name, " blinks to ", target_cell)
 
-	# Teleport
-	var teleport_action = TeleportAction.new(false)
-	await teleport_action.execute(actor, target_cell, game_board)
+	# Teleport caster to the target cell (centralized move keeps spatial index in sync)
+	await game_board.move_unit_to_cell(actor, target_cell, "teleport", false, false)
 
 	EventBus.ability_used.emit(actor, self, [])
 	print("[Blink] Teleport complete!")

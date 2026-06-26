@@ -23,16 +23,6 @@ var current_action_points: int = 7
 ## Maximum number of relic slots.
 @export var max_relic_slots: int = 3
 
-@export_group("Card System")
-## Maximum number of cards in hand (can be increased by upgrades/relics).
-## NOTE: This is now set on the shared TeamCardDeck, not per-unit
-@export var hand_size: int = 5
-
-## Reference to shared team card deck (set by TurnManager).
-## All player units share the same deck for the round.
-var team_card_deck: TeamCardDeck = null
-
-
 func _ready() -> void:
 	super._ready()
 
@@ -43,9 +33,6 @@ func _ready() -> void:
 	for relic in starting_relics:
 		if relic:
 			RelicManager.equip_relic(self, relic)
-
-	# NOTE: Card deck is now managed by TurnManager as a shared TeamCardDeck
-	# team_card_deck will be set by TurnManager.initialize()
 
 
 ## Restores action points to maximum at the start of turn.

@@ -1,75 +1,50 @@
-# Launch Checklist - New Architecture Branch
+# Relic ↔ Ability Tag Interaction (Archer's Focus example)
 
-## ✅ Code Changes Complete
+> This file was originally a one-time launch checklist for an old migration branch.
+> It has been rewritten to keep only the still-accurate, useful part: how
+> tag-based relic modifiers work, using **Archer's Focus** as the example.
 
-All necessary code changes have been made. The game should launch without errors.
+## How it works
 
-## Editor Changes Required (Optional)
-
-### If you want to test QuickShot with Archer's Focus relic:
-
-1. **Open Godot Editor**
-2. **Navigate to:** `Abilities/Cat/QuickShot.tres`
-3. **In Inspector, add tags:**
-   - Click the "Tags" field (newly added)
-   - Add two elements:
-     - `"ranged"`
-     - `"physical"`
-4. **Save:** Ctrl+S
-
-### If you just want to test that the game runs:
-
-**No editor changes needed!** Just launch the game.
-
-## What Works Now
-
-✅ Game launches without errors
-✅ Movement system works with new typed events
-✅ QuickShot ability exists and uses DamageEffect
-✅ DamageEffect integrated with ModifierSystem
-✅ Relic system ready (ArchersFocus class exists)
-
-## What Doesn't Work Yet
-
-❌ QuickShot won't benefit from relics (no tags in .tres yet - see above)
-❌ No UI to equip relics in-game
-❌ Other abilities not migrated to new system
-
-## How to Test Relic System In-Game
-
-If you added tags to QuickShot.tres, you can test the relic system by adding this temporary code:
-
-**In GameBoard.gd, in `_ready()` after line 55, add:**
+Relics apply modifiers through `ModifierSystem`, optionally filtered by an
+ability's `tags`. **Archer's Focus** (`relics/ArchersFocus.gd` + `.tres`) adds
++1 range to any ability tagged `"ranged"`:
 
 ```gdscript
-# TEMP: Test Archer's Focus relic
-var cat_unit = get_node_or_null("Cat")  # Adjust path to your Cat unit
-if cat_unit:
-    var archers_focus = load("res://relics/ArchersFocus.tres")
-    RelicManager.equip_relic(cat_unit, archers_focus)
-    print("[TEST] Equipped Archer's Focus to Cat - QuickShot range should be 7 instead of 6!")
+# relics/ArchersFocus.gd
+func _on_activate() -> void:
+    add_flat_modifier(
+        ModifierQuery.Type.ABILITY_RANGE,
+        1.0,
+        func(ctx): return "ranged" in ctx.get("ability_tags", [])
+    )
 ```
 
-Then when you use QuickShot in-game, you should see range 7 instead of 6!
+So an ability only benefits if its `.tres` includes the matching tag.
 
-## Expected Behavior
+## Gotcha: QuickShot currently has no tags
 
-**Without relic:**
-- QuickShot has range 6
-- Deals 2 damage
+`Abilities/Player/Ranged/QuickShot.tres` has `range = 6` but **no `tags` array**.
+That means Archer's Focus will *not* boost it until you add the `"ranged"` tag:
 
-**With Archer's Focus equipped:**
-- QuickShot has range 7 (+1 from relic!)
-- Deals 2 damage
-- Range overlay shows 7 cells instead of 6
+1. Open `Abilities/Player/Ranged/QuickShot.tres` in the editor.
+2. Add to the **Tags** array: `"ranged"` (and e.g. `"physical"`).
+3. Save.
 
-## Known Issues
+With the tag present and Archer's Focus equipped, QuickShot's effective range
+becomes 7 (range overlay shows 7 cells).
 
-None! The game should run smoothly with the new architecture partially integrated.
+## Quick test
 
-## Next Steps (After Testing)
+Equip the relic to a player unit and verify the range:
 
-1. Add tags to more abilities (.tres files)
-2. Create more relics
-3. Build UI for equipping relics
-4. Migrate remaining abilities to new system
+```gdscript
+var unit = get_node_or_null("GameBoard/Knight")   # any player unit
+if unit:
+    RelicManager.equip_relic(unit, load("res://relics/ArchersFocus.tres"))
+```
+
+## Related docs
+- `docs/RELIC_SYSTEM_ENHANCEMENTS.md`
+- `docs/COMBAT_START_RELICS_IMPLEMENTATION.md`
+- `docs/ABILITY_SYSTEM_GUIDE.md` (ability tags)

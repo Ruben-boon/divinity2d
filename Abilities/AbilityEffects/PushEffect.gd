@@ -14,19 +14,14 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 	if not target or not target.is_alive():
 		return
 
-	# Calculate push direction and destination
-	var direction = CollisionSystem.get_push_direction(caster.cell, target.cell)
-	var destination = target.cell + (direction * push_distance)
+	# Calculate push destination away from the caster
+	var destination = CollisionSystem.calculate_push_destination(caster.cell, target.cell, push_distance)
 
-	# TODO: We need a way to access game_board from here!
-	# For now, this effect will be a placeholder.
-	# The real implementation should use:
-	# await game_board.move_unit_to_cell(target, destination, "push", true, false)
-
-	if OS.is_debug_build():
-		print("[PushEffect] Would push ", target.unit_name, " from ", target.cell, " to ", destination)
-		print("[PushEffect] ⚠️ Warning: Cannot execute push without game_board reference!")
-		print("[PushEffect] Use PushAction directly from custom abilities instead.")
+	# Centralized move handles collision damage, spatial-index sync, and events.
+	if game_board and game_board.has_method("move_unit_to_cell"):
+		await game_board.move_unit_to_cell(target, destination, "push", true, false)
+	elif OS.is_debug_build():
+		print("[PushEffect] ⚠️ No game_board reference - cannot push ", target.unit_name)
 
 
 func get_preview(caster: Unit, target: Unit, game_state: GameState) -> Dictionary:

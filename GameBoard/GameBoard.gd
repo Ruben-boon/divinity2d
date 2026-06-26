@@ -70,13 +70,10 @@ func _ready() -> void:
 	# Resolve terrain_layer from NodePath
 	if terrain_layer_path:
 		terrain_layer = get_node(terrain_layer_path) as TerrainLayer
-		print("[GameBoard] Resolved terrain_layer from path: ", terrain_layer)
 
-	# Debug: Check terrain layer connection
-	if terrain_layer:
-		print("[GameBoard] ✅ TerrainLayer found and connected!")
-	else:
-		push_error("[GameBoard] ❌ TerrainLayer is NULL! Terrain checking will not work!")
+	# Check terrain layer connection
+	if not terrain_layer:
+		push_error("[GameBoard] TerrainLayer is NULL! Terrain checking will not work!")
 
 	# Initialize camera first (so other systems can use it)
 	game_camera = GameCamera.new()
@@ -165,7 +162,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if current_unit and current_unit.team == Unit.Team.PLAYER:
 		if event is InputEventKey and event.pressed and event.keycode == KEY_SPACE and not event.echo:
 			if current_unit.is_selected:
-				print("[Player] Ending turn early...")
 				_deselect_unit(current_unit)
 				turn_manager.advance_turn()
 				get_viewport().set_input_as_handled()
@@ -234,25 +230,16 @@ func get_all_units() -> Array:
 ## For PlayerUnit: Movement is limited by BOTH move_range and remaining action points (1 AP per cell).
 ## For EnemyUnit: Movement is limited by move_range only.
 func get_walkable_cells(unit: Unit) -> Array:
-	print("[GameBoard] Calculating walkable cells for %s" % unit.unit_name)
-	print("  Status effects: %d" % unit.status_effects.size())
-	for effect in unit.status_effects:
-		print("    - %s (duration: %d, prevents_movement: %s)" % [effect.effect_name, effect.duration, effect.prevents_movement])
-
 	# Use get_effective_move_range() to account for status effects (rooted, etc.)
 	var effective_range = unit.get_effective_move_range()
-	print("  Base move_range: %d" % unit.move_range)
-	print("  Effective range (after status effects): %d" % effective_range)
 
 	var max_movement: int
 	if unit is PlayerUnit:
 		# Can only move as far as remaining AP allows (1 AP per cell)
 		max_movement = min(effective_range, unit.current_action_points)
-		print("  Player unit - AP limited: min(%d, %d) = %d" % [effective_range, unit.current_action_points, max_movement])
 	else:
 		# Enemies use full effective range (no AP system)
 		max_movement = effective_range
-		print("  Enemy unit - using effective range: %d" % max_movement)
 
 	# Get all obstacles (occupied cells + unwalkable terrain)
 	var obstacles: Array[Vector2] = []
@@ -331,7 +318,6 @@ func move_unit_to_cell(unit: Unit, target_cell: Vector2, movement_type: String =
 
 	# STEP 3: Check if movement is blocked
 	if collision.blocks_movement:
-		print("[Movement] ", unit.unit_name, " blocked by ", collision.collision_type, " at ", target_cell)
 		return false
 
 	# STEP 4: Update spatial index (CRITICAL - prevents desyncs)
@@ -499,8 +485,6 @@ func _test_new_systems(units: Array) -> void:
 
 ## Called when a unit's turn starts.
 func _on_turn_started(unit: Unit) -> void:
-	print("[GameBoard._on_turn_started] CALLED for ", unit.unit_name, " (", unit.team, ")")
-
 	# Reset action tracking for new turn
 	_has_moved_this_turn = false
 
@@ -519,15 +503,11 @@ func _on_turn_started(unit: Unit) -> void:
 	if unit.team == Unit.Team.PLAYER:
 		# Player turn - auto-select the unit and wait for input
 		_select_unit(unit)
-		if unit is PlayerUnit:
-			print("[Player] Turn started - ", unit.current_action_points, " AP available. Press Space to end turn.")
 	elif unit.team == Unit.Team.ENEMY:
 		# Enemy turn - execute AI after brief delay for clarity
 		await get_tree().create_timer(0.5).timeout
 		# USE NEW AI SYSTEM
 		await _execute_ai_turn(unit as EnemyUnit)
-
-	print("[GameBoard._on_turn_started] FINISHED for ", unit.unit_name)
 
 
 ## Called when a unit's turn ends.
@@ -539,8 +519,6 @@ func _on_turn_ended(unit: Unit) -> void:
 
 ## Called when a unit dies.
 func _on_unit_died(dead_unit: Unit, _killer: Unit) -> void:
-	print("[GameBoard] Unit died: ", dead_unit.unit_name)
-
 	# Remove from turn order
 	turn_manager.remove_unit(dead_unit)
 
@@ -561,34 +539,26 @@ func _on_unit_died(dead_unit: Unit, _killer: Unit) -> void:
 func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	# Safety check
 	if turn_manager.get_current_unit() != enemy:
-		print("[AI] ABORT: %s is no longer the current unit!" % enemy.unit_name)
 		return
 
 	# Validate enemy has movement pattern
 	if not enemy.movement_pattern:
-		print("❌ [AI] ERROR: %s has no movement_pattern assigned!" % enemy.unit_name)
-		print("   → Assign a MovementPattern resource in the Inspector!")
-		print("   → Using ChasePattern.tres, MaxRangePattern.tres, or MediumProjectilePattern.tres")
-		print("   → Skipping turn...")
+		push_error("[AI] ERROR: %s has no movement_pattern assigned!" % enemy.unit_name)
 		turn_manager.advance_turn()
 		return
 
 	# 1. RESET ACTION BUDGET FIRST
 	enemy.reset_action_budget()
-	print("[AI] %s starts turn with %d action(s)" % [enemy.unit_name, enemy.action_budget])
 
 	# 2. EXECUTE STORED INTENT (costs 1 AP)
 	var game_state = GameState.new(_units.values(), grid, turn_manager.round_number)
 	if intent_manager.has_intent(enemy):
-		print("[AI] %s executes intent (costs 1 AP)!" % enemy.unit_name)
 		await intent_manager.execute_intent(enemy, game_state)
 		enemy.consume_action(1)  # Intent execution costs 1 AP
-		print("[AI] %s has %d action(s) remaining after intent" % [enemy.unit_name, enemy.remaining_actions])
 		await get_tree().create_timer(0.3).timeout  # Brief delay after attack animation
 
 	# Safety check: Verify unit is still the current unit after intent execution
 	if turn_manager.get_current_unit() != enemy:
-		print("[AI] ABORT: %s is no longer the current unit after intent!" % enemy.unit_name)
 		return
 
 	# 3. ACTION EXECUTION PHASE - Execute actions in sequence
@@ -605,7 +575,6 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	for action in actions:
 		# Safety check before each action
 		if turn_manager.get_current_unit() != enemy:
-			print("[AI] ABORT: %s died during action execution!" % enemy.unit_name)
 			return
 
 		await _execute_ai_action(action, enemy, game_state)
@@ -615,20 +584,13 @@ func _execute_ai_turn(enemy: EnemyUnit) -> void:
 	if not enemy.can_act():
 		if intent_manager.has_intent(enemy):
 			intent_manager.cancel_intent(enemy)
-			print("[AI] %s is stunned - intent cleared" % enemy.unit_name)
 
 	# Advance turn
-	print("[AI] %s finished turn (%d/%d actions used)" % [
-		enemy.unit_name,
-		enemy.action_budget - enemy.remaining_actions,
-		enemy.action_budget
-	])
 	turn_manager.advance_turn()
 
 
 ## Execute a single AI action
 func _execute_ai_action(action: AIAction, actor: EnemyUnit, game_state: GameState) -> void:
-	print("[AI_Execute] %s: %s (cost: %d AP)" % [actor.unit_name, action.get_description(), action.cost])
 
 	match action.type:
 		AIAction.Type.MOVE:
@@ -674,10 +636,6 @@ func _execute_ai_action(action: AIAction, actor: EnemyUnit, game_state: GameStat
 				# Check if this is a telegraphed ability (creates intent)
 				if action.ability.execution_type == Ability.ExecutionType.MOVEMENT_REPLACEMENT:
 					# This is a telegraphed ability - create intent instead of executing
-					print("[AI] %s sets up telegraphed ability: %s (costs %d AP)" % [
-						actor.unit_name, action.ability.ability_name, action.cost
-					])
-
 					# Create intent for this ability
 					var intent = null
 					if action.ability.has_method("create_intent_for_target") and action.ability.uses_custom_intent():
@@ -689,7 +647,6 @@ func _execute_ai_action(action: AIAction, actor: EnemyUnit, game_state: GameStat
 
 					if intent:
 						intent_manager.register_intent(actor, intent)
-						print("[AI] Intent registered: %s at %s" % [action.ability.ability_name, action.target_cell])
 
 					# Set cooldown (ability is used even though it creates intent)
 					if action.ability_index >= 0:
@@ -716,13 +673,9 @@ func _execute_ai_action(action: AIAction, actor: EnemyUnit, game_state: GameStat
 ## Returns true if movement succeeded, false if it was blocked or invalid.
 func _execute_move(unit: Unit, target_cell: Vector2, walkable_cells: Array, movement_type: int = MovementType.Type.VOLUNTARY) -> bool:
 	if is_occupied(target_cell):
-		if OS.is_debug_build():
-			print("[Movement] Target cell ", target_cell, " is occupied!")
 		return false
 
 	if target_cell not in walkable_cells:
-		if OS.is_debug_build():
-			print("[Movement] Target cell ", target_cell, " is not in walkable cells!")
 		return false
 
 	var from_cell = unit.cell
@@ -792,8 +745,6 @@ func _apply_death_visual(unit: Unit) -> void:
 	if unit.is_selected:
 		unit.is_selected = false
 
-	print("[GameBoard] Applied death visual to ", unit.unit_name)
-
 
 ## Handles cursor accept (click/enter) input.
 func _on_mouse_clicked(cell: Vector2) -> void:
@@ -813,8 +764,6 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 		if cell in _ability_valid_targets:
 			await _execute_ability(current_unit, _selected_ability, cell)
 			_cancel_ability_targeting()
-		else:
-			print("[Ability] Invalid target cell!")
 		return
 
 	# Clicking on occupied cells is ignored for now (attacks are done via abilities)
@@ -825,7 +774,6 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 	if cell in _walkable_cells and not is_occupied(cell):
 		# Check if already moved this turn
 		if _has_moved_this_turn:
-			print("[Player] You can only move once per turn!")
 			return
 
 		# Calculate movement distance (AP cost)
@@ -835,7 +783,6 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 
 		# Check if player has enough AP
 		if not current_unit.can_afford(path_length):
-			print("[Player] Not enough AP! Movement costs ", path_length, " AP, you have ", current_unit.current_action_points, " AP")
 			return
 
 		# Check for opportunity attacks BEFORE moving
@@ -844,7 +791,6 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 
 		# If player died from opportunity attacks, end turn immediately
 		if not current_unit.is_alive():
-			print("[Player] ", current_unit.unit_name, " died from opportunity attacks! Turn ends.")
 			_deselect_unit(current_unit)
 			turn_manager.advance_turn()
 			return
@@ -855,13 +801,11 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 		# Execute movement
 		var movement_succeeded = await _execute_move(current_unit, cell, _walkable_cells)
 		if not movement_succeeded:
-			print("[Player] Movement failed!")
 			# Refund AP if movement failed
 			current_unit.current_action_points += path_length
 			return
 
 		_has_moved_this_turn = true
-		print("[Player] Moved ", path_length, " cells. Remaining AP: ", current_unit.current_action_points)
 
 		# Always clear movement overlay after moving (can only move once per turn)
 		movement_overlay_manager.clear()
@@ -870,11 +814,8 @@ func _on_mouse_clicked(cell: Vector2) -> void:
 
 		# Check if turn should end (no AP left)
 		if current_unit.current_action_points == 0:
-			print("[Player] No AP remaining - turn ends")
 			_deselect_unit(current_unit)
 			turn_manager.advance_turn()
-		else:
-			print("[Player] Movement complete. ", current_unit.current_action_points, " AP remaining for abilities. Press Space to end turn.")
 
 
 ## Updates the interactive path's drawing if there's an active and selected unit.
@@ -943,14 +884,12 @@ func _on_ability_selected(ability: Ability) -> void:
 
 	# Check if ability can be used
 	if not ability.can_use(current_unit, game_state):
-		print("[Ability] Cannot use ", ability.ability_name, " - not enough AP or on cooldown")
 		if ability_bar:
 			ability_bar.refresh_buttons()
 		return
 
 	# If already targeting a different ability, clear previous state
 	if _is_targeting_ability and _selected_ability != ability:
-		print("[Ability] Switching from ", _selected_ability.ability_name, " to ", ability.ability_name)
 		_ability_aoe_preview.clear()
 
 	# Get valid target cells (filters by range, line of sight, team, conditions, etc.)
@@ -961,7 +900,6 @@ func _on_ability_selected(ability: Ability) -> void:
 	# Example: 1 enemy in range, all conditions met → auto-cast
 	# Example: Self-buff ability (only self is valid target) → auto-cast
 	if enable_auto_targeting and valid_targets.size() == 1:
-		print("[Ability] Auto-targeting: Only 1 valid target found - casting ", ability.ability_name, " on ", valid_targets[0])
 		# Mark button as selected for visual feedback during casting
 		if ability_bar:
 			ability_bar.set_ability_selected(ability, true)
@@ -991,8 +929,6 @@ func _on_ability_selected(ability: Ability) -> void:
 	# Show white range circle with red/blue target markers (donut shape if min_range > 0)
 	movement_overlay_manager.show_ability_range_with_targets(current_unit.cell, effective_range, _ability_valid_targets, game_state, effective_min_range)
 
-	print("[Ability] Targeting ", ability.ability_name, " - Range: ", effective_range, ", ", _ability_valid_targets.size(), " valid targets")
-
 
 ## Called when player hovers over an ability button - shows range preview (but doesn't enter targeting mode)
 func _on_ability_hovered(ability: Ability) -> void:
@@ -1008,7 +944,6 @@ func _on_ability_hovered(ability: Ability) -> void:
 	# Skip preview for GustAbility - too many possible targets (any tile)
 	# Preview will show when hovering specific tiles instead
 	if ability.get("push_type") == "gust":
-		print("[AbilityHover] Skipping preview for GustAbility - too many options")
 		return
 
 	# Build game state
@@ -1027,7 +962,6 @@ func _on_ability_hovered(ability: Ability) -> void:
 	# Show push/pull arrows on all valid targets (if ability has push/pull)
 	var push_pull_info = _get_push_pull_info(ability)
 	if not push_pull_info.is_empty():
-		print("[AbilityHover] Showing push/pull preview for all ", valid_targets.size(), " targets")
 		_show_push_pull_for_all_targets(ability, current_unit.cell, valid_targets, push_pull_info, game_state)
 
 
@@ -1062,8 +996,6 @@ func _cancel_ability_targeting() -> void:
 	if not _is_targeting_ability:
 		return
 
-	print("[Ability] Cancelled targeting")
-
 	_is_targeting_ability = false
 	_selected_ability = null
 	_ability_valid_targets.clear()
@@ -1083,13 +1015,11 @@ func _cancel_ability_targeting() -> void:
 			_walkable_cells = get_walkable_cells(current_unit)
 			if not _walkable_cells.is_empty():
 				_unit_path.initialize(_walkable_cells)
-			print("[Ability] Movement overlay restored - ", _walkable_cells.size(), " walkable cells")
 		else:
 			# Already moved this turn, just clear the overlay
 			movement_overlay_manager.clear()
 			_unit_path.stop()
 			_walkable_cells.clear()
-			print("[Ability] Already moved this turn - no movement available")
 	else:
 		# Unit not selected, clear everything
 		movement_overlay_manager.clear()
@@ -1144,14 +1074,10 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		_push_pull_preview.clear_preview()
 		return
 
-	print("[PushPullPreview] Checking ability: ", _selected_ability.ability_name)
-
 	# Check if ability has push/pull effects
 	var push_pull_info = _get_push_pull_info(_selected_ability)
-	print("[PushPullPreview] Push/pull info: ", push_pull_info)
 
 	if push_pull_info.is_empty():
-		print("[PushPullPreview] No push/pull effects found")
 		_push_pull_preview.clear_preview()
 		return
 
@@ -1164,8 +1090,6 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		game_state
 	)
 
-	print("[PushPullPreview] Calculated ", results.size(), " results")
-
 	# Draw arrows on the paths
 	_push_pull_preview.clear_preview()
 
@@ -1175,9 +1099,7 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 		var direction = result["direction"]
 		var is_pull = result["is_pull"]
 
-		print("[PushPullPreview] Result ", i, ": path=", path, " direction=", direction, " is_pull=", is_pull)
 		if not path.is_empty():
-			print("[PushPullPreview] Drawing arrows with direction: ", direction, ", is_pull: ", is_pull)
 			_push_pull_preview.draw_push_pull_path(path, direction, is_pull)
 
 
@@ -1186,44 +1108,31 @@ func _update_push_pull_preview(target_cell: Vector2, caster_cell: Vector2, game_
 func _get_push_pull_info(ability: Ability) -> Dictionary:
 	# Check for GustAbility (special case: pushes from center, not from caster)
 	if ability.get("push_type") == "gust":
-		print("\n[GUST-PREVIEW] Detected GustAbility")
-		print("[GUST-PREVIEW] Push distance: %d" % ability.get("push_distance"))
 		return {"type": "gust", "distance": ability.get("push_distance")}
 
 	# Check for custom abilities with push_distance or pull_distance properties
 	var push_dist = ability.get("push_distance")
-	print("[PushPullInfo] Checking push_distance: ", push_dist)
 	if push_dist != null and push_dist > 0:
-		print("[PushPullInfo] Found push_distance: ", push_dist)
 		return {"type": "push", "distance": push_dist}
 
 	var pull_dist = ability.get("pull_distance")
-	print("[PushPullInfo] Checking pull_distance: ", pull_dist)
 	if pull_dist != null and pull_dist > 0:
-		print("[PushPullInfo] Found pull_distance: ", pull_dist)
 		return {"type": "pull", "distance": pull_dist}
 
 	# Check for MoveEffect with PUSH_AWAY or PULL_TOWARD
-	print("[PushPullInfo] Checking effects array (", ability.effects.size(), " effects)")
 	for effect in ability.effects:
-		print("[PushPullInfo] Effect type: ", effect.get_class())
 		if effect is MoveEffect:
-			print("[PushPullInfo] Found MoveEffect with move_type: ", effect.move_type)
 			# MoveType enum: 4 = PUSH_AWAY, 5 = PULL_TOWARD
 			if effect.move_type == 4:  # PUSH_AWAY
-				print("[PushPullInfo] Found PUSH_AWAY with distance: ", effect.distance)
 				return {"type": "push", "distance": effect.distance}
 			elif effect.move_type == 5:  # PULL_TOWARD
-				print("[PushPullInfo] Found PULL_TOWARD with distance: ", effect.distance)
 				return {"type": "pull", "distance": effect.distance}
 
 	# Check for PushEffect (legacy)
 	for effect in ability.effects:
 		if effect is PushEffect:
-			print("[PushPullInfo] Found PushEffect with distance: ", effect.push_distance)
 			return {"type": "push", "distance": effect.push_distance}
 
-	print("[PushPullInfo] No push/pull effects found")
 	return {}
 
 
@@ -1241,43 +1150,29 @@ func _calculate_push_pull_paths(
 	var is_pull = push_pull_info["type"] == "pull"
 	var is_gust = push_pull_info["type"] == "gust"
 
-	print("[CalcPaths] Distance: ", distance, ", Type: ", push_pull_info["type"])
-	print("[CalcPaths] Caster at: ", caster_cell, ", Target at: ", target_cell)
-
 	# Get affected cells (targets of the ability)
 	var affected_cells = ability.get_affected_cells(target_cell, caster_cell, game_state)
-	print("[CalcPaths] Affected cells: ", affected_cells)
 
 	for cell in affected_cells:
 		var unit = game_state.get_unit_at(cell)
 		if not unit:
-			print("[CalcPaths] No unit at ", cell, ", skipping")
 			continue
 
 		# Skip the caster - they shouldn't be pushed/pulled by their own ability
 		if unit.cell == caster_cell:
-			print("[CalcPaths] Skipping caster unit at ", cell)
 			continue
-
-		print("[CalcPaths] Unit '", unit.unit_name, "' at ", cell)
 
 		# Calculate direction
 		var direction: Vector2
 		if is_gust:
 			# Gust: push away from TARGET cell (center), not from caster
-			print("[GUST-PREVIEW] Calculating gust push direction")
-			print("[GUST-PREVIEW]   Center (target): %s" % [target_cell])
-			print("[GUST-PREVIEW]   Unit pos: %s" % [unit.cell])
 			direction = CollisionSystem.get_push_direction(target_cell, unit.cell)
-			print("[GUST-PREVIEW]   Push direction: %s" % [direction])
 		elif is_pull:
 			# Pull: direction to move target TOWARD caster (same param order as push)
 			direction = CollisionSystem.get_pull_direction(caster_cell, unit.cell)
 		else:
 			# Push: direction to move target AWAY from caster
 			direction = CollisionSystem.get_push_direction(caster_cell, unit.cell)
-
-		print("[CalcPaths] Direction: ", direction)
 
 		# For pull effects, check if target is adjacent to caster
 		# If adjacent, limit pull distance to 1 (can't pull through caster)
@@ -1286,20 +1181,15 @@ func _calculate_push_pull_paths(
 			var manhattan_distance = abs(unit.cell.x - caster_cell.x) + abs(unit.cell.y - caster_cell.y)
 			if manhattan_distance == 1:
 				actual_distance = 1
-				print("[CalcPaths] Unit is adjacent to caster, limiting pull distance to 1")
 
 		# Build path from current position to destination
 		var path = []
 		for i in range(1, actual_distance + 1):
 			var step_cell = unit.cell + (direction * i)
-			print("[CalcPaths] Step ", i, ": ", step_cell)
 			# Check if within bounds
 			if not grid.is_within_bounds(step_cell):
-				print("[CalcPaths] Out of bounds, stopping")
 				break
 			path.append(step_cell)
-
-		print("[CalcPaths] Final path: ", path)
 
 		if not path.is_empty():
 			results.append({
@@ -1308,7 +1198,6 @@ func _calculate_push_pull_paths(
 				"is_pull": is_pull
 			})
 
-	print("[CalcPaths] Total results: ", results.size())
 	return results
 
 
@@ -1352,8 +1241,6 @@ func _show_push_pull_for_all_targets(
 
 ## Executes the selected ability on the target cell.
 func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> void:
-	print("[Ability] Executing ", ability.ability_name, " on ", target_cell)
-
 	# Caster must be PlayerUnit for abilities with AP costs
 	if not caster is PlayerUnit:
 		push_error("[GameBoard] Ability caster must be a PlayerUnit!")
@@ -1375,30 +1262,24 @@ func _execute_ability(caster: Unit, ability: Ability, target_cell: Vector2) -> v
 
 	# Check if turn should end (no AP left)
 	if caster.current_action_points == 0:
-		print("[Player] No AP remaining - turn ends")
 		movement_overlay_manager.clear()
 		_walkable_cells.clear()
 		_deselect_unit(caster)
 		turn_manager.advance_turn()
 	else:
-		print("[Player] Ability complete! ", caster.current_action_points, " AP remaining.")
-
 		# Only show movement overlay if unit hasn't moved yet this turn
 		if not _has_moved_this_turn:
 			_walkable_cells = get_walkable_cells(caster)
 			if _walkable_cells.is_empty():
 				# Can't move, but can still use other abilities
 				movement_overlay_manager.clear()
-				print("[Player] Cannot move. Use abilities or press Space to end turn.")
 			else:
 				# Can still move! Overlay already shown by get_walkable_cells
 				_unit_path.initialize(_walkable_cells)
-				print("[Player] Can move up to ", _walkable_cells.size(), " cells or use more abilities.")
 		else:
 			# Already moved this turn, can only use abilities
 			movement_overlay_manager.clear()
 			_walkable_cells.clear()
-			print("[Player] Already moved this turn. Use abilities or press Space to end turn.")
 
 
 ## Helper: Converts string movement type to MovementType.Type enum

@@ -18,11 +18,6 @@ extends Resource
 @export var cooldown_turns: int = 0
 var current_cooldown: int = 0
 
-## ===== CARD SYSTEM =====
-## Number of copies of this ability in the deck (like Slay the Spire)
-## E.g., Bash might have 5 copies, while a powerful ability has only 1
-@export var amount: int = 1
-
 ## ===== RANGE & TARGETING =====
 @export var min_range: int = 0  ## Minimum range required (0 = no minimum, 1+ = must be at least this far)
 @export var range: int = 1  ## Maximum range
@@ -157,10 +152,6 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		var effective_cost = _get_effective_cost(actor)
 		actor.spend_action_points(effective_cost)
 	# EnemyUnit doesn't use action points
-
-	# Discard card from hand (only for PlayerUnit with card deck)
-	if actor is PlayerUnit and actor.team_card_deck:
-		actor.team_card_deck.discard_card(self)
 
 	# Set cooldown (only for PlayerUnit - EnemyUnit cooldowns handled by GameBoard)
 	if actor.has_method("spend_action_points"):  # PlayerUnit
@@ -460,9 +451,15 @@ func _spawn_impact_effect(target_cell: Vector2, affected_cells: Array[Vector2], 
 			# Create animated sprite for impact effect
 			var impact = AnimatedSprite2D.new()
 			impact.sprite_frames = impact_sprite
-			impact.global_position = world_pos
 			impact.z_index = 25  # Above projectiles
 			impact.scale = impact_size / Vector2(192, 192)  # Simple fixed size scaling
+
+			# Calculate bottom-anchored position
+			# Since AnimatedSprite2D is centered by default, we position it at:
+			# bottom of tile - half of sprite height
+			var bottom_of_tile = world_pos.y + (grid.cell_size.y / 2)
+			var sprite_half_height = impact_size.y / 2
+			impact.global_position = Vector2(world_pos.x, bottom_of_tile - sprite_half_height)
 
 			# Add to scene tree
 			game_board.add_child(impact)

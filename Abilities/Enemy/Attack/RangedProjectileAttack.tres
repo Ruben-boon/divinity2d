@@ -11,7 +11,6 @@ description = "Fire a projectile that is blocked by the first unit in path. Show
 tags = ["ranged", "attack", "damage", "projectile"]
 action_point_cost = 2
 cooldown_turns = 0
-amount = 1
 min_range = 1
 range = 6
 requires_line_of_sight = false

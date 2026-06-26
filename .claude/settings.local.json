@@ -4,7 +4,15 @@
       "Bash(do if [ \"$file\" != \"Relic.gd\" ])",
       "Bash(fi)",
       "Bash(while read file)",
-      "Bash(godot:*)"
+      "Bash(godot:*)",
+      "Bash(echo:*)",
+      "Bash(cd *)",
+      "Bash(grep -i \"^claude.md$\")",
+      "Bash(git mv *)",
+      "Bash(grep -vi \"\\\\.gd$\\\\|\\\\.uid$\\\\|\\\\.svg$\\\\|\\\\.png$\\\\|\\\\.tres$\\\\|\\\\.tscn$\\\\|\\\\.import$\\\\|\\\\.godot\")",
+      "Bash(git -C /Users/ruben/div22d status --short Abilities/)",
+      "Bash(python3 -c \"import PIL; print\\('PIL ok'\\)\")",
+      "Bash(python3 *)"
     ],
     "deny": [],
     "ask": []

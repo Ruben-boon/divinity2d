@@ -5,11 +5,22 @@ extends Resource
 
 ## Calculate the ideal position for the actor to move to.
 ## Returns the best cell to move to, or actor_cell if already at ideal position.
+##
+## @param actor: The unit performing the action
+## @param actor_cell: Current position of the actor
+## @param target_cell: Target position
+## @param walkable_cells: All cells the actor can move to
+## @param game_state: Current game state
+## @param ability: The ability being used (optional, for LOS checks)
+## @param basic_attack: The basic attack being used (optional, for LOS checks)
 func calculate_ideal_position(
 	actor_cell: Vector2,
 	target_cell: Vector2,
 	walkable_cells: Array,
-	game_state: GameState
+	game_state: GameState,
+	actor: Unit = null,
+	ability: Ability = null,
+	basic_attack: BasicAttack = null
 ) -> Vector2:
 	# Override in subclasses
 	return actor_cell
@@ -72,3 +83,51 @@ func _get_closest_to_actor(
 			best_cell = cell
 
 	return best_cell
+
+
+## Helper: Check if an attack can be executed from a specific position
+## Returns true if the attack has LOS and is in range
+func _can_attack_from_position(
+	from_cell: Vector2,
+	target_cell: Vector2,
+	actor: Unit,
+	game_state: GameState,
+	ability: Ability = null,
+	basic_attack: BasicAttack = null
+) -> bool:
+	if not actor:
+		return false
+
+	# Check basic attack
+	if basic_attack:
+		# Temporarily move actor to check position
+		var original_cell = actor.cell
+		actor.cell = from_cell
+
+		var can_attack = basic_attack.can_target(from_cell, target_cell, game_state)
+
+		# Restore original position
+		actor.cell = original_cell
+
+		return can_attack
+
+	# Check ability
+	if ability:
+		# Temporarily move actor to check position
+		var original_cell = actor.cell
+		actor.cell = from_cell
+
+		# Get valid targets from this position
+		var valid_targets = ability.get_valid_targets(actor, game_state)
+
+		# Restore original position
+		actor.cell = original_cell
+
+		# Check if target is in valid targets
+		for valid_target in valid_targets:
+			if valid_target == target_cell:
+				return true
+
+		return false
+
+	return false

@@ -28,30 +28,33 @@ func select_next_action(
 	action_pool.sort_custom(func(a, b): return a.priority > b.priority)
 
 	if OS.is_debug_build():
-		print("\n[DecisionMaker] %s evaluating %d actions (budget: %d)" % [
-			actor.unit_name, action_pool.size(), budget.get_remaining()
-		])
+		print("│ Evaluating %d potential actions:" % action_pool.size())
 		for i in range(action_pool.size()):
-			print("  %d. Priority %d: %s" % [i + 1, action_pool[i].priority, action_pool[i].get_description()])
+			var action_desc = action_pool[i].get_description()
+			if action_pool[i].type == AIAction.Type.ABILITY:
+				action_desc = action_pool[i].metadata.get("ability_name", action_desc)
+			print("│   %d. [P:%d] %s" % [i + 1, action_pool[i].priority, action_desc])
+		print("│")
 
 	# Try each action in priority order (greedy)
 	for action_data in action_pool:
+		var action_name = action_data.get_description()
+		if action_data.type == AIAction.Type.ABILITY:
+			action_name = action_data.metadata.get("ability_name", action_name)
+
 		# Check if ability already used this turn
 		if action_data.type == AIAction.Type.ABILITY and action_data.ability_index in used_ability_indices:
-			if OS.is_debug_build():
-				print("  ✗ %s - Already used this turn" % action_data.get_description())
+			AILogger.log_action_evaluation(action_name, action_data.priority, "SKIP", "Already used this turn")
 			continue
 
 		# Check budget constraints
 		if not _can_afford_action(action_data, budget):
-			if OS.is_debug_build():
-				print("  ✗ %s - Cannot afford (budget: %d)" % [action_data.get_description(), budget.get_remaining()])
+			AILogger.log_action_evaluation(action_name, action_data.priority, "SKIP", "Cannot afford (need %d AP, have %d)" % [1, budget.get_remaining()])
 			continue
 
 		# Check conditions
 		if not _check_conditions(action_data, actor, game_state):
-			if OS.is_debug_build():
-				print("  ✗ %s - Conditions not met" % action_data.get_description())
+			AILogger.log_action_evaluation(action_name, action_data.priority, "FAIL", "Conditions not met")
 			continue
 
 		# Try to execute
@@ -60,16 +63,12 @@ func select_next_action(
 		)
 
 		if executable_action:
-			if OS.is_debug_build():
-				print("  ✓ SELECTED: %s" % executable_action.get_description())
+			AILogger.log_action_evaluation(action_name, action_data.priority, "SELECTED")
 			return executable_action
 		else:
-			if OS.is_debug_build():
-				print("  ✗ %s - Cannot execute" % action_data.get_description())
+			AILogger.log_action_evaluation(action_name, action_data.priority, "FAIL", "Cannot execute")
 
 	# No valid actions
-	if OS.is_debug_build():
-		print("  → No valid actions remaining")
 	return null
 
 
@@ -139,17 +138,18 @@ func _check_conditions(action: AIAction, actor: Unit, game_state: GameState) -> 
 			var enemy = actor as EnemyUnit
 			if not enemy.is_ability_ready(action.ability_index):
 				if OS.is_debug_build():
-					print("  ✗ %s - On cooldown (%d turns remaining)" % [
-						action.ability.ability_name,
-						enemy.ability_cooldowns.get(action.ability_index, 0)
-					])
+					var cooldown_remaining = enemy.ability_cooldowns.get(action.ability_index, 0)
+					AILogger.log_condition_check("Cooldown", false, "%d turns remaining" % cooldown_remaining)
 				return false
 
 		# THEN: Check custom conditions
 		var conditions = action.metadata.get("conditions", [])
 
 		for condition in conditions:
-			if not condition.check(actor, action.ability, game_state):
+			var passed = condition.check(actor, action.ability, game_state)
+			if OS.is_debug_build():
+				AILogger.log_condition_check(condition.get_class(), passed, condition.get_description() if condition.has_method("get_description") else "")
+			if not passed:
 				return false
 
 		return true
@@ -221,6 +221,7 @@ func _try_execute_ability(
 
 			var current_cell = actor.cell
 			var will_hit_target = false
+			var blocked_by_unit: Unit = null
 			var effective_range = ability._get_effective_range(actor)
 
 			for i in range(effective_range):
@@ -237,26 +238,27 @@ func _try_execute_ability(
 				# Check if blocked by any unit
 				var unit_at_cell = game_state.get_unit_at(current_cell)
 				if unit_at_cell:
+					blocked_by_unit = unit_at_cell
 					break  # Blocked before reaching target
 
 			if not will_hit_target:
 				if OS.is_debug_build():
-					print("  ✗ %s - Projectile won't hit target at %s from %s" % [
-						ability.ability_name, target.cell, actor.cell
-					])
+					var blocked_by = blocked_by_unit.unit_name if blocked_by_unit else "out of bounds"
+					AILogger.log_projectile_validation(actor.cell, target.cell, false, blocked_by)
 				return null
 
 			# Also check if friendlies are in the path
 			if _is_projectile_path_blocked_by_friendlies(actor, target.cell, ability, game_state):
 				if OS.is_debug_build():
-					print("  ✗ %s - Friendly blocking projectile path to %s" % [
-						ability.ability_name, target.cell
-					])
+					AILogger.log_projectile_validation(actor.cell, target.cell, false, "", true)
 				return null
+
+			if OS.is_debug_build():
+				AILogger.log_projectile_validation(actor.cell, target.cell, true)
 
 		# Check if we should reposition first to maintain ideal distance
 		var ideal_position = movement_pattern.calculate_ideal_position(
-			actor.cell, target.cell, walkable_cells, game_state
+			actor.cell, target.cell, walkable_cells, game_state, actor, ability, null
 		)
 
 		# If movement pattern wants us elsewhere AND we can afford to move
@@ -319,7 +321,7 @@ func _try_execute_basic_attack(
 	if can_attack_now:
 		# Check if we should reposition first to maintain ideal distance
 		var ideal_position = movement_pattern.calculate_ideal_position(
-			actor.cell, target.cell, walkable_cells, game_state
+			actor.cell, target.cell, walkable_cells, game_state, actor, null, basic_attack
 		)
 
 		# If movement pattern wants us elsewhere AND we can afford to move
@@ -416,7 +418,9 @@ func _try_fallback_movement(
 		return null
 
 	var ideal_cell = movement_pattern.calculate_ideal_position(
-		actor.cell, target.cell, walkable_cells, game_state
+		actor.cell, target.cell, walkable_cells, game_state, actor,
+		action.ability if action.type == AIAction.Type.ABILITY else null,
+		action.basic_attack if action.type == AIAction.Type.BASIC_ATTACK else null
 	)
 
 	# If ideal position is different from current, move there

@@ -43,10 +43,10 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 	target.take_damage(base_damage, actor)
 	EventBus.attack_hit.emit(actor, target, base_damage, false)
 
-	# Then push (if target still alive)
+	# Then push (if target still alive) - centralized move handles collision damage + spatial sync
 	if target.is_alive():
-		var push_action = PushAction.new(target, push_distance)
-		await push_action.execute(actor, target_cell, game_board)
+		var destination = CollisionSystem.calculate_push_destination(actor.cell, target_cell, push_distance)
+		await game_board.move_unit_to_cell(target, destination, "push", true, false)
 
 	# Emit event
 	EventBus.ability_used.emit(actor, self, [target])

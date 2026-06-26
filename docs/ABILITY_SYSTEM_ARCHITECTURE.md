@@ -34,7 +34,7 @@ This document proposes a **compositional, data-driven ability system** that enab
    - Supports push/pull mechanics
 
 ### 🔴 Current Limitations
-1. Abilities hardcoded in AIController
+1. Abilities hardcoded in DecisionMaker
 2. No player ability/skill system
 3. No multi-target or AoE support
 4. No cooldown/resource management

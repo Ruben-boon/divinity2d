@@ -1,0 +1,12 @@
+res://Abilities/Ability.gd
+res://Abilities/Player/Melee/Bash.tres
+res://Abilities/Player/Support/Defend.tres
+res://Abilities/Player/Support/NaturesWrath.tres
+res://autoload/EventBus.gd
+res://GameBoard/TurnManager.gd
+res://UI/AbilityBar.gd
+res://Units/PlayerUnit.gd
+res://Abilities/AbilityEffects/MoveEffect.gd
+res://Abilities/AbilityEffects/PushEffect.gd
+res://Abilities/Player/Melee/ShieldThrow.tres
+res://Abilities/TargetingPatterns/CircleAoEPattern.gd

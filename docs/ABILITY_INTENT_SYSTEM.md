@@ -50,7 +50,7 @@ Turn 2:
 
 ## New Classes
 
-### AbilityIntent (Actions/Intents/AbilityIntent.gd)
+### AbilityIntent (Intents/AbilityIntent.gd)
 
 ```gdscript
 class_name AbilityIntent extends Intent
@@ -190,12 +190,12 @@ Round 4: Execute ability → Set cooldown again
 
 ## Key Files Modified
 
-1. **Actions/Intents/AbilityIntent.gd** (NEW)
+1. **Intents/AbilityIntent.gd** (NEW)
    - Intent class for abilities
    - Purple visualization
    - Ability execution
 
-2. **GameBoard/AIController.gd**
+2. **AI/DecisionMaker.gd**
    - `decide_intent()` - Now checks abilities first
    - `_try_create_ability_intent()` - Creates ability intents
    - Predicts cooldowns for next turn

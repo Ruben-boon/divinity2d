@@ -1,0 +1,26 @@
+[gd_resource type="SpriteFrames" load_steps=3 format=3 uid="uid://dkq7y3h2v8wln"]
+
+[ext_resource type="Texture2D" path="res://Abilities/Sprites/placeholder_circle.png" id="1_phc"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_phc"]
+atlas = ExtResource("1_phc")
+region = Rect2(0, 0, 192, 192)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_phc")
+}],
+"loop": false,
+"name": &"projectile",
+"speed": 10.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_phc")
+}],
+"loop": false,
+"name": &"default",
+"speed": 6.0
+}]

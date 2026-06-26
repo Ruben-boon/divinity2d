@@ -197,18 +197,12 @@ func _auto_assign_default_pattern() -> void:
 	match attack_type:
 		AttackType.MELEE:
 			movement_pattern = load("res://AI/MovementPatterns/ChasePattern.tres")
-			if OS.is_debug_build():
-				print("[EnemyUnit] %s: Auto-assigned ChasePattern (MELEE)" % unit_name)
 
 		AttackType.RANGED_DIRECT:
 			movement_pattern = load("res://AI/MovementPatterns/MaxRangePattern.tres")
-			if OS.is_debug_build():
-				print("[EnemyUnit] %s: Auto-assigned MaxRangePattern (RANGED_DIRECT)" % unit_name)
 
 		AttackType.RANGED_PROJECTILE:
 			movement_pattern = load("res://AI/MovementPatterns/MediumProjectilePattern.tres")
-			if OS.is_debug_build():
-				print("[EnemyUnit] %s: Auto-assigned MediumProjectilePattern (RANGED_PROJECTILE)" % unit_name)
 
 	if not movement_pattern:
 		push_error("[EnemyUnit] %s: Failed to auto-assign movement pattern!" % unit_name)

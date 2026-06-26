@@ -47,9 +47,9 @@ func execute(actor: Unit, target_cell: Vector2, game_board) -> void:
 		if unit and unit.team != actor.team and unit.is_alive():
 			hit_units.append(unit)
 
-			# Push away from actor
-			var push_action = PushAction.new(unit, push_distance)
-			await push_action.execute(actor, cell, game_board)
+			# Push away from actor (centralized move handles collision damage + spatial sync)
+			var destination = CollisionSystem.calculate_push_destination(actor.cell, cell, push_distance)
+			await game_board.move_unit_to_cell(unit, destination, "push", true, false)
 
 			# Small delay between pushes for visual clarity
 			await game_board.get_tree().create_timer(0.1).timeout

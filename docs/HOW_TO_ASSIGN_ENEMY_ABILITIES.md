@@ -21,24 +21,23 @@ In the **Scene** panel (top-left), expand the scene tree:
 
 ```
 Main (Node2D)
-├── Map2 (TileMapLayer)
+├── Background (Sprite2D)
+├── GameCamera (Camera2D)
 ├── GameBoard (Node2D)
+│   ├── TerrainLayer
 │   ├── UnitOverlay
 │   ├── UnitPath
-│   ├── Cursor
-│   ├── Bear (PlayerUnit)          ← Player units
-│   ├── Cat (PlayerUnit)
-│   ├── Squirrel (PlayerUnit)
-│   ├── Gnome (PlayerUnit)
-│   ├── Lancer (PlayerUnit)
-│   ├── Panda (PlayerUnit)
-│   ├── Enemy1 (EnemyUnit)         ← Click this one!
-│   ├── Enemy2 (EnemyUnit)         ← Or this one!
-│   └── ... more units
-└── TurnOrderUI
+│   ├── PushPullPreview
+│   ├── Knight (PlayerUnit)            ← Player units
+│   ├── Monk (PlayerUnit)
+│   ├── E_R_Projectile (EnemyUnit)     ← "Gnoll", ranged enemy — click this one!
+│   └── E_Melee (EnemyUnit)            ← "Bear", melee enemy — or this one!
+├── TurnOrderUI
+├── IntentTooltip
+└── AbilityBar
 ```
 
-**Click on an enemy unit** like `Enemy1` or `Enemy2`
+**Click on an enemy unit** like `E_R_Projectile` (Gnoll) or `E_Melee` (Bear)
 
 ---
 

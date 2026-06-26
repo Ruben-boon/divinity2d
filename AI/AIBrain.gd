@@ -21,26 +21,48 @@ func decide_turn(
 ) -> Array[AIAction]:
 
 	if OS.is_debug_build():
-		print("\n═══════════════════════════════════════════")
-		print("  AI TURN: %s (Budget: %d)" % [actor.unit_name, actor.remaining_actions])
-		print("═══════════════════════════════════════════")
+		print("\n" + "═".repeat(70))
+		print("  🤖 AI TURN: %s" % actor.unit_name)
+		print("  Budget: %d actions | Position: %s" % [actor.remaining_actions, actor.cell])
+		print("═".repeat(70))
+
+		# Log complete battlefield state
+		AILogger.log_battlefield_state(actor, game_state, walkable_cells, "TURN START")
 
 	# Initialize budget with remaining actions (may be less than full budget if intent was executed)
-	budget_system.reset(actor.remaining_actions)
+	var initial_budget = actor.remaining_actions
+	budget_system.reset(initial_budget)
 
 	# Select actions greedily
 	var selected_actions: Array[AIAction] = []
 	var used_ability_indices: Array = []  # Track abilities selected this turn
 
+	if OS.is_debug_build():
+		print("\n┌─ ACTION SELECTION (Greedy Priority) ─────────────────────────┐")
+
+	var iteration = 0
 	while budget_system.has_remaining():
+		iteration += 1
+		if OS.is_debug_build():
+			print("│")
+			print("│ Iteration %d: %d AP remaining" % [iteration, budget_system.get_remaining()])
+			print("├───────────────────────────────────────────────────────────────┤")
+
 		var action = decision_maker.select_next_action(
 			actor, game_state, walkable_cells, budget_system, used_ability_indices
 		)
 
 		if not action:
+			if OS.is_debug_build():
+				print("│ → No valid actions found")
 			break  # No more valid actions
 
 		selected_actions.append(action)
+
+		if OS.is_debug_build():
+			print("│ ✓ SELECTED: %s (Priority: %d, Cost: %d AP)" % [
+				action.get_description(), action.priority, action.cost
+			])
 
 		# Track ability usage to prevent duplicates
 		if action.type == AIAction.Type.ABILITY and action.ability_index >= 0:
@@ -62,10 +84,10 @@ func decide_turn(
 				budget_system.use_movement()
 
 	if OS.is_debug_build():
-		print("\n[AIBrain] Selected %d actions:" % selected_actions.size())
-		for i in range(selected_actions.size()):
-			var action = selected_actions[i]
-			print("  %d. %s (cost: %d)" % [i + 1, action.get_description(), action.cost])
-		print("═══════════════════════════════════════════\n")
+		print("└───────────────────────────────────────────────────────────────┘")
+
+		# Log final action summary
+		var budget_used = initial_budget - budget_system.get_remaining()
+		AILogger.log_action_summary(selected_actions, budget_used, initial_budget)
 
 	return selected_actions

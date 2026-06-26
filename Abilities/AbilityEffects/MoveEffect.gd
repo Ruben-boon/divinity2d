@@ -39,7 +39,7 @@ func execute(caster: Unit, target: Unit, game_state: GameState, game_board = nul
 		# We need to get the target cell from somewhere...
 		# For now, this won't work perfectly with the existing system
 		if OS.is_debug_build():
-			print("[MoveEffect] TELEPORT_SELF_TO_CELL not yet implemented - use TeleportAction instead")
+			print("[MoveEffect] TELEPORT_SELF_TO_CELL needs a target cell - use BlinkAbility (calls move_unit_to_cell) instead")
 		return
 
 	if not target or not target.is_alive():
@@ -197,10 +197,9 @@ func _find_adjacent_cell(center: Vector2, game_state: GameState) -> Vector2:
 
 
 func _execute_move(target: Unit, to_cell: Vector2, game_state: GameState) -> void:
-	# ⚠️ WARNING: This old method has a desync bug!
-	# It doesn't update GameBoard._units dictionary.
-	# For forced movement (push/pull), use the new Actions instead:
-	#   - PushAction, PullAction, TeleportAction, ChargeAction
+	# ⚠️ WARNING: This is a legacy fallback that does NOT update GameBoard._units
+	# (causes spatial-index desync). It only runs when no game_board is available.
+	# Prefer game_board.move_unit_to_cell(), which handles collision + sync.
 
 	var _from_cell = target.cell
 

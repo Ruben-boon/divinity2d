@@ -236,10 +236,8 @@ func face_towards(target_cell: Vector2) -> void:
 	# Flip sprite if target is to the left
 	if direction < 0:
 		_sprite.flip_h = true
-		print("[Unit] ", unit_name, " facing LEFT (flip_h = true)")
 	elif direction > 0:
 		_sprite.flip_h = false
-		print("[Unit] ", unit_name, " facing RIGHT (flip_h = false)")
 	# If direction == 0 (same column), keep current facing
 
 
@@ -271,18 +269,9 @@ func get_effective_move_range() -> int:
 func get_effective_attack() -> int:
 	var total_attack = attack
 
-	if OS.is_debug_build() and not status_effects.is_empty():
-		print("[Unit] ", unit_name, " calculating effective attack:")
-		print("  Base attack: ", attack)
-
 	for effect in status_effects:
 		if effect.attack_modifier != 0:
 			total_attack += effect.attack_modifier
-			if OS.is_debug_build():
-				print("  + ", effect.effect_name, ": ", effect.attack_modifier, " (total: ", total_attack, ")")
-
-	if OS.is_debug_build() and not status_effects.is_empty():
-		print("  → Final effective attack: ", total_attack)
 
 	return max(0, total_attack)
 
@@ -291,18 +280,9 @@ func get_effective_attack() -> int:
 func get_effective_magic_attack() -> int:
 	var total_magic_attack = magic_attack
 
-	if OS.is_debug_build() and not status_effects.is_empty():
-		print("[Unit] ", unit_name, " calculating effective magic attack:")
-		print("  Base magic attack: ", magic_attack)
-
 	for effect in status_effects:
-		if effect.has("magic_attack_modifier") and effect.magic_attack_modifier != 0:
+		if effect.magic_attack_modifier != 0:
 			total_magic_attack += effect.magic_attack_modifier
-			if OS.is_debug_build():
-				print("  + ", effect.effect_name, ": ", effect.magic_attack_modifier, " (total: ", total_magic_attack, ")")
-
-	if OS.is_debug_build() and not status_effects.is_empty():
-		print("  → Final effective magic attack: ", total_magic_attack)
 
 	return max(0, total_magic_attack)
 
@@ -315,8 +295,6 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false, 
 		if effect is DefensiveStanceEffect:
 			var reduction = effect.calculate_damage_reduction(final_damage)
 			final_damage -= reduction
-			if OS.is_debug_build():
-				print("[Unit] ", unit_name, "'s Defensive Stance blocked ", reduction, " damage (", amount, " → ", final_damage, ")")
 
 	# Ensure damage is at least 0
 	final_damage = max(0, final_damage)
@@ -327,9 +305,6 @@ func take_damage(amount: int, attacker: Unit = null, is_critical: bool = false, 
 		blocked_damage = min(current_defense, final_damage)
 		current_defense -= blocked_damage
 		final_damage -= blocked_damage
-
-		if OS.is_debug_build():
-			print("[Unit] ", unit_name, "'s defense absorbed ", blocked_damage, " damage (defense: ", current_defense + blocked_damage, " → ", current_defense, ", remaining damage: ", final_damage, ")")
 
 	current_health = max(0, current_health - final_damage)
 
@@ -370,8 +345,6 @@ func is_alive() -> bool:
 
 ## Called when unit reaches 0 health.
 func die(killer: Unit = null) -> void:
-	print("[Unit] ", unit_name, " has died!")
-
 	# Emit event to EventBus
 	EventBus.emit_signal("unit_died", self, killer)
 
@@ -385,12 +358,6 @@ func add_status_effect(effect: StatusEffect) -> void:
 	# Don't duplicate again or we'll lose custom properties like TauntedEffect.taunter
 	status_effects.append(effect)
 	effect.on_applied(self)
-
-	if OS.is_debug_build():
-		print("[Unit] ", unit_name, " gained status effect: ", effect.effect_name)
-		print("  Duration: ", effect.duration)
-		print("  Attack modifier: ", effect.attack_modifier)
-		print("  Total status effects: ", status_effects.size())
 
 	# Update status effect display
 	if status_effect_display:
@@ -408,8 +375,6 @@ func remove_status_effect(effect_name: String) -> bool:
 				if has_node("PathFollow2D/Sprite"):
 					var sprite = get_node("PathFollow2D/Sprite")
 					sprite.modulate.a = 1.0
-					if OS.is_debug_build():
-						print("[Unit] Restored ", unit_name, " opacity (stealth removed)")
 
 			# Update status effect display
 			if status_effect_display:
@@ -442,15 +407,12 @@ func is_stealthed() -> bool:
 
 ## Processes status effects at turn start.
 func process_status_effects_start_turn() -> void:
-	print("[Unit] %s processing %d status effects at turn start" % [unit_name, status_effects.size()])
 	for effect in status_effects:
 		effect.on_turn_start(self)
 
 
 ## Processes status effects at turn end.
 func process_status_effects_end_turn() -> void:
-	print("[Unit] %s processing %d status effects at turn end" % [unit_name, status_effects.size()])
-
 	# Process effects
 	for effect in status_effects:
 		effect.on_turn_end(self)
@@ -473,12 +435,6 @@ func process_status_effects_end_turn() -> void:
 		if has_node("PathFollow2D/Sprite"):
 			var sprite = get_node("PathFollow2D/Sprite")
 			sprite.modulate.a = 1.0
-			if OS.is_debug_build():
-				print("[Unit] Restored ", unit_name, " opacity (stealth expired)")
-
-	if expired_effects.size() > 0:
-		print("[Unit] %s removed %d expired status effects" % [unit_name, expired_effects.size()])
-	print("[Unit] %s has %d active status effects remaining" % [unit_name, status_effects.size()])
 
 	# Update status effect display
 	if status_effect_display:
@@ -519,11 +475,6 @@ func _spawn_number(amount: int, is_critical: bool, is_heal: bool, is_collision: 
 
 	# Setup with world position - the label will track it
 	damage_number.setup(amount, is_critical, is_heal, get_viewport(), world_pos, is_collision, blocked_damage, is_protect)
-
-	if is_protect:
-		print("[ProtectNumber] Spawned +%d at world pos: %s" % [amount, world_pos])
-	else:
-		print("[DamageNumber] Spawned at world pos: ", world_pos)
 
 
 ## Shakes the unit sprite when hit.
